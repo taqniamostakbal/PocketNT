@@ -46,6 +46,7 @@ public final class MainActivity extends PanelActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Language.followPhone(this);
         turn();
         boolean fresh = state == null && !session.running();
         session.attach(this);
@@ -216,7 +217,7 @@ public final class MainActivity extends PanelActivity {
         barButton(R.string.bar_log, this::showLog);
         if (Language.canChoose()) {
             TextView t = (TextView) barButton(R.string.language_app, () -> Language.choose(this));
-            t.setText(getString(R.string.language_sign, t.getText()));
+            t.setText(getString(R.string.language_name));
         }
         barButton(R.string.help, () -> Help.show(this));
     }

@@ -89,7 +89,7 @@ final class Setup {
         prefs = activity.getSharedPreferences("app", Context.MODE_PRIVATE);
         String language = prefs.getString("windows language", null);
         if (language == null) {
-            Locale l = activity.getResources().getConfiguration().getLocales().get(0);
+            Locale l = Language.phone(activity);
             // Traditional characters are another language of Windows.
             boolean traditional = l.getScript().equals("Hant") || l.getScript().isEmpty()
                     && Arrays.asList("TW", "HK", "MO").contains(l.getCountry());
@@ -125,6 +125,16 @@ final class Setup {
 
     /** The app has another language now. The page at work goes on as it is. */
     void onLanguage() {
+        // Changing the app language also changes the Windows image offered, instead of leaving
+        // the old English radio selected under an Arabic interface (and the reverse).
+        if (page == Page.LANGUAGE || page == Page.AGREE || page == Page.GET) {
+            String language = activity.getResources().getConfiguration().getLocales().get(0).getLanguage();
+            WindowsImage next = WindowsImage.of(language);
+            if (next.language.equals(language)) {
+                image = next;
+                prefs.edit().putString("windows language", image.language).apply();
+            }
+        }
         if (page != Page.WORK) show(page);
     }
 
@@ -138,8 +148,8 @@ final class Setup {
         col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_VERTICAL);
-        int side = Math.max(dp(32), (activity.getResources().getDisplayMetrics().widthPixels - dp(640)) / 2);
-        col.setPadding(side, dp(20), side, dp(20));
+        int side = Math.max(dp(24), (activity.getResources().getDisplayMetrics().widthPixels - dp(680)) / 2);
+        col.setPadding(side, dp(10), side, dp(12));
         switch (p) {
             case LANGUAGE: language(); break;
             case AGREE: agree(); break;
@@ -157,7 +167,6 @@ final class Setup {
     private void language() {
         if (Language.canChoose()) {
             Button b = button(R.string.language_name, v -> Language.choose(activity));
-            b.setText(string(R.string.language_sign, b.getText()));
             b.setContentDescription(string(R.string.language_app) + ": " + string(R.string.language_name));
             b.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_language, 0, 0, 0);
             b.setCompoundDrawablePadding(dp(8));
@@ -177,8 +186,8 @@ final class Setup {
             b.setTextColor(Color.WHITE);
             b.setTypeface(activity.getResources().getFont(R.font.cairo));
             b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-            b.setMinHeight(dp(48));
-            b.setPadding(dp(8), 0, dp(24), 0);
+            b.setMinHeight(dp(44));
+            b.setPadding(dp(14), 0, dp(18), 0);
             int flag = switch (WindowsImage.ALL[i].language) {
                 case "zh" -> R.drawable.flag_cn;
                 case "ar" -> R.drawable.flag_sa;
@@ -186,13 +195,27 @@ final class Setup {
             };
             b.setCompoundDrawablesRelativeWithIntrinsicBounds(flag, 0, 0, 0);
             b.setCompoundDrawablePadding(dp(10));
-            group.addView(b);
+            GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    WindowsImage.ALL[i] == image
+                            ? new int[] {0xFF4B2FBF, 0xFF173B8F}
+                            : new int[] {0xCC24145E, 0xCC101F4D});
+            cardBg.setCornerRadius(dp(18));
+            cardBg.setStroke(dp(WindowsImage.ALL[i] == image ? 2 : 1),
+                    WindowsImage.ALL[i] == image ? 0xFF9B7CFF : 0xFF4A3A8A);
+            b.setBackground(cardBg);
+            RadioGroup.LayoutParams lp = new RadioGroup.LayoutParams(-1, -2);
+            lp.bottomMargin = dp(6);
+            group.addView(b, lp);
             if (WindowsImage.ALL[i] == image) group.check(i + 1);
         }
-        group.setOnCheckedChangeListener((g, id) -> image = WindowsImage.ALL[id - 1]);
+        group.setOnCheckedChangeListener((g, id) -> {
+            image = WindowsImage.ALL[id - 1];
+            prefs.edit().putString("windows language", image.language).apply();
+            Language.set(activity, image.language);
+        });
         col.addView(group);
         TextView note = text(string(R.string.language_note), 13, LIGHT);
-        note.setPadding(0, dp(4), 0, dp(16));
+        note.setPadding(0, dp(1), 0, dp(8));
         col.addView(note);
         Button next = mainButton(R.string.next, v -> {
             prefs.edit().putString("windows language", image.language).apply();
@@ -676,7 +699,7 @@ final class Setup {
     }
 
     private void title(int id) {
-        TextView t = text(string(id), 30, Color.WHITE);
+        TextView t = text(string(id), 27, Color.WHITE);
         t.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         t.setAccessibilityHeading(true);
         col.addView(t);
@@ -684,7 +707,7 @@ final class Setup {
 
     private void about(String s) {
         TextView t = text(s, 15, LIGHT);
-        t.setPadding(0, dp(4), 0, dp(12));
+        t.setPadding(0, dp(2), 0, dp(8));
         col.addView(t);
     }
 
@@ -746,7 +769,7 @@ final class Setup {
         b.setText(string(label));
         b.setAllCaps(false);
         b.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
-        b.setMinHeight(dp(52));
+        b.setMinHeight(dp(48));
         b.setPadding(dp(20), dp(10), dp(20), dp(10));
         b.setTextColor(Color.WHITE);
         GradientDrawable pill = new GradientDrawable();
