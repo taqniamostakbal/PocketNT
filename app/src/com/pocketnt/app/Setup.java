@@ -749,6 +749,7 @@ final class Setup {
 
     private void row(LinearLayout to, Button... buttons) {
         LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.START);
         for (Button b : buttons) add(row, b);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(4);
@@ -757,7 +758,7 @@ final class Setup {
 
     private void add(LinearLayout to, Button b) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.setMarginStart(to.getChildCount() > 0 ? dp(4) : -dp(4));  // a button has 4 dp around it
+        lp.setMarginStart(to.getChildCount() > 0 ? dp(8) : 0);
         to.addView(b, lp);
     }
 
