@@ -337,7 +337,20 @@ final class Setup {
         long size = WindowsImage.sizeOf(activity, file);
         WindowsImage is = WindowsImage.ofSize(size);
         if (is == null) {
-            fail(size < 0 ? string(R.string.error_open) : string(R.string.error_other_file, WindowsImage.VERSION), false);
+            if (size < 0) {
+                fail(string(R.string.error_open), false);
+                return;
+            }
+            // A file PocketNT does not know, an Arabic 26300.10253 CLIENTMULTI ESD included:
+            // let the user insist, with the warning shown, instead of refusing it outright.
+            // edition() still requires a Professional ARM64 Client edition inside it.
+            WindowsImage custom = WindowsImage.custom(size);
+            new AlertDialog.Builder(activity).setTitle(string(R.string.custom_file_title))
+                    .setMessage(string(R.string.custom_file_about))
+                    .setPositiveButton(R.string.install, (d, w) -> {
+                        image = custom;
+                        begin(file, false);
+                    }).setNegativeButton(R.string.cancel, null).show();
             return;
         }
         if (is == image) {

@@ -49,7 +49,8 @@ final class WindowsImage {
     final String name;      // of the language, in the language itself
     final String url;
     final long size;
-    private final String stem, sha256;
+    final boolean custom;  // a file the user brought: not offered for download
+    private final String stem, sha256;  // sha256 is null when no known sum exists for a custom file
 
     private WindowsImage(String version, String build, String language, String id, String culture, long size, String sha256) {
         this.version = version;
@@ -67,11 +68,41 @@ final class WindowsImage {
             default -> "English";
         };
         this.sha256 = sha256;
+        this.custom = false;
+    }
+
+    private WindowsImage(String version, String language, String name, long size, String sha256) {
+        this.version = version;
+        this.language = language;
+        this.name = name;
+        this.url = "";
+        this.size = size;
+        this.stem = "Windows11-" + version + "-Arm64-custom";
+        this.sha256 = sha256;
+        this.custom = true;
+    }
+
+    /**
+     * Files the user may bring that PocketNT does not download. The first is the exact
+     * 26300.10253 CLIENTMULTI English ESD from woawin (size and SHA-256 as published there);
+     * it contains a Professional ARM64 Client edition, which Setup.edition selects.
+     */
+    static final WindowsImage[] ACCEPTED = {
+            ALL[0], ALL[1], ALL[2],
+            new WindowsImage("26H2 (26300.10253)", "en", "English, CLIENTMULTI", 5688710298L,
+                    "51bdfb9799a72acea4a25e54b165e0c737802834318631895be68967e5a44e29"),
+    };
+
+    /** Any other ESD the user insists on, Arabic 26300.10253 included if they obtain one.
+     *  No known sum exists, so check() cannot verify it; Setup still requires a Professional
+     *  ARM64 Client edition inside before installing, and the user is warned first. */
+    static WindowsImage custom(long size) {
+        return new WindowsImage("26H2", "custom", "custom ESD", size, null);
     }
 
     /** The one with this many bytes, which differ for all of them; null for a file that is none of them. */
     static WindowsImage ofSize(long size) {
-        for (WindowsImage i : ALL) if (i.size == size) return i;
+        for (WindowsImage i : ACCEPTED) if (i.size == size) return i;
         return null;
     }
 
@@ -264,7 +295,7 @@ final class WindowsImage {
         }
         StringBuilder hex = new StringBuilder();
         for (byte x : d.digest()) hex.append(String.format("%02x", x));
-        if (!hex.toString().equals(sha256)) throw new Damaged();
+        if (sha256 != null && !hex.toString().equals(sha256)) throw new Damaged();
     }
 
     /** From here on it is a file like any other in the folder. */

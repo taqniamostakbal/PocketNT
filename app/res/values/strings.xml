@@ -254,4 +254,6 @@
     <string name="apps_desktop">Desktop</string>
     <string name="apps_off">Turn off Windows? What its programs have not saved is lost.</string>
     <string name="apps_none">The list of programs is made once the Windows desktop has started.</string>
+    <string name="custom_file_title">Custom ESD file</string>
+    <string name="custom_file_about">PocketNT does not know this file and cannot verify it. It will install only if it contains Windows 11 Pro for Arm. Install it at your own risk?</string>
 </resources>

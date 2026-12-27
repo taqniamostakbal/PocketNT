@@ -243,4 +243,6 @@
     <string name="language_name">العربية</string>
     <string name="language_app">لغة التطبيق</string>
     <string name="language_phone">مثل لغة الهاتف</string>
+    <string name="custom_file_title">ملف ESD مخصص</string>
+    <string name="custom_file_about">لا يعرف PocketNT هذا الملف ولا يستطيع التحقق منه. لن يثبته إلا إذا احتوى على Windows 11 Pro لمعالجات Arm. هل تريد تثبيته على مسؤوليتك؟</string>
 </resources>
