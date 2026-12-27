@@ -59,7 +59,7 @@ final class Setup {
     static final int PICK = 2;  // the request code of the file chooser
     private static final String TERMS = "https://www.microsoft.com/useterms";
     private static final long ROOT = 6_500_000_000L;  // the files of Windows, with some room to start
-    private static final int LIGHT = 0xFFB4C2DC, ACCENT = 0xFF4CC2FF, WARNING = 0xFFF2A541;
+    private static final int LIGHT = 0xFFC9C2E8, ACCENT = 0xFF7C4DFF, WARNING = 0xFFF2A541;
 
     private enum Page { LANGUAGE, AGREE, GET, WORK, READY }
 
@@ -105,7 +105,9 @@ final class Setup {
     View view() {
         scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(0xFF0A1530);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xFF160B3D, 0xFF24105E, 0xFF0A1B4D});
+        scroll.setBackground(bg);
         scroll.setFitsSystemWindows(true);
         // After an interrupted download the user has been through the first pages.
         boolean goOn = back == null && prefs.getBoolean("terms accepted", false) && image.part(activity) > 0;
@@ -154,6 +156,8 @@ final class Setup {
             Button b = button(R.string.language_name, v -> Language.choose(activity));
             b.setText(string(R.string.language_sign, b.getText()));
             b.setContentDescription(string(R.string.language_app) + ": " + string(R.string.language_name));
+            b.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_language, 0, 0, 0);
+            b.setCompoundDrawablePadding(dp(8));
             LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-2, -2);
             at.gravity = Gravity.END;
             col.addView(b, at);
@@ -168,6 +172,7 @@ final class Setup {
             b.setId(i + 1);
             b.setText(WindowsImage.ALL[i].name);
             b.setTextColor(Color.WHITE);
+            b.setTypeface(activity.getResources().getFont(R.font.cairo));
             b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             b.setMinHeight(dp(48));
             b.setPadding(dp(8), 0, dp(24), 0);
@@ -197,6 +202,7 @@ final class Setup {
         CheckBox box = new CheckBox(activity);
         box.setText(string(R.string.agree_box));
         box.setTextColor(Color.WHITE);
+        box.setTypeface(activity.getResources().getFont(R.font.cairo));
         box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         box.setMinHeight(dp(48));
         box.setChecked(prefs.getBoolean("terms accepted", false));
@@ -245,7 +251,7 @@ final class Setup {
                 button(R.string.get_own_link, v -> {
                     activity.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newRawUri("Windows", Uri.parse(image.url)));
                     toast(R.string.link_copied);
-                }), button(R.string.get_own_button, v -> pick()));
+                }), folderButton());
         Button change = button(R.string.get_change, v -> show(Page.LANGUAGE));
         if (kernel.importTar().isFile()) row(col, button(R.string.get_tar, v -> importTar()), change);
         else row(col, change);
@@ -317,6 +323,13 @@ final class Setup {
                 .setMessage(string(R.string.metered_about, gb(image.size - image.part(activity))))
                 .setPositiveButton(R.string.metered_button, (d, w) -> begin(null, true))
                 .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private Button folderButton() {
+        Button b = button(R.string.get_own_button, v -> pick());
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_folder, 0, 0, 0);
+        b.setCompoundDrawablePadding(dp(8));
+        return b;
     }
 
     private void pick() {
@@ -443,10 +456,19 @@ final class Setup {
     }
 
     private String edition(Uri file) throws IOException, InterruptedException {
+        // Any Windows for ARM64 the user brings, ESD, WIM or ISO, Windows 10 included:
+        // Professional first, then any Client edition, then any complete ARM64 edition.
+        // Prism x64 translation exists only in Windows 11; Windows 10 runs ARM64 programs only.
+        String client = null, any = null;
         for (String line : tool(file, null, "list", "-")) {
             String[] f = line.split("\t", -1);  // index, id, name, language, architecture, build, type
-            if (f.length >= 7 && f[1].equals(WindowsImage.EDITION) && f[6].equals("Client") && f[4].equals("12")) return f[0];
+            if (f.length < 7 || !f[4].equals("12") || f[1].equals("Unknown")) continue;
+            if (f[1].equals(WindowsImage.EDITION) && f[6].equals("Client")) return f[0];
+            if (client == null && f[6].equals("Client")) client = f[0];
+            if (any == null) any = f[0];
         }
+        if (client != null) return client;
+        if (any != null) return any;
         throw new IOException(string(R.string.error_other_file, WindowsImage.VERSION));
     }
 
@@ -644,7 +666,8 @@ final class Setup {
     }
 
     private void title(int id) {
-        TextView t = text(string(id), 26, Color.WHITE);
+        TextView t = text(string(id), 30, Color.WHITE);
+        t.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         t.setAccessibilityHeading(true);
         col.addView(t);
     }
@@ -658,10 +681,11 @@ final class Setup {
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(12), dp(16), dp(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF14234A);
-        bg.setCornerRadius(dp(12));
+        card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xCC2A1B5E, 0xCC16265E});
+        bg.setCornerRadius(dp(24));
+        bg.setStroke(dp(1), 0xFF5B4B9E);
         card.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(4);
@@ -703,6 +727,7 @@ final class Setup {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
+        t.setTypeface(activity.getResources().getFont(R.font.cairo));
         return t;
     }
 
@@ -710,8 +735,15 @@ final class Setup {
         Button b = new Button(activity);
         b.setText(string(label));
         b.setAllCaps(false);
+        b.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
+        b.setMinHeight(dp(52));
+        b.setPadding(dp(20), dp(10), dp(20), dp(10));
         b.setTextColor(Color.WHITE);
-        b.setBackgroundTintList(ColorStateList.valueOf(0xFF2A3D6B));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(0x332A1B5E);
+        pill.setCornerRadius(dp(28));
+        pill.setStroke(dp(1), 0xFF5B4B9E);
+        b.setBackground(pill);
         b.setOnClickListener(l);
         return b;
     }
@@ -719,8 +751,13 @@ final class Setup {
     /** The one most people want. */
     private Button mainButton(int label, View.OnClickListener l) {
         Button b = button(label, l);
-        b.setTextColor(0xFF00202E);
-        b.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        b.setTextColor(Color.WHITE);
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_download, 0, 0, 0);
+        b.setCompoundDrawablePadding(dp(8));
+        GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {0xFF7C3AED, 0xFF2563EB});
+        pill.setCornerRadius(dp(28));
+        b.setBackground(pill);
         return b;
     }
 

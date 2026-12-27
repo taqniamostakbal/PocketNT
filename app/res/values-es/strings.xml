@@ -245,6 +245,6 @@
     <string name="apps_desktop">Escritorio</string>
     <string name="apps_off">¿Apagar Windows? Se perderá lo que sus programas no hayan guardado.</string>
     <string name="apps_none">La lista de programas se crea cuando se ha iniciado el escritorio de Windows.</string>
-    <string name="custom_file_title">Archivo ESD personalizado</string>
-    <string name="custom_file_about">PocketNT no conoce este archivo y no puede verificarlo. Solo lo instalará si contiene Windows 11 Pro para Arm. ¿Instalarlo bajo tu responsabilidad?</string>
+    <string name="custom_file_title">Archivo de Windows personalizado</string>
+    <string name="custom_file_about">PocketNT no conoce este archivo y no puede verificarlo. Se acepta cualquier Windows para Arm, ESD, WIM o ISO, incluido Windows 10. Los programas x64 con Prism solo funcionan en Windows 11; Windows 10 solo ejecuta programas Arm y puede no funcionar. ¿Instalarlo bajo tu responsabilidad?</string>
 </resources>

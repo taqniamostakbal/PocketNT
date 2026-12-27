@@ -235,6 +235,6 @@
     <string name="apps_desktop">桌面</string>
     <string name="apps_off">关闭 Windows？程序中未保存的内容会丢失。</string>
     <string name="apps_none">Windows 桌面启动一次后，这里会列出已安装的程序。</string>
-    <string name="custom_file_title">自定义 ESD 文件</string>
-    <string name="custom_file_about">PocketNT 不认识这个文件，也无法验证它。只有其中包含 Arm 版 Windows 11 Pro 时才会安装。要自行承担风险安装吗？</string>
+    <string name="custom_file_title">自定义 Windows 文件</string>
+    <string name="custom_file_about">PocketNT 不认识这个文件，也无法验证它。接受任何 Arm 版 Windows，ESD、WIM 或 ISO，包括 Windows 10。Prism x64 程序仅适用于 Windows 11；Windows 10 只能运行 Arm 程序，也可能根本无法工作。要自行承担风险安装吗？</string>
 </resources>
