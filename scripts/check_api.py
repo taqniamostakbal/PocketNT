@@ -18,6 +18,7 @@ GUARDED = {
     "android/app/LocaleConfig.<init>(Landroid/content/Context;)V",
     "android/app/LocaleConfig.getSupportedLocales()Landroid/os/LocaleList;",
     "android/app/LocaleManager.getApplicationLocales()Landroid/os/LocaleList;",
+    "android/app/LocaleManager.getSystemLocales()Landroid/os/LocaleList;",
     "android/app/LocaleManager.setApplicationLocales(Landroid/os/LocaleList;)V",
     "android/app/Activity.getOnBackInvokedDispatcher()Landroid/window/OnBackInvokedDispatcher;",
     "android/window/OnBackInvokedDispatcher.registerOnBackInvokedCallback(ILandroid/window/OnBackInvokedCallback;)V",
