@@ -165,16 +165,21 @@ final class Setup {
     }
 
     private void language() {
+        LinearLayout header = new LinearLayout(activity);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading = text(string(back == null ? R.string.language_title : R.string.again_title), 27, Color.WHITE);
+        heading.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
+        heading.setAccessibilityHeading(true);
+        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
         if (Language.canChoose()) {
             Button b = button(R.string.language_name, v -> Language.choose(activity));
+            b.setMinHeight(dp(42));
             b.setContentDescription(string(R.string.language_app) + ": " + string(R.string.language_name));
             b.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_language, 0, 0, 0);
             b.setCompoundDrawablePadding(dp(8));
-            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-2, -2);
-            at.gravity = Gravity.END;
-            col.addView(b, at);
+            header.addView(b);
         }
-        title(back == null ? R.string.language_title : R.string.again_title);
+        col.addView(header);
         about(string(back == null ? R.string.language_about : R.string.again_about));
         String unfit = Kernel.unfit(activity);
         if (unfit != null) card().addView(text(unfit, 15, WARNING));  // better to know before the download
@@ -186,7 +191,8 @@ final class Setup {
             b.setTextColor(Color.WHITE);
             b.setTypeface(activity.getResources().getFont(R.font.cairo));
             b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-            b.setMinHeight(dp(44));
+            b.setMinHeight(dp(42));
+            b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             b.setPadding(dp(14), 0, dp(18), 0);
             int flag = switch (WindowsImage.ALL[i].language) {
                 case "zh" -> R.drawable.flag_cn;
@@ -204,7 +210,7 @@ final class Setup {
                     WindowsImage.ALL[i] == image ? 0xFF9B7CFF : 0xFF4A3A8A);
             b.setBackground(cardBg);
             RadioGroup.LayoutParams lp = new RadioGroup.LayoutParams(-1, -2);
-            lp.bottomMargin = dp(6);
+            lp.bottomMargin = dp(5);
             group.addView(b, lp);
             if (WindowsImage.ALL[i] == image) group.check(i + 1);
         }
