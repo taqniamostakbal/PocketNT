@@ -149,6 +149,9 @@ final class Setup {
         }
         scroll.removeAllViews();
         scroll.addView(col);
+        col.setAlpha(0f);
+        col.setTranslationY(dp(18));
+        col.animate().alpha(1f).translationY(0f).setDuration(320).start();
     }
 
     private void language() {
@@ -176,6 +179,13 @@ final class Setup {
             b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             b.setMinHeight(dp(48));
             b.setPadding(dp(8), 0, dp(24), 0);
+            int flag = switch (WindowsImage.ALL[i].language) {
+                case "zh" -> R.drawable.flag_cn;
+                case "ar" -> R.drawable.flag_sa;
+                default -> R.drawable.flag_us;
+            };
+            b.setCompoundDrawablesRelativeWithIntrinsicBounds(flag, 0, 0, 0);
+            b.setCompoundDrawablePadding(dp(10));
             group.addView(b);
             if (WindowsImage.ALL[i] == image) group.check(i + 1);
         }
@@ -745,6 +755,14 @@ final class Setup {
         pill.setStroke(dp(1), 0xFF5B4B9E);
         b.setBackground(pill);
         b.setOnClickListener(l);
+        b.setOnTouchListener((v, e) -> {
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN)
+                v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).start();
+            else if (e.getAction() == android.view.MotionEvent.ACTION_UP
+                    || e.getAction() == android.view.MotionEvent.ACTION_CANCEL)
+                v.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+            return false;
+        });
         return b;
     }
 
