@@ -84,7 +84,7 @@
     <string name="error_gone">Microsoft ya no ofrece este archivo. Puede que una versión más reciente de PocketNT sepa dónde conseguir otro. Si tienes el archivo ESD, puedes usarlo.</string>
     <string name="error_space">No hay espacio suficiente: se necesitan %1$s y hay %2$s libres.</string>
     <string name="error_space_button">Ajustes de almacenamiento</string>
-    <string name="error_other_file">PocketNT no puede usar este archivo. Necesita un archivo ESD de Windows 11 %1$s para Arm, en inglés o en chino simplificado; \"Copiar enlace\" te da su dirección.</string>
+    <string name="error_other_file">PocketNT no puede usar este archivo. Necesita un archivo ESD de Windows 11 %1$s para Arm, en inglés, en chino simplificado o en árabe; \"Copiar enlace\" te da su dirección.</string>
     <string name="error_damaged">El archivo está dañado. Vuelve a descargarlo.</string>
     <string name="error_open">No se puede abrir el archivo.</string>
     <string name="error_no_chooser">Este móvil no tiene ninguna aplicación para elegir archivos.</string>

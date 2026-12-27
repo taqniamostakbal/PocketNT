@@ -17,7 +17,7 @@ The app contains no Windows files. It gets them from Microsoft.
 
 1. Download the APK from the [releases](https://github.com/everettjf/PocketNT/releases) and open it on the phone.
    Android asks first whether your browser may install apps.
-2. Choose the language of Windows, English or Simplified Chinese, and accept Microsoft's terms.
+2. Choose the language of Windows, English, Simplified Chinese or Arabic, and accept Microsoft's terms.
 3. Tap *Download and install*. The app downloads Windows from Microsoft's server, checks it and installs it. You can
    use other apps meanwhile, and a download that was interrupted goes on where it stopped.
 

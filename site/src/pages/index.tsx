@@ -106,7 +106,7 @@ export default function Home() {
               <p>You need an arm64 phone or tablet with Android 12 or later, about 13 GB of free space, and a license for Windows 11.</p>
               <ol>
                 <li><Link to={`${github}/releases/latest`}>Download the APK</Link> and open it. Android asks first whether your browser may install apps.</li>
-                <li>Choose English or Simplified Chinese for Windows, and accept Microsoft's terms.</li>
+                <li>Choose English, Simplified Chinese or Arabic for Windows, and accept Microsoft's terms.</li>
                 <li>Tap <em>Download and install</em>. The app gets Windows 11 for Arm from Microsoft's server, checks it and installs it.</li>
               </ol>
               <p>The app itself contains no Windows files. <Link to="/docs/windows-image">Where they come from</Link></p>

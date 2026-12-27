@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Downloads the Windows image the app uses from Microsoft and checks it.
 
-    scripts/get_windows.py en|zh FILE
+    scripts/get_windows.py en|zh|ar FILE
 
 The address and the hash are read from WindowsImage.java, so there is one list only.
 """

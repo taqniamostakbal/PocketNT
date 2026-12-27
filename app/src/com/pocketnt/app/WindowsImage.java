@@ -40,6 +40,8 @@ final class WindowsImage {
                     "72a1aa95966f4b077f97a048dcdbdc09166a9bb0b8a43effd384f3976783c77a"),
             new WindowsImage(VERSION, BUILD_26H2, "zh", "46ffa33a-ee7f-4ca7-83c8-1505e8816c76", "zh-cn", 6661209114L,
                     "b67c917daca0104ec1c01e35048f569026539d7f4ed082997d9200b7b055a795"),
+            new WindowsImage(VERSION, BUILD_26H2, "ar", "de43fd8e-d02d-4b22-be2e-6fa35c8bc643", "ar-sa", 6404823326L,
+                    "718d317583ab6503a5bb588c8a299886cc4dc0e3358687e8f08dc6d822d994b6"),
     };
 
     final String version;   // as Microsoft calls it
@@ -50,13 +52,20 @@ final class WindowsImage {
     private final String stem, sha256;
 
     private WindowsImage(String version, String build, String language, String id, String culture, long size, String sha256) {
-        boolean chinese = language.equals("zh");
         this.version = version;
         this.language = language;
-        this.name = chinese ? "简体中文" : "English";
+        this.name = switch (language) {
+            case "zh" -> "简体中文";
+            case "ar" -> "العربية";
+            default -> "English";
+        };
         this.url = SERVER + id + "/" + build + culture + ".esd";
         this.size = size;
-        this.stem = "Windows11-" + version + "-Arm64-" + (chinese ? "Chinese-Simplified" : "English");
+        this.stem = "Windows11-" + version + "-Arm64-" + switch (language) {
+            case "zh" -> "Chinese-Simplified";
+            case "ar" -> "Arabic";
+            default -> "English";
+        };
         this.sha256 = sha256;
     }
 

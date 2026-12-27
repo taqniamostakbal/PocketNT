@@ -87,7 +87,7 @@
     <string name="error_gone">Microsoft no longer offers this file. A newer PocketNT may know where to get another. If you have the ESD file, you can use that.</string>
     <string name="error_space">There is not enough space: %1$s are needed, %2$s are free.</string>
     <string name="error_space_button">Storage settings</string>
-    <string name="error_other_file">PocketNT cannot use this file. It needs an ESD file of Windows 11 %1$s for Arm, in English or Simplified Chinese; \"Copy link\" has its address.</string>
+    <string name="error_other_file">PocketNT cannot use this file. It needs an ESD file of Windows 11 %1$s for Arm, in English, Simplified Chinese or Arabic; \"Copy link\" has its address.</string>
     <string name="error_damaged">The file is damaged. Please download it again.</string>
     <string name="error_open">The file cannot be opened.</string>
     <string name="error_no_chooser">This phone has no app to choose files with.</string>

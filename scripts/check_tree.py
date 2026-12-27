@@ -38,7 +38,7 @@ def strings(folder):
 english, chinese = strings("values"), strings("values-b+zh+Hans")
 bad += [f"app/res: {n} has no Chinese text" for n in sorted(english.keys() - chinese.keys())]
 # Android shows the English text where another language has none, so a new text need not wait for all of them.
-for language, texts in ("Chinese", chinese), ("Spanish", strings("values-es")):
+for language, texts in ("Chinese", chinese), ("Spanish", strings("values-es")), ("Arabic", strings("values-ar")):
     bad += [f"app/res: {n} is in {language} only" for n in sorted(texts.keys() - english.keys())]
     bad += [f"app/res: {n} has {texts[n]} in {language}, {english[n]} in English"
             for n in sorted(english.keys() & texts.keys()) if english[n] != texts[n]]

@@ -20,6 +20,7 @@ Creation Tool downloads the same files when it makes installation media.
 | --- | --- | --- |
 | English | [6.44 GB](http://dl.delivery.mp.microsoft.com/filestreamingservice/files/a59019b7-e04b-4a43-8182-4b30dbd9e1f2/26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_A64FRE_en-us.esd) | `72a1aa95966f4b077f97a048dcdbdc09166a9bb0b8a43effd384f3976783c77a` |
 | Chinese (Simplified) | [6.66 GB](http://dl.delivery.mp.microsoft.com/filestreamingservice/files/46ffa33a-ee7f-4ca7-83c8-1505e8816c76/26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_A64FRE_zh-cn.esd) | `b67c917daca0104ec1c01e35048f569026539d7f4ed082997d9200b7b055a795` |
+| Arabic | [6.40 GB](http://dl.delivery.mp.microsoft.com/filestreamingservice/files/de43fd8e-d02d-4b22-be2e-6fa35c8bc643/26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_A64FRE_ar-sa.esd) | `718d317583ab6503a5bb588c8a299886cc4dc0e3358687e8f08dc6d822d994b6` |
 
 The app takes these files only, and checks every byte before it installs: the server's connection is not encrypted.
 ISO files are not supported.
@@ -61,7 +62,7 @@ know Unicode need the Windows of their language.
 Microsoft has each version in 38 languages, one file each. PocketNT's kernel has the code pages and fonts for all of
 them. For the app to offer one, it takes a line in `WindowsImage.java` and a pass of all tests.
 
-The app itself follows the phone's language, or the one chosen in it: English, Simplified Chinese or Spanish. Its texts are in `app/res/values/strings.xml`; a
+The app itself follows the phone's language, or the one chosen in it: English, Simplified Chinese, Spanish or Arabic. Its texts are in `app/res/values/strings.xml`; a
 translation is a copy of that file and a line in `app/res/xml/locales_config.xml`.
 
 ## Other images, for development

@@ -42,7 +42,7 @@ in English and in Simplified Chinese. We have no other phones to try it on, so t
 
 | Area | Works today |
 | --- | --- |
-| Phone | Setup on the phone alone, with the download of Windows; the app in English, Simplified Chinese and Spanish, touch, programs as Android windows, the phone's files as a drive |
+| Phone | Setup on the phone alone, with the download of Windows; the app in English, Simplified Chinese, Spanish and Arabic, touch, programs as Android windows, the phone's files as a drive |
 | Desktop | Icons, wallpaper, Recycle Bin, drag and drop, and a clipboard shared with Android |
 | Shell | PocketNT's own Start menu with search, taskbar, window switcher, notification area and notifications |
 | Folders | Explorer's windows: browse, copy, move, rename, delete, undo, properties, Control Panel |
@@ -74,7 +74,7 @@ Windows. Do not use PocketNT to open what you do not trust.
 You need an arm64 phone or tablet with Android 12 or later, about 13 GB of free space, and a license for Windows 11. No computer, no root.
 
 1. Download the APK from the [releases](https://github.com/everettjf/PocketNT/releases) and open it on the phone.
-2. Choose the language of Windows, English or Simplified Chinese, and accept Microsoft's terms.
+2. Choose the language of Windows, English, Simplified Chinese or Arabic, and accept Microsoft's terms.
 3. Tap *Download and install*. The app contains no Windows files; it downloads Windows from Microsoft's server, 6.4 GB, checks it and installs it.
 
 [Install](docs/install.md) has the details, and what to do if it does not work.

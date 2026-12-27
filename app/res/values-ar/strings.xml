@@ -79,7 +79,7 @@
     <string name="error_gone">لم تعد مايكروسوفت تقدم هذا الملف. قد يعرف إصدار أحدث من PocketNT من أين يُنزَّل غيره. وإن كان لديك ملف ESD فيمكنك استخدامه.</string>
     <string name="error_space">المساحة غير كافية: المطلوب %1$s والمتاح %2$s.</string>
     <string name="error_space_button">إعدادات التخزين</string>
-    <string name="error_other_file">لا يستطيع PocketNT استخدام هذا الملف. يحتاج إلى ملف ESD لويندوز 11 %1$s لمعالجات Arm، بالإنجليزية أو الصينية المبسطة؛ وعنوانه في \"نسخ الرابط\".</string>
+    <string name="error_other_file">لا يستطيع PocketNT استخدام هذا الملف. يحتاج إلى ملف ESD لويندوز 11 %1$s لمعالجات Arm، بالإنجليزية أو الصينية المبسطة أو العربية؛ وعنوانه في \"نسخ الرابط\".</string>
     <string name="error_damaged">الملف تالف. نزّله مرة أخرى.</string>
     <string name="error_open">لا يمكن فتح الملف.</string>
     <string name="error_no_chooser">لا يوجد على هذا الهاتف تطبيق لاختيار الملفات.</string>
@@ -224,9 +224,9 @@
     <string name="gpu_off">الصور غير صحيحة؟ ارسم بدون معالج الرسوميات</string>
     <string name="gpu_next_start">يسري من التشغيل القادم لويندوز</string>
     <string name="bar_mouse">الفأرة</string>
-    <string name="bar_capture">الفأرة ولوحة اللمس لنظام Windows فقط</string>
-    <string name="capture_on">إيماءات الأصابع الثلاثة والأربعة على لوحة اللمس وحواف الشاشة أصبحت لنظام Windows. المس الشاشة أو زر القائمة في شريط المهام لاستعادة المؤشر.</string>
-    <string name="capture_off">عادت الفأرة مشتركة مع Android.</string>
+    <string name="bar_capture">الفأرة ولوحة اللمس لويندوز فقط</string>
+    <string name="capture_on">إيماءات الأصابع الثلاثة والأربعة على لوحة اللمس وحواف الشاشة أصبحت لويندوز. المس الشاشة أو زر القائمة في شريط المهام لاستعادة المؤشر.</string>
+    <string name="capture_off">عادت الفأرة مشتركة مع أندرويد.</string>
     <string name="mouse_left">يسار</string>
     <string name="mouse_right">يمين</string>
     <string name="mouse_dock">أزرار الفأرة</string>
