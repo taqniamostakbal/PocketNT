@@ -10,8 +10,8 @@ public final class ScheduleReceiver extends BroadcastReceiver {
         String program = i.getStringExtra("program");
         if (program == null) return;
         Intent go = ProgramActivity.starter(ctx, program)
-                .putExtra(ProgramActivity.TARGET, i.getStringExtra("target"))
-                .putExtra(ProgramActivity.NAME, i.getStringExtra("name"))
+                .putExtra("target", i.getStringExtra("target"))
+                .putExtra("name", i.getStringExtra("name"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         ctx.startActivity(go);
     }
