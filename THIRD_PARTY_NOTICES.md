@@ -1,0 +1,10 @@
+# Third party notices
+
+PocketNT Arabic v3 visual work is original native Android code and original vector artwork.
+
+Inspiration and licence checks, 2026-12-28:
+
+- Lucide icons, ISC licence, portions MIT from Feather. No Lucide path data is copied in this fork; the plump liquid-glass icons are original drawings following the open icon style. Attribution: Lucide Icons and Contributors, Feather portions Cole Bemis.
+- Uiverse loaders, MIT licence for community elements. No Uiverse code is copied; VioletLoader is an original native Android implementation inspired by orbit loader patterns. Attribution: Uiverse.io community.
+- React Bits, MIT + Commons Clause. No React Bits code or assets are copied or redistributed; AuroraView is an original native Android implementation inspired by animated aurora backgrounds. Attribution: David Haz, React Bits.
+- No paid icon, loader, background, or UI assets are included.

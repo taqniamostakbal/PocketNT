@@ -39,6 +39,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ImageView;
+import android.widget.FrameLayout;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.DecelerateInterpolator;
 
@@ -118,7 +119,10 @@ final class Setup {
         // After an interrupted download the user has been through the first pages.
         boolean goOn = back == null && prefs.getBoolean("terms accepted", false) && image.part(activity) > 0;
         show(goOn ? Page.GET : Page.LANGUAGE);
-        return scroll;
+        FrameLayout frame = new FrameLayout(activity);
+        frame.addView(new AuroraView(activity), new FrameLayout.LayoutParams(-1, -1));
+        frame.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        return frame;
     }
 
     /** The Back button. False if there is no page before this one. */
@@ -354,6 +358,10 @@ final class Setup {
     private void work() {
         title(R.string.work_title);
         about(string(R.string.work_about));
+        VioletLoader loader = new VioletLoader(activity);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(76));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        col.addView(loader, lp);
         int[] names = {R.string.work_download, R.string.work_check, R.string.work_install};
         LinearLayout card = card();
         for (int i = 0; i < 3; i++) {
