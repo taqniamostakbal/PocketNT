@@ -16,3 +16,17 @@ Interaction and motion patterns were studied from Open UI (https://github.com/21
 ## Design pattern references
 
 See docs/design.md. affectUI free items are MIT and its Pro items were not used. Impeccable, design anti slop rules and Emil Kowalski motion guidance were applied as critique and timing rules. React Bits and Uiverse patterns were recreated natively with no copied code or assets.
+
+## Store program icons
+
+The PocketNT Store shows each program's own official icon so users can recognise what they
+install. Icons were taken from the makers' official sites and source repositories on
+2026-12-28: Google Chrome (gstatic product branding), Visual Studio Code
+(code.visualstudio.com branding), LibreOffice (LibreOffice/core Colibre main icon), VLC
+(videolan/vlc share icons), Audacity (audacity/audacity logo), MPC-HC (clsid2/mpc-hc
+res/icon.ico), Notepad++ (notepad-plus-plus PowerEditor npp.ico), SumatraPDF
+(sumatrapdfreader/sumatrapdf linux icon), Git (git-scm.com logo downloads), PowerShell
+(PowerShell/PowerShell assets), Microsoft Edit (microsoft/edit assets/edit.ico) and 7-Zip
+(ip7z/7zip 7zipLogo.ico). They were converted to PNG and centred on a transparent canvas;
+the artwork itself was not redrawn or recoloured. All names and logos remain trademarks of
+their owners; PocketNT is not endorsed by them.

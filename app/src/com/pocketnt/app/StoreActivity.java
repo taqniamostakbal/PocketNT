@@ -221,14 +221,20 @@ public final class StoreActivity extends Activity {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView badge = text(20, Color.WHITE, true);
-        badge.setText(p.name.substring(0, 1));
-        badge.setGravity(Gravity.CENTER);
+        // The program's own official icon, on a light glass tile so dark and light
+        // artwork both read at card size. No letter badges, no redrawn logos.
+        ImageView badge = new ImageView(this);
+        badge.setImageResource(p.icon);
+        badge.setContentDescription(p.name);
+        badge.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        badge.setPadding(dp(7), dp(7), dp(7), dp(7));
         GradientDrawable badgeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {p.color, VIOLET});
+                new int[] {0xFFF8F7FF, 0xFFDDD6FE});
         badgeBg.setCornerRadius(dp(18));
+        badgeBg.setStroke(dp(1), 0xFF8B5CF6);
         badge.setBackground(badgeBg);
-        top.addView(badge, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        badge.setElevation(dp(3));
+        top.addView(badge, new LinearLayout.LayoutParams(dp(56), dp(56)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(dp(12), 0, dp(8), 0);
