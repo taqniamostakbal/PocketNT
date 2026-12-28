@@ -540,19 +540,19 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             } else {
                 keyboardBubble.setVisibility(View.VISIBLE);
                 keyboardBubble.setAlpha(0f); keyboardBubble.setTranslationX(dp(36));
-                keyboardBubble.animate().alpha(1f).translationX(0f).setDuration(300)
+                keyboardBubble.animate().alpha(1f).translationX(0f).setDuration(220)
                         .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
             }
         }
         bar.setVisibility(on ? View.VISIBLE : View.GONE);
         if (on) {  // spring-in with staggered rows
-            bar.setAlpha(0f); bar.setTranslationX(-dp(36)); bar.setScaleX(0.94f); bar.setScaleY(0.94f);
-            bar.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(340)
+            bar.setAlpha(0f); bar.setTranslationX(-dp(36)); bar.setScaleX(0.96f); bar.setScaleY(0.96f);
+            bar.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(240)
                     .setInterpolator(new android.view.animation.OvershootInterpolator(0.9f)).start();
             for (int i = 0; i < bar.getChildCount(); i++) {
                 View child = bar.getChildAt(i);
                 child.setAlpha(0f); child.setTranslationX(-dp(18));
-                child.animate().alpha(1f).translationX(0f).setStartDelay(35L * i).setDuration(300).start();
+                child.animate().alpha(1f).translationX(0f).setStartDelay(25L * i).setDuration(220).start();
             }
         }
         matchCapture();

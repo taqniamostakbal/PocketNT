@@ -12,3 +12,7 @@ Inspiration and licence checks, 2026-12-28:
 ## Motion reference
 
 Interaction and motion patterns were studied from Open UI (https://github.com/21ar/open-ui), which had no detected licence when checked on 2026-12-28. No assets, code, recordings or text were copied from it. PocketNT recreates spring-in, staggered-row and press patterns in original native Android code with its own violet identity.
+
+## Design pattern references
+
+See docs/design.md. affectUI free items are MIT and its Pro items were not used. Impeccable, design anti slop rules and Emil Kowalski motion guidance were applied as critique and timing rules. React Bits and Uiverse patterns were recreated natively with no copied code or assets.

@@ -199,7 +199,7 @@ public final class AppsActivity extends Activity {
         });
         setContentView(whole);
         page.setAlpha(0f); page.setTranslationY(dp(22)); page.setScaleX(0.98f); page.setScaleY(0.98f);
-        page.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        page.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
         Older.colourBars(getWindow(), dark);
         page.requestFocus();
     }

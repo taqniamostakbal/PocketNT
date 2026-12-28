@@ -150,7 +150,7 @@ final class Setup {
         for (int i = 0; i < col.getChildCount(); i++) {  // staggered spring-in, open-ui motion pattern recreated
             View child = col.getChildAt(i);
             child.setAlpha(0f); child.setTranslationY(dp(18));
-            child.animate().alpha(1f).translationY(0f).setStartDelay(45L * i).setDuration(420)
+            child.animate().alpha(1f).translationY(0f).setStartDelay(30L * i).setDuration(260)
                     .setInterpolator(new android.view.animation.OvershootInterpolator(0.85f)).start();
         }
     }

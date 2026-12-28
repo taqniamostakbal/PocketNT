@@ -145,7 +145,7 @@ public final class StoreActivity extends Activity {
         setContentView(whole);
         page.setAlpha(0f);
         page.setTranslationY(dp(24));
-        page.animate().alpha(1f).translationY(0f).setDuration(420)
+        page.animate().alpha(1f).translationY(0f).setDuration(260)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
         if (state != null && state.getString("search") != null) search.setText(state.getString("search"));
         fill();
@@ -203,7 +203,7 @@ public final class StoreActivity extends Activity {
                 row.addView(card, p);
                 card.setAlpha(0f);
                 card.setTranslationY(dp(18));
-                card.animate().alpha(1f).translationY(0f).setStartDelay(45L * j).setDuration(380)
+                card.animate().alpha(1f).translationY(0f).setStartDelay(30L * j).setDuration(240)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
             }
             for (int j = Math.min(shown.size(), i + columns); j < i + columns; j++)
