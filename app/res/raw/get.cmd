@@ -66,6 +66,78 @@ call :icon "Google Chrome" "%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 rd /s /q chrome
 goto done
 
+:vscode
+rd /s /q "%ProgramFiles%\VSCode" 2>nul
+%Z% x -y -bso0 -bsp1 vscode.zip -o"%ProgramFiles%\VSCode" || goto failed
+if not exist "%ProgramFiles%\VSCode\Code.exe" goto failed
+call :icon "Visual Studio Code" "%ProgramFiles%\VSCode\Code.exe"
+del vscode.zip
+goto done
+
+:libreoffice
+msiexec /i libreoffice.msi /quiet /norestart
+if not exist "%ProgramFiles%\LibreOffice\program\soffice.exe" goto failed
+call :icon "LibreOffice" "%ProgramFiles%\LibreOffice\program\soffice.exe"
+del libreoffice.msi
+goto done
+
+:sumatra
+rd /s /q "%ProgramFiles%\SumatraPDF" 2>nul
+%Z% x -y -bso0 -bsp1 sumatra.zip -o"%ProgramFiles%\SumatraPDF" || goto failed
+for %%f in ("%ProgramFiles%\SumatraPDF\SumatraPDF-*.exe") do ren "%%f" SumatraPDF.exe
+if not exist "%ProgramFiles%\SumatraPDF\SumatraPDF.exe" goto failed
+call :icon "SumatraPDF" "%ProgramFiles%\SumatraPDF\SumatraPDF.exe"
+del sumatra.zip
+goto done
+
+:audacity
+rd /s /q audacity-tmp 2>nul
+%Z% x -y -bso0 -bsp1 audacity.7z -oaudacity-tmp || goto failed
+rd /s /q "%ProgramFiles%\Audacity" 2>nul
+if exist audacity-tmp\Audacity.exe move audacity-tmp "%ProgramFiles%\Audacity" >nul
+if not exist "%ProgramFiles%\Audacity\Audacity.exe" for /d %%d in (audacity-tmp\*) do move "%%d" "%ProgramFiles%\Audacity" >nul
+if not exist "%ProgramFiles%\Audacity\Audacity.exe" goto failed
+call :icon "Audacity" "%ProgramFiles%\Audacity\Audacity.exe"
+rd /s /q audacity-tmp 2>nul
+del audacity.7z
+goto done
+
+:mpchc
+rd /s /q mpchc-tmp 2>nul
+%Z% x -y -bso0 -bsp1 mpchc.zip -ompchc-tmp || goto failed
+rd /s /q "%ProgramFiles%\MPC-HC" 2>nul
+if exist mpchc-tmp\mpc-hc64.exe move mpchc-tmp "%ProgramFiles%\MPC-HC" >nul
+if not exist "%ProgramFiles%\MPC-HC\mpc-hc64.exe" for /d %%d in (mpchc-tmp\*) do if exist "%%d\mpc-hc64.exe" move "%%d" "%ProgramFiles%\MPC-HC" >nul
+if not exist "%ProgramFiles%\MPC-HC\mpc-hc64.exe" goto failed
+call :icon "MPC-HC" "%ProgramFiles%\MPC-HC\mpc-hc64.exe"
+rd /s /q mpchc-tmp 2>nul
+del mpchc.zip
+goto done
+
+:git
+rd /s /q "%ProgramFiles%\MinGit" 2>nul
+%Z% x -y -bso0 -bsp1 mingit.zip -o"%ProgramFiles%\MinGit" || goto failed
+if not exist "%ProgramFiles%\MinGit\cmd\git.exe" goto failed
+del mingit.zip
+goto done
+
+:powershell
+rd /s /q "%ProgramFiles%\PowerShell" 2>nul
+%Z% x -y -bso0 -bsp1 powershell.zip -o"%ProgramFiles%\PowerShell" || goto failed
+if not exist "%ProgramFiles%\PowerShell\pwsh.exe" goto failed
+call :icon "PowerShell" "%ProgramFiles%\PowerShell\pwsh.exe"
+del powershell.zip
+goto done
+
+:edit
+rd /s /q "%ProgramFiles%\Edit" 2>nul
+%Z% x -y -bso0 -bsp1 edit.zip -o"%ProgramFiles%\Edit" || goto failed
+if not exist "%ProgramFiles%\Edit\edit.exe" for /r "%ProgramFiles%\Edit" %%f in (edit.exe) do copy /y "%%f" "%ProgramFiles%\Edit\edit.exe" >nul
+if not exist "%ProgramFiles%\Edit\edit.exe" goto failed
+call :icon "Edit" "%ProgramFiles%\Edit\edit.exe"
+del edit.zip
+goto done
+
 :icon
 rem On the desktop and in the Start menu.
 powershell -NoProfile -Command "$s = New-Object -ComObject WScript.Shell; foreach ($d in 'Desktop', 'Programs') { $l = $s.CreateShortcut((Join-Path ([Environment]::GetFolderPath($d)) '%~1.lnk')); $l.TargetPath = '%~2'; $l.Arguments = '%~3'; $l.WorkingDirectory = Split-Path '%~2'; $l.Save() }"

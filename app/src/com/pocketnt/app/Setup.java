@@ -63,7 +63,7 @@ final class Setup {
     static final int PICK = 2;  // the request code of the file chooser
     private static final String TERMS = "https://www.microsoft.com/useterms";
     private static final long ROOT = 6_500_000_000L;  // the files of Windows, with some room to start
-    private static final int LIGHT = 0xFF5B4B7A, ACCENT = 0xFF7C3AED, WARNING = 0xFFB45309, INK = 0xFF241447;
+    private static final int LIGHT = 0xFFC9C2E8, ACCENT = 0xFFA855F7, WARNING = 0xFFFBBF24, INK = 0xFFF7F2FF;
 
     private enum Page { LANGUAGE, AGREE, GET, WORK, READY }
 
@@ -110,7 +110,7 @@ final class Setup {
         scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFFDCEBFF, 0xFFE9DFFF, 0xFFFFDFF2});
+                new int[] {0xFF160B33, 0xFF2A145E, 0xFF123B7A});
         scroll.setBackground(bg);
         scroll.setFitsSystemWindows(true);
         scroll.setVerticalScrollBarEnabled(true);
@@ -200,7 +200,7 @@ final class Setup {
         for (Page each : Page.values()) {
             View dot = new View(activity);
             GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    each == p ? new int[] {0xFF7C3AED, 0xFFEC4899} : new int[] {0xFFC4B5FD, 0xFFC4B5FD});
+                    each == p ? new int[] {0xFF7C3AED, 0xFFEC4899} : new int[] {0xFF4C2A85, 0xFF4C2A85});
             d.setCornerRadius(dp(6)); dot.setBackground(d);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(each == p ? 28 : 9), dp(9));
             lp.setMarginStart(dp(5)); dots.addView(dot, lp);
@@ -254,10 +254,10 @@ final class Setup {
             GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     WindowsImage.ALL[i] == image
                             ? new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899}
-                            : new int[] {0xE6FFFFFF, 0xD9F3EFFF});
+                             : new int[] {0xE63A2470, 0xD9241447});
             cardBg.setCornerRadius(dp(18));
             cardBg.setStroke(dp(WindowsImage.ALL[i] == image ? 2 : 1),
-                    WindowsImage.ALL[i] == image ? 0xFFEC4899 : 0xFFB79CFF);
+                    WindowsImage.ALL[i] == image ? 0xFFEC4899 : 0xFF8B5CF6);
             b.setBackground(cardBg);
             RadioGroup.LayoutParams lp = new RadioGroup.LayoutParams(-1, -2);
             lp.bottomMargin = dp(5);
@@ -372,7 +372,7 @@ final class Setup {
             bars[i] = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
             bars[i].setMax(1000);
             bars[i].setProgressTintList(ColorStateList.valueOf(ACCENT));
-            bars[i].setProgressBackgroundTintList(ColorStateList.valueOf(0xFFDDD6FE));
+            bars[i].setProgressBackgroundTintList(ColorStateList.valueOf(0xFF4C2A85));
             if (i == 0 && !downloads) continue;
             card.addView(line);
             card.addView(bars[i], new LinearLayout.LayoutParams(-1, -2));
@@ -780,9 +780,9 @@ final class Setup {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(9), dp(16), dp(9));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xE6FFFFFF, 0xD9F3EFFF});
+                new int[] {0xE63A2470, 0xD9241447});
         bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), 0xFFB79CFF);
+        bg.setStroke(dp(1), 0xFF8B5CF6);
         card.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(4);
@@ -837,9 +837,9 @@ final class Setup {
         b.setMinHeight(dp(48));
         b.setPadding(dp(18), dp(6), dp(18), dp(6));
         b.setTextColor(INK);
-        GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0xE6FFFFFF, 0xD9E9DFFF});
+        GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0xE63A2470, 0xD9241447});
         pill.setCornerRadius(dp(28));
-        pill.setStroke(dp(1), 0xFFB79CFF);
+        pill.setStroke(dp(1), 0xFF8B5CF6);
         b.setBackground(pill);
         b.setOnClickListener(l);
         b.setOnTouchListener((v, e) -> {

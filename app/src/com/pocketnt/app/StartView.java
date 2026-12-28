@@ -100,7 +100,7 @@ final class StartView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
-        back.setShader(new LinearGradient(0, 0, w * .6f, h, 0xFFDCEBFF, 0xFFFFDFF2, Shader.TileMode.CLAMP));
+        back.setShader(new LinearGradient(0, 0, w * .6f, h, 0xFF160B33, 0xFF2A145E, Shader.TileMode.CLAMP));
     }
 
     @Override

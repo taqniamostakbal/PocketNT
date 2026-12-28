@@ -9,10 +9,9 @@ Last tested with PocketNT 0.2.3 and Windows 11 26H2. The website has [the same l
 
 ## With one tap
 
-**Get programs** in the menu installs Google Chrome, VLC, Notepad++ and 7-Zip. The app downloads each from its maker's own site and
+**PocketNT Store** in the menu and in Start is a landscape page with search and categories. It installs Google Chrome, Visual Studio Code, LibreOffice, VLC, Audacity (x64), MPC-HC (x64), Notepad++, SumatraPDF, Git, PowerShell, Edit and 7-Zip, each from its maker's official site, ARM64 where there is one and x64 through Prism otherwise. A cancelled or interrupted download keeps what arrived and resumes with an HTTP Range request where the server allows it. The app downloads each from its maker's own site and
 unpacks it inside Windows ([get.cmd](../app/res/raw/get.cmd)), so a 32-bit installer is no obstacle, and puts it on
-the desktop and in Start. Everything but Chrome, which is always the newest, is checked against a known SHA-256. Chrome installed
-this way does not update itself: install it again for a newer one.
+the desktop and in Start. Chrome, Visual Studio Code and LibreOffice are always the newest and have no fixed hash; the rest are checked against a known SHA-256. Programs installed this way do not update themselves: install again for a newer one.
 
 ## With windows
 

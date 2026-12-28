@@ -77,10 +77,10 @@ public final class AppsActivity extends Activity {
             finish();
             return;
         }
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean dark = true;  // PocketNT's own dark violet identity, day and night
         back = dark ? 0xFF241447 : 0xFFE9DFFF;
         card = dark ? 0xFF34215E : 0xF2FFFFFF;
-        line = dark ? 0xFF7C3AED : 0xFFB79CFF;
+        line = dark ? 0xFF7C3AED : 0xFF8B5CF6;
         ink = dark ? 0xFFF7F2FF : 0xFF241447;
         faint = dark ? 0xFFC9C2E8 : 0xFF5B4B7A;
         getWindow().setDecorFitsSystemWindows(false);
@@ -173,6 +173,7 @@ public final class AppsActivity extends Activity {
         desktop.addView(to);
         desktop.setOnClickListener(v -> toDesktop());
         foot.addView(desktop, new LinearLayout.LayoutParams(-2, dp(44)));
+        foot.addView(chip(R.string.store_title, v -> startActivity(new Intent(this, StoreActivity.class))));
         foot.addView(chip(R.string.apps_print, v -> pickPrint()));
         foot.addView(chip(netOff() ? R.string.apps_net_off : R.string.apps_net_on, v -> toggleNet()));
         foot.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
@@ -350,8 +351,8 @@ public final class AppsActivity extends Activity {
 
     private View program(View v, WindowsApps.App a) {
         GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xD9FFFFFF, 0xBFE9DFFF, 0xBFFFDFF2});
-        glass.setCornerRadius(dp(20)); glass.setStroke(dp(1), 0xFFB79CFF);
+                new int[] {0xE63A2470, 0xD9241447, 0xCC173B8F});
+        glass.setCornerRadius(dp(20)); glass.setStroke(dp(1), 0xFF8B5CF6);
         v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337C3AED), glass, glass));
         v.setElevation(dp(3));
         v.setOnTouchListener((x, e) -> { if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) x.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start(); else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) x.animate().scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start(); return false; });
@@ -384,8 +385,8 @@ public final class AppsActivity extends Activity {
         t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
         t.setPadding(dp(14), dp(10), dp(14), dp(10));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xD9FFFFFF, 0xBFE9DFFF, 0xBFFFDFF2});
-        g.setCornerRadius(dp(22)); g.setStroke(dp(1), 0xFFB79CFF);
+                new int[] {0xE63A2470, 0xD9241447, 0xCC173B8F});
+        g.setCornerRadius(dp(22)); g.setStroke(dp(1), 0xFF8B5CF6);
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337C3AED), g, g));
         t.setOnClickListener(go);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);

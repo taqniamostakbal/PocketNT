@@ -662,13 +662,13 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     protected View barButton(int label, Runnable r) {
-        TextView t = text(getString(label), 13, 0xFF241447);
+        TextView t = text(getString(label), 13, 0xFFF7F2FF);
         t.setPadding(dp(10), dp(8), dp(10), dp(8));
         t.setGravity(Gravity.CENTER);
         t.setTypeface(getResources().getFont(R.font.cairo), android.graphics.Typeface.BOLD);
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xE6FFFFFF, 0xD9E9DFFF});
-        pill.setCornerRadius(dp(20)); pill.setStroke(dp(1), 0xFFB79CFF);
+                new int[] {0xE63A2470, 0xD9241447});
+        pill.setCornerRadius(dp(20)); pill.setStroke(dp(1), 0xFF8B5CF6);
         t.setBackground(pill);
         t.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_DOWN) v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start();
