@@ -1,7 +1,6 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -42,8 +41,23 @@ import java.util.Map;
  */
 public final class StoreActivity extends Activity {
     private static final int INK = 0xFFF7F2FF, FAINT = 0xFFC9C2E8, VIOLET = 0xFF7C3AED, PINK = 0xFFEC4899;
-    private static final int[] CATEGORIES = {0, R.string.store_cat_browser, R.string.store_cat_office,
-            R.string.store_cat_media, R.string.store_cat_text, R.string.store_cat_dev, R.string.store_cat_tools};
+    private static final String[] CATEGORIES = {"", "browser", "office", "media", "graphics", "chat",
+            "dev", "text", "tools", "security", "games", "ai"};
+    private static int catString(String cat) {
+        switch (cat) {
+            case "browser": return R.string.store_cat_browser;
+            case "office": return R.string.store_cat_office;
+            case "media": return R.string.store_cat_media;
+            case "graphics": return R.string.store_cat_graphics;
+            case "chat": return R.string.store_cat_chat;
+            case "dev": return R.string.store_cat_dev;
+            case "text": return R.string.store_cat_text;
+            case "security": return R.string.store_cat_security;
+            case "games": return R.string.store_cat_games;
+            case "ai": return R.string.store_cat_ai;
+            default: return R.string.store_cat_tools;
+        }
+    }
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, Programs> running = new HashMap<>();
@@ -52,7 +66,7 @@ public final class StoreActivity extends Activity {
     private final Map<String, Button> actions = new HashMap<>();
     private LinearLayout grid;
     private EditText search;
-    private int category;
+    private String category = "";
     private Programs store;
     private boolean installed;
 
@@ -62,7 +76,7 @@ public final class StoreActivity extends Activity {
         Language.followPhone(this);
         File root = Session.get(this).kernel.root();
         installed = Session.get(this).kernel.installed();
-        if (state != null) category = state.getInt("category", 0);
+        if (state != null) category = state.getString("category", "");
         store = new Programs(this, root);
         getWindow().setDecorFitsSystemWindows(false);
 
@@ -88,7 +102,7 @@ public final class StoreActivity extends Activity {
         title.setText(R.string.store_title);
         titles.addView(title);
         TextView sub = text(12, FAINT, false);
-        sub.setText(installed ? getString(R.string.store_subtitle) : getString(R.string.store_need_windows));
+        sub.setText(installed ? getString(R.string.store_subtitle, Programs.all(this).size()) : getString(R.string.store_need_windows));
         titles.addView(sub);
         head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -122,7 +136,7 @@ public final class StoreActivity extends Activity {
         catsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout cats = new LinearLayout(this);
         cats.setPadding(0, dp(10), 0, dp(4));
-        for (int c : CATEGORIES) cats.addView(chip(c));
+        for (String c : CATEGORIES) cats.addView(chip(c));
         catsScroll.addView(cats);
         page.addView(catsScroll);
 
@@ -149,20 +163,21 @@ public final class StoreActivity extends Activity {
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
         if (state != null && state.getString("search") != null) search.setText(state.getString("search"));
         fill();
+        Programs.refresh(this, this::fill);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putInt("category", category);
+        out.putString("category", category);
         out.putString("search", search == null ? "" : search.getText().toString());
     }
 
-    private TextView chip(int cat) {
-        TextView t = text(13, cat == category ? Color.WHITE : INK, true);
-        t.setText(cat == 0 ? R.string.store_all : cat);
+    private TextView chip(String cat) {
+        TextView t = text(13, cat.equals(category) ? Color.WHITE : INK, true);
+        t.setText(cat.isEmpty() ? R.string.store_all : catString(cat));
         t.setPadding(dp(18), dp(9), dp(18), dp(9));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                cat == category ? new int[] {VIOLET, PINK} : new int[] {0x33FFFFFF, 0x22E9DFFF});
+                cat.equals(category) ? new int[] {VIOLET, PINK} : new int[] {0x33FFFFFF, 0x22E9DFFF});
         g.setCornerRadius(dp(24));
         g.setStroke(dp(1), 0xFF8B5CF6);
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), g, g));
@@ -177,9 +192,9 @@ public final class StoreActivity extends Activity {
         if (grid == null) return;
         String want = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         List<Programs.Program> shown = new ArrayList<>();
-        for (Programs.Program p : Programs.ALL) {
-            if (category != 0 && p.category != category) continue;
-            String hay = (p.name + " " + getString(p.what) + " " + getString(p.category) + " " + p.arch)
+        for (Programs.Program p : Programs.all(this)) {
+            if (!category.isEmpty() && !p.cat.equals(category)) continue;
+            String hay = (p.name + " " + p.what + " " + p.whatAr + " " + p.cat + " " + p.arch + " " + p.id)
                     .toLowerCase(Locale.ROOT);
             if (want.isEmpty() || hay.contains(want)) shown.add(p);
         }
@@ -224,10 +239,16 @@ public final class StoreActivity extends Activity {
         // The program's own official icon, on a light glass tile so dark and light
         // artwork both read at card size. No letter badges, no redrawn logos.
         ImageView badge = new ImageView(this);
-        badge.setImageResource(p.icon);
+        if (!p.iconName.isEmpty()) {
+            int res = getResources().getIdentifier(p.iconName, "drawable", getPackageName());
+            if (res != 0) badge.setImageResource(res);
+        } else {
+            badge.setImageResource(R.drawable.ic_plump_windows);
+            StoreIcons.load(this, p.domain, badge);
+        }
         badge.setContentDescription(p.name);
         badge.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        badge.setPadding(dp(7), dp(7), dp(7), dp(7));
+        badge.setPadding(dp(8), dp(8), dp(8), dp(8));
         GradientDrawable badgeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFFF8F7FF, 0xFFDDD6FE});
         badgeBg.setCornerRadius(dp(18));
@@ -243,11 +264,11 @@ public final class StoreActivity extends Activity {
         name.setSingleLine();
         names.addView(name);
         TextView what = text(12, FAINT, false);
-        what.setText(p.what);
+        what.setText("ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()) ? p.whatAr : p.what);
         what.setSingleLine();
         names.addView(what);
         TextView meta = text(11, 0xFFB79CFF, true);
-        meta.setText(p.arch + "  ·  " + getString(R.string.program_size, p.mb) + "  ·  " + getString(p.category));
+        meta.setText(p.arch + (p.mb > 0 ? "  ·  " + getString(R.string.program_size, p.mb) : "") + "  ·  " + getString(catString(p.cat)));
         names.addView(meta);
         top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         v.addView(top);
@@ -328,15 +349,12 @@ public final class StoreActivity extends Activity {
             return;
         }
         if (store.has(p)) {
-            String exe = "C:\\Program Files\\" + p.exe.replace('/', '\\');
-            startActivity(ProgramActivity.starter(this, exe));
-            return;
+            String exe = store.openPath(p);
+            if (exe != null) { startActivity(ProgramActivity.starter(this, exe)); return; }
         }
-        new AlertDialog.Builder(this).setTitle(p.name)
-                .setMessage(getString(R.string.program_about, p.host(), p.mb, p.needs))
-                .setPositiveButton(store.partial(p) > 0 ? R.string.store_resume : R.string.store_install,
-                        (d, w) -> begin(p))
-                .setNegativeButton(R.string.cancel, null).show();
+        VioletDialog.show(this, p.name, getString(R.string.program_about, p.host(), p.mb, p.needs),
+                getString(store.partial(p) > 0 ? R.string.store_resume : R.string.store_install),
+                () -> begin(p), getString(R.string.cancel));
     }
 
     private void begin(Programs.Program p) {

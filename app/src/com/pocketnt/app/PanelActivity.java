@@ -460,7 +460,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         });
 
         keyboardBubble = new KeyboardBubble(this, () -> panel.toggleKeyboard());
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END | Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END | Gravity.CENTER_VERTICAL);
         bubbleAt.rightMargin = dp(4);
         frame.addView(keyboardBubble, bubbleAt);
         keys = new KeyRow(this, panel);

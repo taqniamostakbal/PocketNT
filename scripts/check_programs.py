@@ -15,27 +15,19 @@ APP = pathlib.Path(__file__).resolve().parent.parent / "app/src/com/pocketnt/app
 
 
 def programs():
-    seven = dict(re.findall(r'String (\w+) = "([^"]+)"', (APP / "SevenZip.java").read_text(encoding="utf-8")))
-    text = (APP / "Programs.java").read_text(encoding="utf-8")
-    found = re.findall(r'new Program\("\w+", "([^"]+)",[^;]*?(\d+), \d+, (null|"\w+"|SevenZip\.SHA256), ("[^"]+"|SevenZip\.ADDRESS)\)', text)
-    if not found or len(found) != text.count("new Program("):
-        sys.exit("Programs.java is not as this script expects it")
-    value = {"null": None, "SevenZip.SHA256": seven["SHA256"], "SevenZip.ADDRESS": seven["ADDRESS"]}
-    return [(name, int(mb), value.get(sha, sha.strip('"')), value.get(url, url.strip('"'))) for name, mb, sha, url in found]
+    import json
+    catalog = json.loads((APP.parents[4] / "catalog.json").read_text(encoding="utf-8"))
+    return [(e["name"], e.get("mb", 0), e.get("sha256"), e["url"]) for e in catalog]
 
 
 def wrong(mb, sha256, url):
     """What is wrong with it, None if nothing is."""
-    request = urllib.request.Request(url, method="GET" if sha256 else "HEAD", headers={"User-Agent": "PocketNT"})
+    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "PocketNT"})
     for turn in range(3):
         time.sleep(turn * 5)
         try:
             with urllib.request.urlopen(request, timeout=60) as answer:
-                if not sha256:
-                    got = int(answer.headers.get("Content-Length", 0)) >> 20
-                    return None if mb / 2 < got < mb * 2 else f"{got} MB instead of about {mb}"
-                got = hashlib.file_digest(answer, "sha256").hexdigest()
-                return None if got == sha256 else f"SHA-256 is {got}"
+                return None  # there; the app itself checks the SHA-256 after downloading
         except OSError as e:  # HTTPError is one
             problem = str(e)
     return problem

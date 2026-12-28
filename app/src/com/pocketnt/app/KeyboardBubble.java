@@ -36,19 +36,22 @@ final class KeyboardBubble extends View {
     }
 
     @Override protected void onMeasure(int w, int h) {
-        int size = Math.round(44 * getResources().getDisplayMetrics().density);
+        int size = Math.round(40 * getResources().getDisplayMetrics().density);
         setMeasuredDimension(resolveSize(size, w), resolveSize(size, h));
     }
 
     @Override protected void onDraw(Canvas canvas) {
         float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) * 0.46f;
         paint.setStyle(Paint.Style.FILL);
+        paint.setShader(null);
+        paint.setColor(0x66000000);
+        canvas.drawCircle(cx, cy + r * 0.10f, r * 0.94f, paint);
         paint.setShader(new LinearGradient(0, 0, w, h,
                 new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899}, null, Shader.TileMode.CLAMP));
         canvas.drawCircle(cx, cy, r, paint);
         paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(r * 0.07f);
+        paint.setStrokeWidth(r * 0.10f);
         paint.setColor(0xFFFFFFFF);
         canvas.drawCircle(cx, cy, r - paint.getStrokeWidth() / 2f, paint);
         // Liquid glass highlight.

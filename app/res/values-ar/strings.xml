@@ -279,7 +279,7 @@
     <string name="apps_scheduled">سيفتح %1$s بعد %2$d دقيقة.</string>
     <string name="apps_print_note">PDF يطبع كما هو. الصور والنصوص تطبع عبر تطبيق الطابعة.</string>
     <string name="store_title">متجر PocketNT</string>
-    <string name="store_subtitle">برامج رسمية ARM64 وx64، تُثبَّت داخل ويندوز</string>
+    <string name="store_subtitle">%1$d برنامجا رسميا، تُثبَّت داخل ويندوز</string>
     <string name="store_search">ابحث عن برنامج</string>
     <string name="store_all">الكل</string>
     <string name="store_cat_browser">المتصفح</string>
@@ -305,4 +305,9 @@
     <string name="program_pdf">قراءة PDF والمستندات</string>
     <string name="program_git">إدارة نسخ الكود</string>
     <string name="program_shell">صدفة ويندوز عصرية</string>
+    <string name="store_cat_graphics">الرسوم</string>
+    <string name="store_cat_chat">المحادثة</string>
+    <string name="store_cat_security">الحماية</string>
+    <string name="store_cat_games">الألعاب</string>
+    <string name="store_cat_ai">الذكاء</string>
 </resources>

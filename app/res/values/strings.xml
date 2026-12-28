@@ -290,7 +290,7 @@
     <string name="apps_scheduled">%1$s will open in %2$d minutes.</string>
     <string name="apps_print_note">PDF prints as it is. Pictures and text print through the printer app.</string>
     <string name="store_title">PocketNT Store</string>
-    <string name="store_subtitle">Official ARM64 and x64 programs, installed inside Windows</string>
+    <string name="store_subtitle">%1$d official programs, installed inside Windows</string>
     <string name="store_search">Search programs</string>
     <string name="store_all">All</string>
     <string name="store_cat_browser">Browser</string>
@@ -316,4 +316,9 @@
     <string name="program_pdf">Read PDF and documents</string>
     <string name="program_git">Version control for code</string>
     <string name="program_shell">Modern Windows shell</string>
+    <string name="store_cat_graphics">Graphics</string>
+    <string name="store_cat_chat">Chat</string>
+    <string name="store_cat_security">Security</string>
+    <string name="store_cat_games">Games</string>
+    <string name="store_cat_ai">AI</string>
 </resources>

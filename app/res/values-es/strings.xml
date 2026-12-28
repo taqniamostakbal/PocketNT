@@ -281,7 +281,7 @@
     <string name="apps_scheduled">%1$s se abrira en %2$d minutos.</string>
     <string name="apps_print_note">El PDF se imprime tal cual.</string>
     <string name="store_title">Tienda PocketNT</string>
-    <string name="store_subtitle">Programas oficiales ARM64 y x64, instalados dentro de Windows</string>
+    <string name="store_subtitle">%1$d · Programas oficiales ARM64 y x64, instalados dentro de Windows</string>
     <string name="store_search">Buscar programas</string>
     <string name="store_all">Todo</string>
     <string name="store_cat_browser">Navegador</string>
@@ -307,4 +307,9 @@
     <string name="program_pdf">Leer PDF y documentos</string>
     <string name="program_git">Control de versiones</string>
     <string name="program_shell">Shell moderno de Windows</string>
+    <string name="store_cat_graphics">Graphics</string>
+    <string name="store_cat_chat">Chat</string>
+    <string name="store_cat_security">Security</string>
+    <string name="store_cat_games">Games</string>
+    <string name="store_cat_ai">AI</string>
 </resources>

@@ -271,4 +271,9 @@
     <string name="display_res_label">रिज़ॉल्यूशन: %1$d × %2$d</string>
     <string name="display_res_native">मूल</string>
     <string name="display_res_custom">कस्टम</string>
+    <string name="store_cat_graphics">Graphics</string>
+    <string name="store_cat_chat">Chat</string>
+    <string name="store_cat_security">Security</string>
+    <string name="store_cat_games">Games</string>
+    <string name="store_cat_ai">AI</string>
 </resources>

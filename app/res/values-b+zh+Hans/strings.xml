@@ -271,7 +271,7 @@
     <string name="apps_scheduled">%1$s 将在 %2$d 分钟后打开。</string>
     <string name="apps_print_note">PDF 直接打印。图片和文本通过打印机应用打印。</string>
     <string name="store_title">PocketNT 商店</string>
-    <string name="store_subtitle">官方 ARM64 与 x64 程序，安装到 Windows 内</string>
+    <string name="store_subtitle">%1$d · 官方 ARM64 与 x64 程序，安装到 Windows 内</string>
     <string name="store_search">搜索程序</string>
     <string name="store_all">全部</string>
     <string name="store_cat_browser">浏览器</string>
@@ -297,4 +297,9 @@
     <string name="program_pdf">阅读 PDF 和文档</string>
     <string name="program_git">代码版本控制</string>
     <string name="program_shell">现代 Windows shell</string>
+    <string name="store_cat_graphics">Graphics</string>
+    <string name="store_cat_chat">Chat</string>
+    <string name="store_cat_security">Security</string>
+    <string name="store_cat_games">Games</string>
+    <string name="store_cat_ai">AI</string>
 </resources>
