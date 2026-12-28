@@ -191,7 +191,7 @@ final class Setup {
         ImageView icon = new ImageView(activity);
         icon.setImageResource(R.drawable.ic_plump_windows);
         icon.setContentDescription(string(R.string.app_name));
-        row.addView(icon, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        row.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
         icon.animate().translationY(-dp(4)).rotation(-3f).setDuration(900)
                 .setInterpolator(new DecelerateInterpolator()).withEndAction(() ->
                         icon.animate().translationY(0f).rotation(3f).setDuration(900).start()).start();
@@ -217,7 +217,7 @@ final class Setup {
     private void language() {
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView heading = text(string(back == null ? R.string.language_title : R.string.again_title), 27, INK);
+        TextView heading = text(string(back == null ? R.string.language_title : R.string.again_title), 23, INK);
         heading.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         heading.setAccessibilityHeading(true);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
@@ -240,8 +240,8 @@ final class Setup {
             b.setText(WindowsImage.ALL[i].name);
             b.setTextColor(WindowsImage.ALL[i] == image ? Color.WHITE : INK);
             b.setTypeface(activity.getResources().getFont(R.font.cairo));
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-            b.setMinHeight(dp(42));
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            b.setMinHeight(dp(36));
             b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             b.setPadding(dp(14), 0, dp(18), 0);
             int flag = switch (WindowsImage.ALL[i].language) {
@@ -274,7 +274,7 @@ final class Setup {
         });
         col.addView(group);
         TextView note = text(string(R.string.language_note), 13, LIGHT);
-        note.setPadding(0, dp(1), 0, dp(8));
+        note.setPadding(0, dp(1), 0, dp(4));
         col.addView(note);
         Button next = mainButton(R.string.next, v -> {
             prefs.edit().putString("windows language", image.language).apply();
