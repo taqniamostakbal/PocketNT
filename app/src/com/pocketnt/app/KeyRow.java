@@ -36,10 +36,10 @@ final class KeyRow extends HorizontalScrollView {
             TextView t = new TextView(ctx);
             t.setText(NAMES[i]);
             t.setTextColor(Color.WHITE);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             t.setGravity(Gravity.CENTER);
-            t.setMinWidth(Math.round(44 * d));
-            t.setPadding(Math.round(10 * d), 0, Math.round(10 * d), 0);
+            t.setMinWidth(Math.round(36 * d));
+            t.setPadding(Math.round(7 * d), 0, Math.round(7 * d), 0);
             t.setFocusable(false);
             t.setTypeface(ctx.getResources().getFont(R.font.cairo), android.graphics.Typeface.BOLD);
             t.setOnClickListener(v -> {

@@ -36,7 +36,7 @@ final class KeyboardBubble extends View {
     }
 
     @Override protected void onMeasure(int w, int h) {
-        int size = Math.round(56 * getResources().getDisplayMetrics().density);
+        int size = Math.round(44 * getResources().getDisplayMetrics().density);
         setMeasuredDimension(resolveSize(size, w), resolveSize(size, h));
     }
 

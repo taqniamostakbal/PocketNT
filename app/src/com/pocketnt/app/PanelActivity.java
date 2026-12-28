@@ -389,12 +389,12 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         });
 
         keyboardBubble = new KeyboardBubble(this, () -> panel.toggleKeyboard());
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.END | Gravity.CENTER_VERTICAL);
-        bubbleAt.rightMargin = dp(8);
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END | Gravity.CENTER_VERTICAL);
+        bubbleAt.rightMargin = dp(4);
         frame.addView(keyboardBubble, bubbleAt);
 
         KeyRow keys = new KeyRow(this, panel);
-        FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(-1, dp(40), Gravity.BOTTOM);
+        FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(-1, dp(32), Gravity.BOTTOM);
         frame.addView(keys, kp);
 
         MouseDock dock = new MouseDock(this, panel);
@@ -411,7 +411,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             keyboardShown = height > 0;
             if (keyboardBubble != null) keyboardBubble.setKeyboardOn(keyboardShown);
             refreshMouseDock();
-            return height > 0 ? dp(40) : 0;
+            return height > 0 ? dp(32) : 0;
         });
         panel.onMouseMode(this::refreshMouseDock);
         refreshMouseDock();
