@@ -1273,6 +1273,13 @@ final class PanelView extends View {
         showKeyboard(!keyboardWanted);
     }
 
+    void hideKeyboard() {
+        byItself = false;
+        if (keyboardWanted) showKeyboard(false);
+    }
+
+    boolean keyboardShown() { return keyboardWanted; }
+
     private void showKeyboard(boolean show) {
         InputMethodManager imm = getContext().getSystemService(InputMethodManager.class);
         keyboardWanted = show;

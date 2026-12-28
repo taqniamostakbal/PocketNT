@@ -15,9 +15,9 @@ import java.util.List;
 /** The keys of a PC that a phone's keyboard has not, in a row above it. Ctrl and the like wait for the next key. */
 final class KeyRow extends HorizontalScrollView {
     private static final int COPY = -100, PASTE = -101;
-    private static final String[] NAMES = {"Esc", "Tab", "Ctrl", "Alt", "Shift", "Win", "^C", "^V", "←", "↑", "↓", "→", "Del", "Home", "End",
+    private static final String[] NAMES = {"Esc", "Enter", "Tab", "Ctrl", "Alt", "Shift", "Win", "^C", "^V", "←", "↑", "↓", "→", "Del", "Home", "End",
         "PgUp", "PgDn", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"};
-    private static final int[] KEYS = {0x1B, 0x09, -PanelView.CTRL, -PanelView.ALT, -PanelView.SHIFT, -PanelView.WIN,
+    private static final int[] KEYS = {0x1B, 0x0D, 0x09, -PanelView.CTRL, -PanelView.ALT, -PanelView.SHIFT, -PanelView.WIN,
         COPY, PASTE, 0x25, 0x26, 0x28, 0x27, 0x2E, 0x24, 0x23, 0x21, 0x22,
         0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x7B};
 

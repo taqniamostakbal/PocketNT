@@ -324,7 +324,7 @@ public final class MainActivity extends PanelActivity {
     /** Back hides the bar; without it, it leaves the app with Windows still running. */
     @Override
     public void onBackPressed() {
-        if (bar != null && bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.GONE);
+        if (closeMenuOrKeyboard()) return;
         else if (setup != null && setup.goBack()) return;
         else if (setup != null && setup.working() || session.running()) moveTaskToBack(true);
         else finish();

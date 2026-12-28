@@ -208,7 +208,7 @@ public final class ProgramActivity extends PanelActivity {
 
     @Override
     public void onBackPressed() {
-        if (bar != null && bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.GONE);
+        if (closeMenuOrKeyboard()) return;
         else moveTaskToBack(true);
     }
 

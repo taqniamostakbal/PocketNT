@@ -47,6 +47,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     protected PanelView panel;
     protected LinearLayout bar;
     private MouseDock mouseDock;
+    private KeyboardBubble keyboardBubble;
     private boolean keyboardShown;
     protected final Handler main = new Handler(Looper.getMainLooper());
     private boolean shown;
@@ -387,6 +388,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             showBar(false);
         });
 
+        keyboardBubble = new KeyboardBubble(this, () -> panel.toggleKeyboard());
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.END | Gravity.CENTER_VERTICAL);
+        bubbleAt.rightMargin = dp(8);
+        frame.addView(keyboardBubble, bubbleAt);
+
         KeyRow keys = new KeyRow(this, panel);
         FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(-1, dp(40), Gravity.BOTTOM);
         frame.addView(keys, kp);
@@ -403,6 +409,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             keys.setVisibility(height > 0 ? View.VISIBLE : View.GONE);
             keys.setTranslationY(-height);
             keyboardShown = height > 0;
+            if (keyboardBubble != null) keyboardBubble.setKeyboardOn(keyboardShown);
             refreshMouseDock();
             return height > 0 ? dp(40) : 0;
         });
@@ -429,6 +436,18 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private View hint;
 
     protected void showBar(boolean on) {
+        if (keyboardBubble != null) {
+            if (on) {
+                panel.hideKeyboard();
+                keyboardBubble.animate().alpha(0f).translationX(dp(36)).setDuration(180)
+                        .withEndAction(() -> keyboardBubble.setVisibility(View.GONE)).start();
+            } else {
+                keyboardBubble.setVisibility(View.VISIBLE);
+                keyboardBubble.setAlpha(0f); keyboardBubble.setTranslationX(dp(36));
+                keyboardBubble.animate().alpha(1f).translationX(0f).setDuration(300)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
+            }
+        }
         if (on) {
             bar.setVisibility(View.VISIBLE);
             bar.setAlpha(0f); bar.setTranslationX(-dp(36)); bar.setScaleX(0.94f); bar.setScaleY(0.94f);
@@ -448,6 +467,13 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (hint != null) ((ViewGroup) hint.getParent()).removeView(hint);
         hint = null;
         getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("knows the bar", true).apply();
+    }
+
+    /** Return closes the menu first, then the keyboard, like Mudif. True if it closed something. */
+    protected boolean closeMenuOrKeyboard() {
+        if (bar != null && bar.getVisibility() == View.VISIBLE) { showBar(false); return true; }
+        if (panel != null && panel.keyboardShown()) { panel.hideKeyboard(); return true; }
+        return false;
     }
 
     /** The taskbar's button for the bar was tapped. That touch has hidden it if it was there. */
