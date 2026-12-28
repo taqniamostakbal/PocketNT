@@ -168,17 +168,16 @@ final class Setup {
         glass.setCornerRadius(dp(16));
         glass.setStroke(dp(1), 0x99FFFFFF);
         mark.setBackground(glass);
-        row.addView(mark, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        row.addView(mark, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(dp(12), 0, 0, 0);
-        TextView name = text("PocketNT", 24, R.color.ink);
+        TextView name = text("PocketNT", 20, R.color.ink);
         name.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
         words.addView(name);
-        words.addView(text(string(R.string.language_note), 12, R.color.faint));
         row.addView(words);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.bottomMargin = dp(14);
+        lp.bottomMargin = dp(6);
         col.addView(row, lp);
     }
 
