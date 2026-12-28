@@ -122,6 +122,7 @@ public final class StoreActivity extends Activity {
         search.setTypeface(getResources().getFont(R.font.cairo));
         search.setBackground(null);
         search.setSingleLine();
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI | android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         search.setPadding(dp(10), 0, 0, 0);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -247,7 +248,7 @@ public final class StoreActivity extends Activity {
             StoreIcons.load(this, p.domain, badge);
         }
         badge.setContentDescription(p.name);
-        badge.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
         badge.setPadding(dp(8), dp(8), dp(8), dp(8));
         GradientDrawable badgeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFFF8F7FF, 0xFFDDD6FE});
