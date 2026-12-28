@@ -68,21 +68,10 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "build-tools;36.0.0" "platforms;android-36" >/dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - name: Make a key to sign with
-        env:
-          KS_B64: ${{ secrets.POCKETNT_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.POCKETNT_KS_PASS }}
         run: |
           mkdir -p ~/.android
-          if [ -n "$KS_B64" ]; then
-            printf '%s' "$KS_B64" | base64 -d > ~/.android/pocketnt.keystore
-            echo "POCKETNT_KEYSTORE=$HOME/.android/pocketnt.keystore" >> "$GITHUB_ENV"
-            echo "POCKETNT_KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
-            echo "stable signing key"
-          else
-            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
-              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Android Debug"
-            echo "debug signing key (no stable secret)"
-          fi
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Android Debug"
       - name: Build
         run: ./scripts/build_apk.sh
       - uses: actions/upload-artifact@v4
