@@ -1,7 +1,19 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.net.Uri;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.widget.Toast;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -161,6 +173,8 @@ public final class AppsActivity extends Activity {
         desktop.addView(to);
         desktop.setOnClickListener(v -> toDesktop());
         foot.addView(desktop, new LinearLayout.LayoutParams(-2, dp(44)));
+        foot.addView(chip(R.string.apps_print, v -> pickPrint()));
+        foot.addView(chip(netOff() ? R.string.apps_net_off : R.string.apps_net_on, v -> toggleNet()));
         foot.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         ImageView off = symbol(R.drawable.ic_power, ink);
         off.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -343,7 +357,13 @@ public final class AppsActivity extends Activity {
         v.setOnTouchListener((x, e) -> { if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) x.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start(); else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) x.animate().scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start(); return false; });
         v.setOnClickListener(x -> startActivity(ProgramActivity.starter(this, a)));
         v.setOnLongClickListener(x -> {
-            ProgramActivity.pin(this, a.path, a.name, a.icon, ProgramActivity.starter(this, a));
+            new AlertDialog.Builder(this).setTitle(a.name)
+                    .setItems(new CharSequence[] {getString(R.string.apps_open), getString(R.string.apps_pin),
+                            getString(R.string.apps_schedule_15), getString(R.string.apps_schedule_60)}, (d, w) -> {
+                        if (w == 0) startActivity(ProgramActivity.starter(this, a));
+                        else if (w == 1) ProgramActivity.pin(this, a.path, a.name, a.icon, ProgramActivity.starter(this, a));
+                        else schedule(a, w == 2 ? 15 : 60);
+                    }).show();
             return true;
         });
         return v;
@@ -357,6 +377,80 @@ public final class AppsActivity extends Activity {
     }
 
     // ---- What else is there ----
+
+    private TextView chip(int label, View.OnClickListener go) {
+        TextView t = text(13, ink);
+        t.setText(label);
+        t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
+        t.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xD9FFFFFF, 0xBFE9DFFF, 0xBFFFDFF2});
+        g.setCornerRadius(dp(22)); g.setStroke(dp(1), 0xFFB79CFF);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337C3AED), g, g));
+        t.setOnClickListener(go);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.setMarginStart(dp(8));
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    private boolean netOff() { return getSharedPreferences("app", 0).getBoolean("net_off", false); }
+
+    /** Firewall stage 1: the kernel refuses outbound connections at the next Windows start. */
+    private void toggleNet() {
+        boolean off = !netOff();
+        getSharedPreferences("app", 0).edit().putBoolean("net_off", off).commit();
+        Toast.makeText(this, off ? R.string.apps_net_off_note : R.string.apps_net_on_note, Toast.LENGTH_LONG).show();
+        recreate();
+    }
+
+    /** Printing stage 1: a PDF, picture or text file goes to Android's print service. */
+    private void pickPrint() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,
+                        new String[] {"application/pdf", "image/*", "text/plain"});
+        startActivityForResult(i, 41);
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 41 || res != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        String type = getContentResolver().getType(uri);
+        PrintManager pm = getSystemService(PrintManager.class);
+        if (pm == null) return;
+        pm.print(getString(R.string.apps_print), new PrintDocumentAdapter() {
+            @Override public void onLayout(PrintAttributes old, PrintAttributes now, CancellationSignal c,
+                    LayoutResultCallback cb, Bundle extras) {
+                cb.onLayoutFinished(new PrintDocumentInfo.Builder("PocketNT")
+                        .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), true);
+            }
+            @Override public void onWrite(PageRange[] pages, ParcelFileDescriptor out, CancellationSignal c,
+                    WriteResultCallback cb) {
+                try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                     java.io.OutputStream os = new java.io.FileOutputStream(out.getFileDescriptor())) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                    cb.onWriteFinished(new PageRange[] {PageRange.ALL_PAGES});
+                } catch (Exception e) { cb.onWriteFailed(String.valueOf(e.getMessage())); }
+            }
+        }, new PrintAttributes.Builder().build());
+        if (type != null && !type.equals("application/pdf"))
+            Toast.makeText(this, R.string.apps_print_note, Toast.LENGTH_LONG).show();
+    }
+
+    /** Task Scheduler stage 1: Android's alarm opens the program later, even if Start is closed. */
+    private void schedule(WindowsApps.App a, int minutes) {
+        Intent i = new Intent(this, ScheduleReceiver.class)
+                .putExtra("program", "pntshell.exe\tstart\t" + a.path)
+                .putExtra("target", a.target).putExtra("name", a.name);
+        PendingIntent pi = PendingIntent.getBroadcast(this, (a.path + minutes).hashCode(), i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager am = getSystemService(AlarmManager.class);
+        if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                System.currentTimeMillis() + minutes * 60000L, pi);
+        Toast.makeText(this, getString(R.string.apps_scheduled, a.name, minutes), Toast.LENGTH_LONG).show();
+    }
 
     private void toDesktop() {
         startActivity(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

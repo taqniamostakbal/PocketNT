@@ -237,4 +237,15 @@
     <string name="apps_none">Windows 桌面启动一次后，这里会列出已安装的程序。</string>
     <string name="custom_file_title">自定义 Windows 文件</string>
     <string name="custom_file_about">PocketNT 不认识这个文件，也无法验证它。接受任何 Arm 版 Windows，ESD、WIM 或 ISO，包括 Windows 10。Prism x64 程序仅适用于 Windows 11；Windows 10 只能运行 Arm 程序，也可能根本无法工作。要自行承担风险安装吗？</string>
+    <string name="apps_print">打印文件</string>
+    <string name="apps_net_on">网络开</string>
+    <string name="apps_net_off">网络关</string>
+    <string name="apps_net_off_note">下次启动后 Windows 程序无法访问网络。本地回环仍可用。</string>
+    <string name="apps_net_on_note">下次启动 Windows 后允许网络。</string>
+    <string name="apps_open">打开</string>
+    <string name="apps_pin">固定到主屏幕</string>
+    <string name="apps_schedule_15">15 分钟后打开</string>
+    <string name="apps_schedule_60">1 小时后打开</string>
+    <string name="apps_scheduled">%1$s 将在 %2$d 分钟后打开。</string>
+    <string name="apps_print_note">PDF 直接打印。图片和文本通过打印机应用打印。</string>
 </resources>

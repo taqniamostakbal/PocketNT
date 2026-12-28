@@ -247,4 +247,15 @@
     <string name="apps_none">La lista de programas se crea cuando se ha iniciado el escritorio de Windows.</string>
     <string name="custom_file_title">Archivo de Windows personalizado</string>
     <string name="custom_file_about">PocketNT no conoce este archivo y no puede verificarlo. Se acepta cualquier Windows para Arm, ESD, WIM o ISO, incluido Windows 10. Los programas x64 con Prism solo funcionan en Windows 11; Windows 10 solo ejecuta programas Arm y puede no funcionar. ¿Instalarlo bajo tu responsabilidad?</string>
+    <string name="apps_print">Imprimir un archivo</string>
+    <string name="apps_net_on">Red activada</string>
+    <string name="apps_net_off">Red desactivada</string>
+    <string name="apps_net_off_note">Los programas de Windows no llegaran a la red desde el proximo inicio.</string>
+    <string name="apps_net_on_note">Red permitida desde el proximo inicio de Windows.</string>
+    <string name="apps_open">Abrir</string>
+    <string name="apps_pin">Fijar en inicio</string>
+    <string name="apps_schedule_15">Abrir en 15 minutos</string>
+    <string name="apps_schedule_60">Abrir en 1 hora</string>
+    <string name="apps_scheduled">%1$s se abrira en %2$d minutos.</string>
+    <string name="apps_print_note">El PDF se imprime tal cual.</string>
 </resources>

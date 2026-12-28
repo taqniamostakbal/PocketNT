@@ -245,4 +245,15 @@
     <string name="language_phone">مثل لغة الهاتف</string>
     <string name="custom_file_title">ملف ويندوز مخصص</string>
     <string name="custom_file_about">لا يعرف PocketNT هذا الملف ولا يستطيع التحقق منه. يقبل أي ويندوز لمعالجات Arm بصيغة ESD أو WIM أو ISO، وويندوز 10 أيضا. برامج x64 عبر Prism تعمل في ويندوز 11 فقط؛ ويندوز 10 يشغل برامج Arm فقط وقد لا يعمل أصلا. هل تريد تثبيته على مسؤوليتك؟</string>
+    <string name="apps_print">طباعة ملف</string>
+    <string name="apps_net_on">الشبكة تعمل</string>
+    <string name="apps_net_off">الشبكة مقطوعة</string>
+    <string name="apps_net_off_note">برامج ويندوز لن تصل إلى الشبكة من التشغيل القادم. الاتصال الداخلي يبقى يعمل.</string>
+    <string name="apps_net_on_note">الشبكة مسموحة من تشغيل ويندوز القادم.</string>
+    <string name="apps_open">فتح</string>
+    <string name="apps_pin">تثبيت في الشاشة الرئيسية</string>
+    <string name="apps_schedule_15">الفتح بعد 15 دقيقة</string>
+    <string name="apps_schedule_60">الفتح بعد ساعة</string>
+    <string name="apps_scheduled">سيفتح %1$s بعد %2$d دقيقة.</string>
+    <string name="apps_print_note">PDF يطبع كما هو. الصور والنصوص تطبع عبر تطبيق الطابعة.</string>
 </resources>

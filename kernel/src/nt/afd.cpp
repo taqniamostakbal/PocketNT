@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <list>
@@ -604,6 +605,14 @@ NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 addre
     sockaddr_storage a;
     socklen_t len;
     if (!address_in(address, a, len)) return 0xC0000207;
+    // PocketNT firewall, stage 1: POCKETNT_NET=off refuses every outbound connection except
+    // loopback, so local RPC and services keep working while programs cannot reach the network.
+    if (const char* net = std::getenv("POCKETNT_NET"); net && std::strcmp(net, "off") == 0) {
+        bool loop = false;
+        if (a.ss_family == AF_INET) loop = (ntohl(reinterpret_cast<sockaddr_in*>(&a)->sin_addr.s_addr) >> 24) == 127;
+        if (a.ss_family == AF_INET6) loop = IN6_IS_ADDR_LOOPBACK(&reinterpret_cast<sockaddr_in6*>(&a)->sin6_addr);
+        if (!loop) { PN_INFO("[net] firewall refused connect to %s", address_text(a).c_str()); return 0xC0000022; }
+    }
     PN_INFO("[net] connect to %s", address_text(a).c_str());
     to_name_server(a, ep->type);
     auto r = io.make();

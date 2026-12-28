@@ -214,6 +214,7 @@ final class Kernel {
         pb.environment().put("POCKETNT_LOG_LIMIT", "2000000");
         pb.environment().put("POCKETNT_SERVICES", Services.setting(ctx));
         pb.environment().put("POCKETNT_LOGTIME", "1");
+        if (ctx.getSharedPreferences("app", 0).getBoolean("net_off", false)) pb.environment().put("POCKETNT_NET", "off");
         if (Gpu.unfit()) pb.environment().put("POCKETNT_GPU", "0");
         if ((ctx.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {  // files/environment: NAME=value lines, for tests
             File more = new File(ctx.getFilesDir(), "environment");

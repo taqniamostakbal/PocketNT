@@ -159,7 +159,7 @@ final class Setup {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_VERTICAL);
         int side = Math.max(dp(24), (activity.getResources().getDisplayMetrics().widthPixels - dp(680)) / 2);
-        col.setPadding(side, dp(10), side, dp(12));
+        col.setPadding(side, dp(4), side, dp(6));
         hero(p);
         switch (p) {
             case LANGUAGE: language(); break;
@@ -778,7 +778,7 @@ final class Setup {
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        card.setPadding(dp(16), dp(9), dp(16), dp(9));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xE6FFFFFF, 0xD9F3EFFF});
         bg.setCornerRadius(dp(24));
@@ -835,7 +835,7 @@ final class Setup {
         b.setAllCaps(false);
         b.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         b.setMinHeight(dp(48));
-        b.setPadding(dp(20), dp(10), dp(20), dp(10));
+        b.setPadding(dp(18), dp(6), dp(18), dp(6));
         b.setTextColor(INK);
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0xE6FFFFFF, 0xD9E9DFFF});
         pill.setCornerRadius(dp(28));

@@ -256,4 +256,15 @@
     <string name="apps_none">The list of programs is made once the Windows desktop has started.</string>
     <string name="custom_file_title">Custom Windows file</string>
     <string name="custom_file_about">PocketNT does not know this file and cannot verify it. Any Windows for Arm is accepted, ESD, WIM or ISO, Windows 10 included. Prism x64 programs work only on Windows 11; Windows 10 runs Arm programs only and may not work at all. Install it at your own risk?</string>
+    <string name="apps_print">Print a file</string>
+    <string name="apps_net_on">Network on</string>
+    <string name="apps_net_off">Network off</string>
+    <string name="apps_net_off_note">Windows programs cannot reach the network from the next start. Loopback still works.</string>
+    <string name="apps_net_on_note">Network allowed from the next Windows start.</string>
+    <string name="apps_open">Open</string>
+    <string name="apps_pin">Pin to home screen</string>
+    <string name="apps_schedule_15">Open in 15 minutes</string>
+    <string name="apps_schedule_60">Open in 1 hour</string>
+    <string name="apps_scheduled">%1$s will open in %2$d minutes.</string>
+    <string name="apps_print_note">PDF prints as it is. Pictures and text print through the printer app.</string>
 </resources>
