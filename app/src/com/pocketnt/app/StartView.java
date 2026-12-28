@@ -34,8 +34,8 @@ final class StartView extends View {
     private final Paint feeler = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint back = new Paint();
     private final Shader head = down(98, 168), torso = down(176, 300), arm = down(177, 263), leg = down(307, 349);
-    private final Shader[] glass = {pane(0xFF6FDCFF, 0xFF35B1FB), pane(0xFF3BB6FD, 0xFF1A8CF3), pane(0xFF3BB6FD, 0xFF1A8CF3),
-            pane(0xFF1F93F6, 0xFF0A5FD6)};
+    private final Shader[] glass = {pane(0xFFA855F7, 0xFF7C3AED), pane(0xFF38BDF8, 0xFF2563EB), pane(0xFFF472B6, 0xFFEC4899),
+            pane(0xFF818CF8, 0xFF4F46E5)};
     private final Path skull = new Path(), body = new Path(), panes = new Path(), light = new Path();
     private final boolean moves = ValueAnimator.areAnimatorsEnabled();
     private long since;        // when the first picture was drawn
@@ -100,7 +100,7 @@ final class StartView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
-        back.setShader(new LinearGradient(0, 0, w * .6f, h, 0xFF12408F, 0xFF061540, Shader.TileMode.CLAMP));
+        back.setShader(new LinearGradient(0, 0, w * .6f, h, 0xFFDCEBFF, 0xFFFFDFF2, Shader.TileMode.CLAMP));
     }
 
     @Override
@@ -188,7 +188,7 @@ final class StartView extends View {
         c.drawOval(220.5f + lookX, 134 + lookY - eye, 235.5f + lookX, 134 + lookY + eye, paint);
 
         float hole = soft(t, .62f, .9f), w = (PANE_W + GAP * 1.5f) * hole, h = (PANE_H + GAP * 1.5f) * hole;
-        paint.setColor(0xFF08225F);
+        paint.setColor(0xFF241447);
         c.drawRoundRect(MIDDLE - w, WINDOW_Y - h, MIDDLE + w, WINDOW_Y + h, 13 * hole, 13 * hole, paint);
         for (int i = 0; i < PANES.length; i++) {
             float[] p = PANES[i];

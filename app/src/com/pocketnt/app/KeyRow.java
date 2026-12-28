@@ -2,6 +2,7 @@ package com.pocketnt.app;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -48,13 +49,27 @@ final class KeyRow extends HorizontalScrollView {
                 else if (key < 0) panel.latch(-key);
                 else panel.press(key);
             });
+            GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[] {0xFF34215E, 0xFF241447});
+            pill.setCornerRadius(Math.round(14 * d)); pill.setStroke(Math.max(1, Math.round(d)), 0xFF7C3AED);
+            t.setBackground(pill);
+            LinearLayout.LayoutParams keyAt = new LinearLayout.LayoutParams(-2, -1);
+            keyAt.setMargins(Math.round(3 * d), Math.round(3 * d), Math.round(3 * d), Math.round(3 * d));
+            t.setLayoutParams(keyAt);
             buttons.add(t);
-            row.addView(t, new LinearLayout.LayoutParams(-2, -1));
+            row.addView(t);
         }
         addView(row, new LayoutParams(-2, -1));
         panel.onLatched(() -> {
             for (int i = 0; i < KEYS.length; i++)
-                if (KEYS[i] < 0) buttons.get(i).setBackgroundColor((panel.latched() & -KEYS[i]) != 0 ? 0xFF7C3AED : 0);
+                if (KEYS[i] < 0) {
+                    boolean on = (panel.latched() & -KEYS[i]) != 0;
+                    GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                            on ? new int[] {0xFF7C3AED, 0xFFEC4899} : new int[] {0xFF34215E, 0xFF241447});
+                    pill.setCornerRadius(Math.round(14 * getResources().getDisplayMetrics().density));
+                    pill.setStroke(1, 0xFFB79CFF);
+                    buttons.get(i).setBackground(pill);
+                }
         });
         setVisibility(View.GONE);
     }

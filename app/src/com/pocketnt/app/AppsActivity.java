@@ -335,7 +335,11 @@ public final class AppsActivity extends Activity {
     }
 
     private View program(View v, WindowsApps.App a) {
-        v.setBackground(touched());
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xD9FFFFFF, 0xBFE9DFFF, 0xBFFFDFF2});
+        glass.setCornerRadius(dp(20)); glass.setStroke(dp(1), 0xFFB79CFF);
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337C3AED), glass, glass));
+        v.setElevation(dp(3));
         v.setOnTouchListener((x, e) -> { if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) x.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start(); else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) x.animate().scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start(); return false; });
         v.setOnClickListener(x -> startActivity(ProgramActivity.starter(this, a)));
         v.setOnLongClickListener(x -> {

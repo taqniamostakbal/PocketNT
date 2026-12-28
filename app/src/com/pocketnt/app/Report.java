@@ -70,7 +70,7 @@ final class Report {
         int pad = Math.round(16 * a.getResources().getDisplayMetrics().density);
         t.setPadding(pad, pad / 2, pad, pad / 2);
         ScrollView s = new ScrollView(a);
-        s.setBackgroundColor(0xFF0A1530);
+        s.setBackgroundColor(0xFF241447);
         s.addView(t);
         new AlertDialog.Builder(a).setTitle(R.string.report_title).setView(s)
                 .setPositiveButton(R.string.report_github, (d, w) -> save(a, report, (file, name) -> {
