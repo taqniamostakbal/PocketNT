@@ -36,7 +36,9 @@ import java.util.regex.Pattern;
  * user wants it, and installed by Android, which asks and takes only one with the same signature. It can be turned off.
  */
 final class Updates {
-    private static final String REPO = "everettjf/PocketNT";
+    private static final String REPO = "taqniamostakbal/PocketNT";
+    /** This build is arabic-v7. Updates come from the fork and install over, same key, nothing deleted. */
+    static final int RELEASE = 7;
     static final String PAGE = "https://github.com/" + REPO + "/releases/latest";
     static final String FILE = "PocketNT-update.apk";  // in the cache folder
     private static final int MOST_NOTES = 1 << 20;
@@ -123,7 +125,7 @@ final class Updates {
         shown.setButton(AlertDialog.BUTTON_NEGATIVE, a.getString(R.string.cancel), (d, w) -> cancelled.set(true));
         shown.show();
         String address = pretendApk != null ? pretendApk
-                : "https://github.com/" + REPO + "/releases/download/v" + latest + "/PocketNT-" + latest + ".apk";
+                : "https://github.com/" + REPO + "/releases/download/arabic-v" + latest + "/PocketNT-arabic.apk";
         new Thread(() -> {
             String wrong = null;
             try {
@@ -134,7 +136,9 @@ final class Updates {
                 });
                 PackageInfo is = a.getPackageManager().getPackageArchiveInfo(to.getPath(), 0);
                 if (is == null || !is.packageName.equals(a.getPackageName())) throw new IOException(a.getString(R.string.program_broken));
-            } catch (IOException e) {
+                long mine = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).getLongVersionCode();
+                if (is.getLongVersionCode() <= mine) throw new IOException(a.getString(R.string.update_none));
+            } catch (IOException | PackageManager.NameNotFoundException e) {
                 wrong = String.valueOf(e.getMessage());
             }
             String why = wrong;
@@ -187,28 +191,13 @@ final class Updates {
      * not reach the server that has it; then what GitHub's API says of the latest one, which it does 60 times an hour.
      */
     private static CharSequence news(String latest, String mine) {
-        String since = null;
         try {
-            String log = read("https://raw.githubusercontent.com/" + REPO + "/v" + latest + "/CHANGELOG.md");
-            StringBuilder b = new StringBuilder();
-            boolean in = false;
-            for (String line : log.split("\n")) {
-                if (line.startsWith("## ")) in = newer(line.substring(3).trim(), mine);
-                if (in) b.append(line).append('\n');
-            }
-            since = b.toString();
-        } catch (IOException e) {
+            return plain(new JSONObject(read("https://api.github.com/repos/" + REPO
+                    + "/releases/tags/arabic-v" + latest)).getString("body"));
+        } catch (IOException | JSONException e) {
             Log.i(Kernel.TAG, "updates: " + e);
+            return null;
         }
-        if (since == null || since.isEmpty()) {
-            try {
-                since = new JSONObject(read("https://api.github.com/repos/" + REPO + "/releases/tags/v" + latest)).getString("body");
-            } catch (IOException | JSONException e) {
-                Log.i(Kernel.TAG, "updates: " + e);
-                return null;
-            }
-        }
-        return plain(since);
     }
 
     private static final Pattern LINK = Pattern.compile("\\[([^\\]]*)]\\([^)]*\\)");
@@ -283,6 +272,7 @@ final class Updates {
     }
 
     static boolean newer(String a, String b) {
+        try { return Integer.parseInt(a) > RELEASE; } catch (NumberFormatException ignored) { }
         String[] x = a.split("\\."), y = b.split("\\.");
         for (int i = 0; i < Math.max(x.length, y.length); i++) {
             int d = Integer.compare(number(x, i), number(y, i));

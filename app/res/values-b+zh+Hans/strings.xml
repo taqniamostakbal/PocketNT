@@ -291,6 +291,11 @@
     <string name="store_need_windows">请先安装 Windows，然后程序会安装到其中。</string>
     <string name="store_official">官方下载来源 %1$s</string>
     <string name="store_none">没有符合搜索的程序。</string>
+    <string name="store_more">Show more programs</string>
+    <string name="store_showing">Showing %1$d of %2$d programs</string>
+    <string name="store_go_setup">Install Windows</string>
+    <string name="store_keyboard">Keyboard</string>
+    <string name="store_about_plain">It is downloaded from %1$s and then installed in Windows.</string>
     <string name="program_code">编写和构建代码</string>
     <string name="program_office">文档、表格和幻灯片</string>
     <string name="program_audio">录制和编辑声音</string>

@@ -310,6 +310,11 @@
     <string name="store_need_windows">Install Windows first, then programs install inside it.</string>
     <string name="store_official">Official download from %1$s</string>
     <string name="store_none">No program matches your search.</string>
+    <string name="store_more">Show more programs</string>
+    <string name="store_showing">Showing %1$d of %2$d programs</string>
+    <string name="store_go_setup">Install Windows</string>
+    <string name="store_keyboard">Keyboard</string>
+    <string name="store_about_plain">It is downloaded from %1$s and then installed in Windows.</string>
     <string name="program_code">Write and build code</string>
     <string name="program_office">Documents, sheets and slides</string>
     <string name="program_audio">Record and edit sound</string>

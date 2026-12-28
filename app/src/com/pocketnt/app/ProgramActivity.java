@@ -105,7 +105,7 @@ public final class ProgramActivity extends PanelActivity {
 
     @Override
     protected void fillBar() {
-        barButton(R.string.bar_keyboard, () -> panel.toggleKeyboard());
+        barButton(R.string.bar_keyboard, this::togglePcKeyboard);
         addAwakeButton();
         barButton(R.string.bar_mouse, this::toggleMouseMode);
         addDockButton();

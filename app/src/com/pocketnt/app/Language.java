@@ -54,7 +54,23 @@ final class Language {
         if (want == null) return;
         LocaleList chosen = a.getSystemService(LocaleManager.class).getApplicationLocales();
         if (chosen.isEmpty() || !chosen.get(0).getLanguage().equals(want.getLanguage()))
-            a.getSystemService(LocaleManager.class).setApplicationLocales(new LocaleList(want));
+            a.getSystemService(LocaleManager.class).setApplicationLocales(new LocaleList(western(want)));
+    }
+
+    /** Western digits 0 to 9 in every language, so sizes and counts never confuse. */
+    static String latin(String s) {
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '\u0660' && c <= '\u0669') c = (char) ('0' + c - '\u0660');
+            else if (c >= '\u06F0' && c <= '\u06F9') c = (char) ('0' + c - '\u06F0');
+            out.append(c);
+        }
+        return out.toString();
+    }
+
+    private static Locale western(Locale l) {
+        return new Locale.Builder().setLocale(l).setUnicodeLocaleKeyword("nu", "latn").build();
     }
 
     /** Set app and Windows setup to the same language. */
@@ -66,7 +82,7 @@ final class Language {
                 .putBoolean("app language chosen", true).apply();
         LocaleList chosen = a.getSystemService(LocaleManager.class).getApplicationLocales();
         if (chosen.isEmpty() || !chosen.get(0).getLanguage().equals(want.getLanguage()))
-            a.getSystemService(LocaleManager.class).setApplicationLocales(new LocaleList(want));
+            a.getSystemService(LocaleManager.class).setApplicationLocales(new LocaleList(western(want)));
     }
 
     /** Asks for one of those in xml/locales_config.xml. */

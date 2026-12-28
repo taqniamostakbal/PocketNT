@@ -128,15 +128,15 @@ final class Setup {
     private void show(Page p) {
         if (p != Page.GET) problem = null;
         page = p;
-        GradientDrawable sky = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF160B33, 0xFF2A145E, 0xFF4C1D95, 0xFF701A4D});
-        scroll.setBackground(sky);  // PocketNT violet identity, distinct from upstream
+scroll.setBackground(Ui.ground());
         scroll.setVerticalScrollBarEnabled(true);
         col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_VERTICAL);
+        col.setGravity(Gravity.TOP);
         int side = Math.max(dp(32), (activity.getResources().getDisplayMetrics().widthPixels - dp(640)) / 2);
-        col.setPadding(side, dp(20), side, dp(20));
+        col.setPadding(side, dp(12), side, dp(28));
+        scroll.setClipToPadding(false);
+        scroll.post(() -> scroll.scrollTo(0, 0));
         hero();
         switch (p) {
             case LANGUAGE: language(); break;
@@ -160,19 +160,14 @@ final class Setup {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView mark = text("P", 22, R.color.on_accent);
-        mark.setGravity(Gravity.CENTER);
-        mark.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
-        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF8B5CF6, 0xFFEC4899});
-        glass.setCornerRadius(dp(16));
-        glass.setStroke(dp(1), 0x99FFFFFF);
-        mark.setBackground(glass);
-        row.addView(mark, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        android.widget.ImageView mark = new android.widget.ImageView(activity);
+        mark.setImageResource(R.drawable.ic_plump_windows);
+        mark.setContentDescription("PocketNT");
+        row.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(dp(12), 0, 0, 0);
-        TextView name = text("PocketNT", 20, R.color.ink);
+        TextView name = text("PocketNT", 18, R.color.ink);
         name.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
         words.addView(name);
         row.addView(words);
@@ -620,11 +615,11 @@ final class Setup {
     // ---- Small view helpers ----
 
     private String string(int id, Object... with) {
-        return activity.getString(id, with);
+        return Language.latin(activity.getString(id, with));
     }
 
     private static String gb(long bytes) {
-        return String.format(Locale.getDefault(), "%.1f GB", bytes / 1e9);
+        return String.format(Locale.US, "%.1f GB", bytes / 1e9);
     }
 
     private void toast(int id) {
@@ -644,14 +639,14 @@ final class Setup {
     }
 
     private void title(int id) {
-        TextView t = text(string(id), 26, R.color.ink);
+        TextView t = text(string(id), 22, R.color.ink);
         t.setAccessibilityHeading(true);
         col.addView(t);
     }
 
     private void about(String s) {
-        TextView t = text(s, 15, R.color.faint);
-        t.setPadding(0, dp(4), 0, dp(12));
+        TextView t = text(s, 14, R.color.faint);
+        t.setPadding(0, dp(4), 0, dp(8));
         col.addView(t);
     }
 
@@ -730,7 +725,8 @@ final class Setup {
         pill.setCornerRadius(dp(999));
         pill.setStroke(dp(1), 0x66B79CFF);
         b.setBackground(pill);
-        b.setPadding(dp(18), dp(8), dp(18), dp(8));
+        b.setPadding(dp(18), dp(6), dp(18), dp(6));
+        b.setMinHeight(dp(44));
         b.setOnClickListener(l);
         return b;
     }

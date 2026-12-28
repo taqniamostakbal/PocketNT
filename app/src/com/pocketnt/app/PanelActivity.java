@@ -53,7 +53,8 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private LocaleList language;
     private String theme;
     private TextView handle;
-    private KeyRow keys;
+    private PcKeyboard pcKeyboard;
+    private boolean pcShown;
     private KeyboardBubble keyboardBubble;
 
     @Override
@@ -105,7 +106,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (panel == null) return;
         handle.setContentDescription(getString(R.string.bar_handle));
         colorBar();
-        keys.color();
+        
         mouseDock.color();
         bar.setVisibility(View.GONE);
         bar.removeAllViews();
@@ -394,7 +395,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) panel.getLayoutParams();
         int left = clear.left + beside, right = clear.right + beside;
         if (Math.abs(at.leftMargin - left) <= 4 && Math.abs(at.rightMargin - right) <= 4 && at.topMargin == clear.top && at.bottomMargin == clear.bottom) return false;
-        at.setMargins(left, clear.top, right, clear.bottom);
+        at.setMargins(left, clear.top, right, clear.bottom + (pcShown ? dp(232) : 0));
         // Later: this can be within a layout, as when the phone is turned, which would forget it.
         panel.post(() -> {
             panel.setLayoutParams(at);
@@ -459,13 +460,14 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             showBar(false);
         });
 
-        keyboardBubble = new KeyboardBubble(this, () -> panel.toggleKeyboard());
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END | Gravity.CENTER_VERTICAL);
-        bubbleAt.rightMargin = dp(4);
+        keyboardBubble = new KeyboardBubble(this, this::togglePcKeyboard);
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.END | Gravity.CENTER_VERTICAL);
+        bubbleAt.rightMargin = dp(6); bubbleAt.bottomMargin = dp(6);
         frame.addView(keyboardBubble, bubbleAt);
-        keys = new KeyRow(this, panel);
-        FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(-1, dp(32), Gravity.BOTTOM);
-        frame.addView(keys, kp);
+        boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+        pcKeyboard = new PcKeyboard(this, panel, arabic);
+        pcKeyboard.setVisibility(View.GONE);
+        frame.addView(pcKeyboard, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         MouseDock dock = new MouseDock(this, panel);
         mouseDock = dock;
@@ -476,12 +478,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         dock.setVisibility(View.GONE);
 
         panel.onKeyboard(height -> {
-            keys.setVisibility(height > 0 ? View.VISIBLE : View.GONE);
-            keys.setTranslationY(-height);
             keyboardShown = height > 0;
-            if (keyboardBubble != null) keyboardBubble.setKeyboardOn(keyboardShown);
+            if (keyboardBubble != null) keyboardBubble.setKeyboardOn(keyboardShown || pcShown);
             refreshMouseDock();
-            return height > 0 ? dp(32) : 0;
+            return 0;
         });
         panel.onMouseMode(this::refreshMouseDock);
         refreshMouseDock();
@@ -535,6 +535,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (keyboardBubble != null) {  // menu and keyboard never fight for the screen
             if (on) {
                 panel.hideKeyboard();
+                hidePcKeyboard();
                 keyboardBubble.animate().alpha(0f).translationX(dp(36)).setDuration(180)
                         .withEndAction(() -> keyboardBubble.setVisibility(View.GONE)).start();
             } else {
@@ -565,9 +566,45 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("knows the bar", true).apply();
     }
 
+    /** The bubble: our full Windows keyboard comes and goes, content shrinks, never covered. */
+    void togglePcKeyboard() {
+        if (pcKeyboard == null) return;
+        if (pcShown) hidePcKeyboard();
+        else {
+            panel.hideKeyboard();
+            pcShown = true;
+            pcKeyboard.showAnimated();
+            if (keyboardBubble != null) {
+                keyboardBubble.setKeyboardOn(true);
+                keyboardBubble.animate().translationY(-dp(238)).setDuration(220).start();
+            }
+            reserveKeyboardSpace();
+        }
+    }
+
+    void hidePcKeyboard() {
+        if (!pcShown) return;
+        pcShown = false;
+        if (pcKeyboard != null) pcKeyboard.hideAnimated();
+        if (keyboardBubble != null) {
+            keyboardBubble.setKeyboardOn(false);
+            keyboardBubble.animate().translationY(0f).setDuration(200).start();
+        }
+        reserveKeyboardSpace();
+    }
+
+    private void reserveKeyboardSpace() {
+        if (panel == null) return;
+        FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) panel.getLayoutParams();
+        at.bottomMargin = clear.bottom + (pcShown ? dp(232) : 0);
+        panel.setLayoutParams(at);
+        panel.post(this::onSize);
+    }
+
     /** Return closes the menu first, then the keyboard, like Mudif. True if it closed something. */
     protected boolean closeMenuOrKeyboard() {
         if (bar != null && bar.getVisibility() == View.VISIBLE) { showBar(false); return true; }
+        if (pcShown) { hidePcKeyboard(); return true; }
         if (panel != null && panel.keyboardShown()) { panel.hideKeyboard(); return true; }
         return false;
     }

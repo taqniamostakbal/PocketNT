@@ -299,6 +299,11 @@
     <string name="store_need_windows">ثبّت ويندوز أولا، ثم تُثبَّت البرامج داخله.</string>
     <string name="store_official">تنزيل رسمي من %1$s</string>
     <string name="store_none">لا يوجد برنامج يطابق بحثك.</string>
+    <string name="store_more">عرض المزيد من البرامج</string>
+    <string name="store_showing">عرض %1$d من %2$d برنامج</string>
+    <string name="store_go_setup">تثبيت ويندوز</string>
+    <string name="store_keyboard">لوحة المفاتيح</string>
+    <string name="store_about_plain">سيُنزَّل من %1$s ثم يُثبَّت في ويندوز.</string>
     <string name="program_code">كتابة الكود وبناؤه</string>
     <string name="program_office">مستندات وجداول وعروض</string>
     <string name="program_audio">تسجيل الصوت وتحريره</string>

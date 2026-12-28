@@ -25,31 +25,36 @@ final class VioletDialog {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         int dp = Math.round(ctx.getResources().getDisplayMetrics().density);
-        card.setPadding(22 * dp, 20 * dp, 22 * dp, 18 * dp);
+        card.setPadding(18 * dp, 16 * dp, 18 * dp, 14 * dp);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFF2A145E, 0xFF1B0F45, 0xFF123B7A});
-        bg.setCornerRadius(28 * dp);
+        bg.setCornerRadius(22 * dp);
         bg.setStroke(dp, 0xFF8B5CF6);
         card.setBackground(bg);
         card.setElevation(10 * dp);
 
         TextView t = new TextView(ctx);
         t.setText(title);
-        t.setTextSize(19);
+        t.setTextSize(16);
         t.setTextColor(0xFFF7F2FF);
         t.setTypeface(ctx.getResources().getFont(R.font.cairo), Typeface.BOLD);
+        android.view.View accent = new android.view.View(ctx);
+        accent.setBackground(Ui.accent(ctx));
+        LinearLayout.LayoutParams accentP = new LinearLayout.LayoutParams(44 * dp, 4 * dp);
+        accentP.bottomMargin = 10 * dp;
+        card.addView(accent, accentP);
         card.addView(t);
         TextView m = new TextView(ctx);
         m.setText(message);
-        m.setTextSize(14);
+        m.setTextSize(13);
         m.setTextColor(0xFFC9C2E8);
         m.setTypeface(ctx.getResources().getFont(R.font.cairo));
-        m.setPadding(0, 10 * dp, 0, 4 * dp);
+        m.setPadding(0, 8 * dp, 0, 2 * dp);
         card.addView(m);
 
         LinearLayout row = new LinearLayout(ctx);
         row.setGravity(Gravity.END);
-        row.setPadding(0, 14 * dp, 0, 0);
+        row.setPadding(0, 12 * dp, 0, 0);
         if (negative != null) {
             Button no = pill(ctx, negative, false);
             no.setOnClickListener(v -> d.dismiss());
@@ -57,7 +62,7 @@ final class VioletDialog {
         }
         if (positive != null) {
             Button yes = pill(ctx, positive, true);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, 46 * dp);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, 40 * dp);
             p.setMarginStart(10 * dp);
             yes.setLayoutParams(p);
             yes.setOnClickListener(v -> { d.dismiss(); if (onPositive != null) onPositive.run(); });
@@ -68,7 +73,8 @@ final class VioletDialog {
         if (d.getWindow() != null) {
             d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             int w = ctx.getResources().getDisplayMetrics().widthPixels;
-            d.getWindow().setLayout(Math.min(w - 48 * dp, 560 * dp), -2);
+            d.getWindow().setGravity(android.view.Gravity.CENTER);
+            d.getWindow().setLayout(Math.min(w - 64 * dp, 420 * dp), -2);
         }
         card.setAlpha(0f);
         card.setScaleX(0.92f); card.setScaleY(0.92f);
@@ -82,7 +88,7 @@ final class VioletDialog {
         Button b = new Button(ctx);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextSize(14);
+        b.setTextSize(13);
         b.setTextColor(Color.WHITE);
         b.setTypeface(ctx.getResources().getFont(R.font.cairo), Typeface.BOLD);
         b.setPadding(20 * dp, 0, 20 * dp, 0);
@@ -92,7 +98,7 @@ final class VioletDialog {
         g.setCornerRadius(24 * dp);
         g.setStroke(dp, 0xFF8B5CF6);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), g, g));
-        b.setLayoutParams(new LinearLayout.LayoutParams(-2, 46 * dp));
+        b.setLayoutParams(new LinearLayout.LayoutParams(-2, 40 * dp));
         return b;
     }
 }

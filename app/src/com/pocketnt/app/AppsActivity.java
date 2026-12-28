@@ -84,6 +84,7 @@ public final class AppsActivity extends Activity {
         ink = dark ? 0xFFF7F2FF : 0xFF241447;
         faint = dark ? 0xFFC9C2E8 : 0xFF5B4B7A;
         getWindow().setDecorFitsSystemWindows(false);
+Ui.bars(this);
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -188,7 +189,7 @@ public final class AppsActivity extends Activity {
 
         // On a wide screen it stays as narrow as Start is.
         FrameLayout whole = new FrameLayout(this);
-        GradientDrawable wholeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, dark ? new int[] {0xFF241447, 0xFF173B8F} : new int[] {0xFFDCEBFF, 0xFFE9DFFF, 0xFFFFDFF2});
+        GradientDrawable wholeBg = Ui.ground();
         whole.setBackground(wholeBg);
         int width = getResources().getConfiguration().screenWidthDp > WIDEST ? dp(WIDEST) : -1;
         whole.addView(page, new FrameLayout.LayoutParams(width, -1, Gravity.CENTER_HORIZONTAL));

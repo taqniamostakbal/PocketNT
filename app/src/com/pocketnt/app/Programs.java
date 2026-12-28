@@ -30,7 +30,7 @@ final class Programs {
     static final String REMOTE = "https://raw.githubusercontent.com/taqniamostakbal/PocketNT/arabic-windows/catalog.json";
 
     static final class Program {
-        final String id, name, what, whatAr, cat, arch, kind, file, exe, exeName, nested, silent, sha256, address, domain, iconName;
+        final String id, name, what, whatAr, cat, arch, kind, file, exe, exeName, nested, silent, sha256, address, domain, iconName, winget;
         final int mb, needs;
 
         Program(JSONObject o) {
@@ -44,6 +44,7 @@ final class Programs {
             sha256 = sha.length() == 64 ? sha : null;
             address = o.optString("url"); domain = o.optString("domain", hostOf(address));
             iconName = o.optString("icon", "");
+            winget = o.optString("winget", "");
             mb = o.optInt("mb", 0); needs = o.optInt("needs", 800);
         }
         String host() { return hostOf(address); }
@@ -145,6 +146,7 @@ final class Programs {
     }
 
     boolean has(Program p) {
+        if (new File(root, "ProgramData/PocketNT/" + p.id + ".done").isFile()) return true;
         if (new File(root, "Program Files/" + p.exePath()).isFile()) return true;
         // Installers choose their own folder: look for the program file one level deep.
         File pf = new File(root, "Program Files");
@@ -162,9 +164,25 @@ final class Programs {
         File pf = new File(root, "Program Files");
         File[] dirs = pf.listFiles();
         if (dirs != null && !p.exeName.isEmpty())
-            for (File d : dirs)
-                if (d.isDirectory() && new File(d, p.exeName).isFile())
+            for (File d : dirs) {
+                if (!d.isDirectory()) continue;
+                if (new File(d, p.exeName).isFile())
                     return "C:\\Program Files\\" + d.getName() + "\\" + p.exeName;
+                File[] inner = d.listFiles();
+                if (inner != null) for (File sub : inner)
+                    if (sub.isDirectory() && new File(sub, p.exeName).isFile())
+                        return "C:\\Program Files\\" + d.getName() + "\\" + sub.getName() + "\\" + p.exeName;
+            }
+        // The installer chose a name we did not guess: open the main program file of its folder.
+        if (dirs != null) for (File d : dirs) {
+            if (!d.isDirectory() || !d.getName().equalsIgnoreCase(p.folder())) continue;
+            File[] files = d.listFiles();
+            if (files != null) for (File exe : files) {
+                String n = exe.getName().toLowerCase(java.util.Locale.ROOT);
+                if (n.endsWith(".exe") && !n.contains("unins") && !n.contains("setup") && !n.contains("update"))
+                    return "C:\\Program Files\\" + d.getName() + "\\" + exe.getName();
+            }
+        }
         return null;
     }
 
@@ -300,7 +318,9 @@ final class Programs {
          .append("\" set FOUND=%%d\\").append(p.exeName).append("\r\n");
         s.append("if not defined FOUND for /d %%d in (\"%ProgramFiles(x86)%\\*\") do if exist \"%%d\\").append(p.exeName)
          .append("\" set FOUND=%%d\\").append(p.exeName).append("\r\n");
-        s.append("if not defined FOUND goto failed\r\n");
+        s.append("if not defined FOUND for /d %%d in (\"%ProgramFiles%\\*\") do for %%f in (\"%%d\\*.exe\") do if not defined FOUND set FOUND=%%f\r\n");
+        s.append("if not defined FOUND echo   Installed. Open it from the Start menu in Windows.\r\n");
+        s.append("if not defined FOUND echo ok>") .append(p.id).append(".done\r\nif not defined FOUND exit /b 0\r\n");
         s.append("powershell -NoProfile -Command \"$s = New-Object -ComObject WScript.Shell; foreach ($d in 'Desktop', 'Programs') { $l = $s.CreateShortcut((Join-Path ([Environment]::GetFolderPath($d)) '")
          .append(p.name.replace("'", "''")).append(".lnk')); $l.TargetPath = $env:FOUND; $l.WorkingDirectory = Split-Path $env:FOUND; $l.Save() }\"\r\n");
         s.append("del \"").append(p.file).append("\" 2>nul\r\n");

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.pocketnt.app"
-    android:versionCode="37"
-    android:versionName="0.2.11">
+    android:versionCode="38"
+    android:versionName="0.2.12">
 
     <!-- It needs Android 10 (29); Older has what differs before 12. On older ones it can be installed to say so: OldAndroid. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
@@ -84,22 +84,20 @@
         <activity
             android:name=".AppsActivity"
             android:enabled="@bool/fits"
-            android:exported="true"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
             android:icon="@drawable/ic_start"
             android:label="@string/apps_title"
             android:launchMode="singleTask"
             android:taskAffinity="com.pocketnt.app.apps"
             android:theme="@style/Apps"
             android:windowSoftInputMode="adjustResize|stateHidden">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
         <!-- A program's window by itself: from the list of programs, the desktop's bar, or a shortcut on the home screen. -->
         <activity
             android:name=".ProgramActivity"
             android:exported="false"
+            android:screenOrientation="sensorLandscape"
             android:documentLaunchMode="intoExisting"
             android:taskAffinity=""
             android:resizeableActivity="true"
@@ -133,6 +131,8 @@
         <activity
             android:name=".StoreActivity"
             android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection"
             android:screenOrientation="sensorLandscape"
             android:theme="@style/Apps"
             android:windowSoftInputMode="adjustResize|stateHidden" />

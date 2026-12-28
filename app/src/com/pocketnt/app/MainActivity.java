@@ -52,6 +52,7 @@ public final class MainActivity extends PanelActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+Ui.bars(this);
         turn();
         boolean fresh = state == null && !session.running();
         session.attach(this);
@@ -208,7 +209,7 @@ public final class MainActivity extends PanelActivity {
 
     @Override
     protected void fillBar() {
-        barButton(R.string.bar_keyboard, () -> panel.toggleKeyboard());
+        barButton(R.string.bar_keyboard, this::togglePcKeyboard);
         barButton(R.string.bar_programs, () -> Programs.show(this, session.kernel.root()));
         addAwakeButton();
         barButton(R.string.bar_display, this::showDisplaySettings);
@@ -336,7 +337,7 @@ public final class MainActivity extends PanelActivity {
     /** Back hides the bar; without it, it leaves the app with Windows still running. */
     @Override
     public void onBackPressed() {
-        if (bar != null && bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.GONE);
+        if (closeMenuOrKeyboard()) return;
         else if (setup != null && setup.goBack()) return;
         else if (setup != null && setup.working() || session.running()) moveTaskToBack(true);
         else finish();

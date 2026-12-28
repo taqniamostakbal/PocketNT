@@ -25,6 +25,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.Intent;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -66,6 +67,11 @@ public final class StoreActivity extends Activity {
     private final Map<String, Button> actions = new HashMap<>();
     private LinearLayout grid;
     private EditText search;
+    private StoreKeyboard keyboard;
+    private KeyboardBubble bubble;
+    private TextView subtitle;
+    private int limit = 60;
+    private final Runnable refill = this::fill;
     private String category = "";
     private Programs store;
     private boolean installed;
@@ -79,31 +85,42 @@ public final class StoreActivity extends Activity {
         if (state != null) category = state.getString("category", "");
         store = new Programs(this, root);
         getWindow().setDecorFitsSystemWindows(false);
+        Ui.bars(this);
 
         FrameLayout whole = new FrameLayout(this);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF160B33, 0xFF2A145E, 0xFF123B7A});
-        whole.setBackground(bg);
+        whole.setBackground(Ui.ground());
         whole.addView(new AuroraView(this), new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(12), dp(18), dp(12));
+        page.setPadding(dp(14), dp(8), dp(14), dp(8));
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView backBtn = text(18, INK, true);
+        backBtn.setText("\u2039");
+        backBtn.setGravity(Gravity.CENTER);
+        backBtn.setContentDescription(getString(R.string.back));
+        GradientDrawable backBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xFF3A2470, 0xFF241447});
+        backBg.setCornerRadius(dp(20)); backBg.setStroke(dp(1), 0xFF8B5CF6);
+        backBtn.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), backBg, backBg));
+        backBtn.setOnClickListener(v -> onBackPressed());
+        LinearLayout.LayoutParams backP = new LinearLayout.LayoutParams(dp(40), dp(40));
+        backP.setMarginEnd(dp(8));
+        head.addView(backBtn, backP);
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.drawable.ic_plump_windows);
-        head.addView(mark, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        head.addView(mark, new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(dp(12), 0, dp(12), 0);
-        TextView title = text(22, INK, true);
+        TextView title = text(19, INK, true);
         title.setText(R.string.store_title);
         titles.addView(title);
-        TextView sub = text(12, FAINT, false);
-        sub.setText(installed ? getString(R.string.store_subtitle, Programs.all(this).size()) : getString(R.string.store_need_windows));
-        titles.addView(sub);
+        subtitle = text(11, FAINT, false);
+        subtitle.setText(Language.latin(installed ? getString(R.string.store_subtitle, Programs.all(this).size()) : getString(R.string.store_need_windows)));
+        titles.addView(subtitle);
         head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
 
         LinearLayout box = new LinearLayout(this);
@@ -123,25 +140,80 @@ public final class StoreActivity extends Activity {
         search.setBackground(null);
         search.setSingleLine();
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI | android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setShowSoftInputOnFocus(false);
+        search.setOnClickListener(v -> showKeyboard(true));
+        search.setOnFocusChangeListener((v, has) -> { if (has) showKeyboard(true); });
         search.setPadding(dp(10), 0, 0, 0);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(Editable s) { fill(); }
+            @Override public void afterTextChanged(Editable s) { limit = 60; main.removeCallbacks(refill); main.postDelayed(refill, 140); }
         });
         box.addView(search, new LinearLayout.LayoutParams(0, -1, 1));
-        head.addView(box, new LinearLayout.LayoutParams(dp(300), dp(44)));
+        TextView clearBtn = text(14, FAINT, true);
+        clearBtn.setText("\u2715");
+        clearBtn.setGravity(Gravity.CENTER);
+        clearBtn.setPadding(dp(6), dp(6), dp(2), dp(6));
+        clearBtn.setOnClickListener(v -> search.setText(""));
+        box.addView(clearBtn);
+        head.addView(box, new LinearLayout.LayoutParams(dp(280), dp(40)));
         page.addView(head);
 
         HorizontalScrollView catsScroll = new HorizontalScrollView(this);
         catsScroll.setHorizontalScrollBarEnabled(false);
+        catsScroll.setHorizontalFadingEdgeEnabled(true);
+        catsScroll.setFadingEdgeLength(dp(28));
+        catsScroll.setClipToPadding(false);
         LinearLayout cats = new LinearLayout(this);
-        cats.setPadding(0, dp(10), 0, dp(4));
+        cats.setPadding(dp(2), dp(8), dp(2), dp(4));
         for (String c : CATEGORIES) cats.addView(chip(c));
         catsScroll.addView(cats);
         page.addView(catsScroll);
 
+        // Banner: the four panes are the PocketNT mark, deep indigo is the night desktop.
+        LinearLayout banner = new LinearLayout(this);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(14), dp(8), dp(14), dp(8));
+        GradientDrawable bannerBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {0xFF4C1D95, 0xFF2563EB, 0xFF701A4D});
+        bannerBg.setCornerRadius(dp(18));
+        bannerBg.setStroke(dp(1), 0xFF8B5CF6);
+        banner.setBackground(bannerBg);
+        banner.setElevation(dp(4));
+        ImageView bannerMark = new ImageView(this);
+        bannerMark.setImageResource(R.drawable.ic_plump_windows);
+        banner.addView(bannerMark, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        LinearLayout bannerWords = new LinearLayout(this);
+        bannerWords.setOrientation(LinearLayout.VERTICAL);
+        bannerWords.setPadding(dp(10), 0, dp(10), 0);
+        TextView bannerTitle = text(15, INK, true);
+        bannerTitle.setText(Language.latin(getString(R.string.store_subtitle, Programs.all(this).size())));
+        bannerWords.addView(bannerTitle);
+        TextView bannerSub = text(11, FAINT, false);
+        bannerSub.setText(getString(R.string.store_search));
+        bannerWords.addView(bannerSub);
+        banner.addView(bannerWords, new LinearLayout.LayoutParams(0, -2, 1));
+        String[] featured = {"Google Chrome", "Visual Studio Code", "VLC", "Steam", "Telegram", "Blender"};
+        for (String name : featured) {
+            TextView fchip = text(11, INK, true);
+            fchip.setText(name);
+            fchip.setPadding(dp(10), dp(6), dp(10), dp(6));
+            GradientDrawable fg = new GradientDrawable();
+            fg.setColor(0x33000000); fg.setCornerRadius(dp(16)); fg.setStroke(dp(1), 0x66FFFFFF);
+            fchip.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), fg, fg));
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, -2);
+            fp.setMarginStart(dp(6));
+            fchip.setLayoutParams(fp);
+            fchip.setOnClickListener(v -> { search.setText(name); search.setSelection(name.length()); });
+            banner.addView(fchip);
+        }
+        LinearLayout.LayoutParams bannerP = new LinearLayout.LayoutParams(-1, -2);
+        bannerP.topMargin = dp(6);
+        page.addView(banner, bannerP);
+
         ScrollView scroll = new ScrollView(this);
+        scroll.setSmoothScrollingEnabled(true);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         scroll.setVerticalScrollBarEnabled(true);
         scroll.setScrollbarFadingEnabled(false);
         scroll.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
@@ -152,6 +224,24 @@ public final class StoreActivity extends Activity {
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         whole.addView(page, new FrameLayout.LayoutParams(-1, -1));
+        boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+        keyboard = new StoreKeyboard(this, arabic, new StoreKeyboard.Listener() {
+            @Override public void type(String text) { search.append(text); }
+            @Override public void backspace() {
+                CharSequence now = search.getText();
+                if (now.length() > 0) search.setText(now.subSequence(0, now.length() - 1));
+                search.setSelection(search.getText().length());
+            }
+            @Override public void clear() { search.setText(""); }
+            @Override public void hide() { showKeyboard(false); }
+        });
+        keyboard.setVisibility(View.GONE);
+        whole.addView(keyboard, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        bubble = new KeyboardBubble(this, () -> showKeyboard(keyboard.getVisibility() != View.VISIBLE));
+        bubble.setContentDescription(getString(R.string.store_keyboard));
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.END | Gravity.BOTTOM);
+        bubbleAt.setMargins(dp(6), dp(6), dp(10), dp(12));
+        whole.addView(bubble, bubbleAt);
         whole.setOnApplyWindowInsetsListener((v, in) -> {
             Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             v.setPadding(i.left, i.top, i.right, i.bottom);
@@ -176,7 +266,7 @@ public final class StoreActivity extends Activity {
     private TextView chip(String cat) {
         TextView t = text(13, cat.equals(category) ? Color.WHITE : INK, true);
         t.setText(cat.isEmpty() ? R.string.store_all : catString(cat));
-        t.setPadding(dp(18), dp(9), dp(18), dp(9));
+        t.setPadding(dp(15), dp(7), dp(15), dp(7));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 cat.equals(category) ? new int[] {VIOLET, PINK} : new int[] {0x33FFFFFF, 0x22E9DFFF});
         g.setCornerRadius(dp(24));
@@ -185,7 +275,7 @@ public final class StoreActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMarginEnd(dp(8));
         t.setLayoutParams(p);
-        t.setOnClickListener(v -> { category = cat; recreate(); });
+        t.setOnClickListener(v -> { category = cat; limit = 60; recreate(); });
         return t;
     }
 
@@ -195,10 +285,11 @@ public final class StoreActivity extends Activity {
         List<Programs.Program> shown = new ArrayList<>();
         for (Programs.Program p : Programs.all(this)) {
             if (!category.isEmpty() && !p.cat.equals(category)) continue;
-            String hay = (p.name + " " + p.what + " " + p.whatAr + " " + p.cat + " " + p.arch + " " + p.id)
+            String hay = (p.name + " " + p.what + " " + p.whatAr + " " + p.cat + " " + p.arch + " " + p.id + " " + p.winget + " " + p.domain)
                     .toLowerCase(Locale.ROOT);
             if (want.isEmpty() || hay.contains(want)) shown.add(p);
         }
+        shown.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
         grid.removeAllViews();
         status.clear(); bars.clear(); actions.clear();
         if (shown.isEmpty()) {
@@ -209,29 +300,72 @@ public final class StoreActivity extends Activity {
             grid.addView(none);
             return;
         }
-        int columns = getResources().getConfiguration().screenWidthDp >= 900 ? 3 : 2;
-        for (int i = 0; i < shown.size(); i += columns) {
+        int columns = getResources().getConfiguration().screenWidthDp >= 1000 ? 4
+                : getResources().getConfiguration().screenWidthDp >= 700 ? 3 : 2;
+        int count = Math.min(shown.size(), limit);
+        if (subtitle != null && installed)
+            subtitle.setText(Language.latin(getString(R.string.store_showing, count, shown.size())));
+        for (int i = 0; i < count; i += columns) {
             LinearLayout row = new LinearLayout(this);
-            for (int j = i; j < Math.min(shown.size(), i + columns); j++) {
+            for (int j = i; j < Math.min(count, i + columns); j++) {
                 View card = card(shown.get(j));
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
                 p.setMargins(dp(5), dp(5), dp(5), dp(5));
                 row.addView(card, p);
-                card.setAlpha(0f);
-                card.setTranslationY(dp(18));
-                card.animate().alpha(1f).translationY(0f).setStartDelay(30L * j).setDuration(240)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+                if (j < 12) {
+                    card.setAlpha(0f);
+                    card.setTranslationY(dp(14));
+                    card.animate().alpha(1f).translationY(0f).setStartDelay(18L * j).setDuration(220)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+                }
             }
-            for (int j = Math.min(shown.size(), i + columns); j < i + columns; j++)
+            for (int j = Math.min(count, i + columns); j < i + columns; j++)
                 row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
             grid.addView(row);
         }
+        if (shown.size() > count) {
+            Button more = new Button(this);
+            more.setText(Language.latin(getString(R.string.store_more) + "  (" + (shown.size() - count) + ")"));
+            more.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
+            more.setTextColor(Color.WHITE);
+            more.setAllCaps(false);
+            GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[] {VIOLET, 0xFF2563EB, PINK});
+            pill.setCornerRadius(dp(22));
+            more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(280), dp(42));
+            mp.gravity = Gravity.CENTER_HORIZONTAL;
+            mp.topMargin = dp(10); mp.bottomMargin = dp(14);
+            more.setLayoutParams(mp);
+            more.setOnClickListener(v -> { limit += 60; fill(); });
+            grid.addView(more);
+        }
+    }
+
+    private void showKeyboard(boolean on) {
+        if (keyboard == null) return;
+        if (on && keyboard.getVisibility() != View.VISIBLE) keyboard.showAnimated();
+        else if (!on && keyboard.getVisibility() == View.VISIBLE) keyboard.hideAnimated();
+        if (bubble != null) {
+            bubble.setKeyboardOn(on);
+            bubble.animate().translationY(on ? -dp(196) : 0f).setDuration(220)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        }
+        if (on) search.requestFocus();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (keyboard != null && keyboard.getVisibility() == View.VISIBLE) { showKeyboard(false); return; }
+        if (search != null && search.getText().length() > 0) { search.setText(""); return; }
+        if (!category.isEmpty()) { category = ""; limit = 60; recreate(); return; }
+        finish();  // back to the desktop or Start, never out of the app by surprise
     }
 
     private View card(Programs.Program p) {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.setPadding(dp(16), dp(14), dp(16), dp(14));
+        v.setPadding(dp(12), dp(10), dp(12), dp(10));
         v.setBackground(glass(26));
         v.setElevation(dp(4));
 
@@ -240,43 +374,43 @@ public final class StoreActivity extends Activity {
         // The program's own official icon, on a light glass tile so dark and light
         // artwork both read at card size. No letter badges, no redrawn logos.
         ImageView badge = new ImageView(this);
+        badge.setImageBitmap(StoreIcons.generated(p.name));
         if (!p.iconName.isEmpty()) {
             int res = getResources().getIdentifier(p.iconName, "drawable", getPackageName());
             if (res != 0) badge.setImageResource(res);
         } else {
-            badge.setImageResource(R.drawable.ic_plump_windows);
             StoreIcons.load(this, p.domain, badge);
         }
         badge.setContentDescription(p.name);
         badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        badge.setPadding(dp(8), dp(8), dp(8), dp(8));
+        badge.setPadding(dp(6), dp(6), dp(6), dp(6));
         GradientDrawable badgeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFFF8F7FF, 0xFFDDD6FE});
-        badgeBg.setCornerRadius(dp(18));
+        badgeBg.setCornerRadius(dp(14));
         badgeBg.setStroke(dp(1), 0xFF8B5CF6);
         badge.setBackground(badgeBg);
         badge.setElevation(dp(3));
-        top.addView(badge, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        top.addView(badge, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        names.setPadding(dp(12), 0, dp(8), 0);
-        TextView name = text(16, INK, true);
+        names.setPadding(dp(10), 0, dp(6), 0);
+        TextView name = text(14, INK, true);
         name.setText(p.name);
         name.setSingleLine();
         names.addView(name);
-        TextView what = text(12, FAINT, false);
+        TextView what = text(11, FAINT, false);
         what.setText("ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()) ? p.whatAr : p.what);
         what.setSingleLine();
         names.addView(what);
         TextView meta = text(11, 0xFFB79CFF, true);
-        meta.setText(p.arch + (p.mb > 0 ? "  ·  " + getString(R.string.program_size, p.mb) : "") + "  ·  " + getString(catString(p.cat)));
+        meta.setText(Language.latin(p.arch + (p.mb > 0 ? "  ·  " + getString(R.string.program_size, p.mb) : "")));
         names.addView(meta);
         top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         v.addView(top);
 
-        TextView official = text(11, FAINT, false);
+        TextView official = text(10, FAINT, false);
         official.setText(getString(R.string.store_official, p.host()));
-        official.setPadding(0, dp(10), 0, 0);
+        official.setPadding(0, dp(6), 0, 0);
         official.setSingleLine();
         v.addView(official);
 
@@ -291,7 +425,7 @@ public final class StoreActivity extends Activity {
         bars.put(p.id, bar);
 
         TextView state = text(12, FAINT, false);
-        state.setPadding(0, dp(8), 0, 0);
+        state.setPadding(0, dp(5), 0, 0);
         v.addView(state);
         status.put(p.id, state);
 
@@ -303,8 +437,8 @@ public final class StoreActivity extends Activity {
                 new int[] {VIOLET, 0xFF2563EB, PINK});
         pill.setCornerRadius(dp(24));
         action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(44));
-        ap.topMargin = dp(10);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(36));
+        ap.topMargin = dp(8);
         v.addView(action, ap);
         actions.put(p.id, action);
         action.setOnClickListener(x -> {
@@ -329,16 +463,17 @@ public final class StoreActivity extends Activity {
         state.setVisibility(View.VISIBLE);
         if (!installed) {
             action.setText(R.string.store_install);
+            action.setAlpha(0.55f);
             state.setVisibility(View.GONE);
         } else if (store.has(p)) {
             action.setText(R.string.store_open);
             state.setText(R.string.store_installed);
         } else if (store.partial(p) > 0) {
             action.setText(R.string.store_resume);
-            state.setText(getString(R.string.store_paused, (int) (store.partial(p) >> 20)));
+            state.setText(Language.latin(getString(R.string.store_paused, (int) (store.partial(p) >> 20))));
         } else {
             action.setText(R.string.store_install);
-            state.setText(getString(R.string.program_about, p.host(), p.mb, p.needs));
+            state.setText(Language.latin(p.mb > 0 ? getString(R.string.program_about, p.host(), p.mb, p.needs) : getString(R.string.store_about_plain, p.host())));
         }
     }
 
@@ -346,14 +481,16 @@ public final class StoreActivity extends Activity {
         Programs busy = running.get(p.id);
         if (busy != null) { busy.cancel(); return; }
         if (!installed) {
-            Toast.makeText(this, R.string.store_need_windows, Toast.LENGTH_LONG).show();
+            VioletDialog.show(this, p.name, getString(R.string.store_need_windows),
+                    getString(R.string.store_go_setup),
+                    () -> startActivity(new Intent(this, MainActivity.class)), getString(R.string.close));
             return;
         }
         if (store.has(p)) {
             String exe = store.openPath(p);
             if (exe != null) { startActivity(ProgramActivity.starter(this, exe)); return; }
         }
-        VioletDialog.show(this, p.name, getString(R.string.program_about, p.host(), p.mb, p.needs),
+        VioletDialog.show(this, p.name, Language.latin(p.mb > 0 ? getString(R.string.program_about, p.host(), p.mb, p.needs) : getString(R.string.store_about_plain, p.host())),
                 getString(store.partial(p) > 0 ? R.string.store_resume : R.string.store_install),
                 () -> begin(p), getString(R.string.cancel));
     }
@@ -373,8 +510,8 @@ public final class StoreActivity extends Activity {
                     if (bar == null || state == null) return;
                     bar.setVisibility(View.VISIBLE);
                     if (all > 0) bar.setProgress((int) (1000 * done / all));
-                    state.setText(getString(R.string.store_downloading,
-                            (int) (done >> 20), (int) Math.max(1, (all > 0 ? all : x.mb * 1048576L) >> 20)));
+                    state.setText(Language.latin(getString(R.string.store_downloading,
+                            (int) (done >> 20), (int) Math.max(1, (all > 0 ? all : x.mb * 1048576L) >> 20))));
                 });
             }
             @Override public void downloaded(Programs.Program x, String line) {
