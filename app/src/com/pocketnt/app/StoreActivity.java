@@ -62,6 +62,7 @@ public final class StoreActivity extends Activity {
         Language.followPhone(this);
         File root = Session.get(this).kernel.root();
         installed = Session.get(this).kernel.installed();
+        if (state != null) category = state.getInt("category", 0);
         store = new Programs(this, root);
         getWindow().setDecorFitsSystemWindows(false);
 
@@ -146,7 +147,14 @@ public final class StoreActivity extends Activity {
         page.setTranslationY(dp(24));
         page.animate().alpha(1f).translationY(0f).setDuration(420)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        if (state != null && state.getString("search") != null) search.setText(state.getString("search"));
         fill();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("category", category);
+        out.putString("search", search == null ? "" : search.getText().toString());
     }
 
     private TextView chip(int cat) {
@@ -290,9 +298,10 @@ public final class StoreActivity extends Activity {
             return;
         }
         bars.get(p.id).setVisibility(View.GONE);
+        state.setVisibility(View.VISIBLE);
         if (!installed) {
             action.setText(R.string.store_install);
-            state.setText(R.string.store_need_windows);
+            state.setVisibility(View.GONE);
         } else if (store.has(p)) {
             action.setText(R.string.store_open);
             state.setText(R.string.store_installed);
