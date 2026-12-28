@@ -3,7 +3,6 @@ package com.pocketnt.app;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
-import android.app.ApplicationExitInfo;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -65,12 +64,12 @@ final class Report {
         t.setText(report);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         t.setTypeface(Typeface.MONOSPACE);
-        t.setTextColor(0xFFCFD8DC);
+        t.setTextColor(a.getColor(R.color.log_ink));
         t.setTextIsSelectable(true);
         int pad = Math.round(16 * a.getResources().getDisplayMetrics().density);
         t.setPadding(pad, pad / 2, pad, pad / 2);
         ScrollView s = new ScrollView(a);
-        s.setBackgroundColor(0xFF241447);
+        s.setBackgroundColor(a.getColor(R.color.back));
         s.addView(t);
         new AlertDialog.Builder(a).setTitle(R.string.report_title).setView(s)
                 .setPositiveButton(R.string.report_github, (d, w) -> save(a, report, (file, name) -> {
@@ -177,7 +176,7 @@ final class Report {
     }
 
     private static String chip() {
-        return Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL;
+        return Older.chip();
     }
 
     private static String text(Activity a) {
@@ -201,7 +200,7 @@ final class Report {
                 + (kernel.hasDriveD() ? ", with drive D:" : ""));
         line(b, "Session", kernel.story());
         b.append("\nGraphics\n").append(Gpu.text()).append('\n');
-        String ends = ends(a, am);
+        String ends = ends(a);
         if (!ends.isEmpty()) b.append("\nThe app ended before\n").append(ends);
         String log = log(kernel.log());
         if (!log.isEmpty()) b.append("\nLog\n").append(log);
@@ -217,18 +216,9 @@ final class Report {
     }
 
     /** How the app's own processes ended, but for those the user closed. */
-    private static String ends(Context ctx, ActivityManager am) {
+    private static String ends(Context ctx) {
         StringBuilder b = new StringBuilder();
-        for (ApplicationExitInfo e : am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 8)) {
-            switch (e.getReason()) {
-                case ApplicationExitInfo.REASON_USER_REQUESTED: case ApplicationExitInfo.REASON_USER_STOPPED:
-                case ApplicationExitInfo.REASON_EXIT_SELF: case ApplicationExitInfo.REASON_PERMISSION_CHANGE:
-                    continue;
-                default:
-            }
-            b.append(new java.util.Date(e.getTimestamp()).toInstant()).append(" reason ").append(e.getReason())
-                    .append(", status ").append(e.getStatus()).append(", ").append(e.getDescription()).append('\n');
-        }
+        Older.ends(ctx, b);
         try {
             b.append(new String(Files.readAllBytes(crashFile(ctx).toPath()), StandardCharsets.UTF_8));
         } catch (IOException ignored) {
@@ -316,6 +306,7 @@ final class Report {
     static boolean isKeyLine(String line) {
         if (line.isEmpty()) return false;
         if (line.contains("[exception]") || line.contains("[crash]") || line.contains("[fastfail]")
+                || line.contains("[hard error]") || line.contains("[display]")
                 || line.contains("terminating with") || line.contains("[gpu]")
                 || line.contains("[log] detail limit reached")
                 || line.contains("is not implemented") || line.contains("not supported")
@@ -365,7 +356,7 @@ final class Report {
         if (lineLen > 0) {
             String line = new String(lineBuf, 0, lineLen, StandardCharsets.UTF_8);
             if (isKeyLine(line)) {
-                String norm = plain(line);
+                String norm = normalizeKey(line);
                 Integer prev = counts.get(norm);
                 if (prev != null) counts.put(norm, prev + 1);
                 else if (counts.size() < MAX_KEY_ENTRIES) counts.put(norm, 1);

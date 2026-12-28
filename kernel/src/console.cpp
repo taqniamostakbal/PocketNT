@@ -821,6 +821,7 @@ NTSTATUS dispatch(File& target, Msg& m) {
 }  // namespace
 
 bool console_enabled() { return g_enabled; }
+void console_off() { g_enabled = false; }
 bool console_forced() { return g_forced; }
 
 static void start(const ConsoleState* inherited);

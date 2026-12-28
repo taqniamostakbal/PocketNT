@@ -4,6 +4,8 @@
 // copies it back to host-visible memory, and verifies center vs. corner pixels.
 #pragma once
 
+#include "../common/vk_protocol.hpp"
+
 #include <vulkan/vulkan.h>
 
 #include <cstdint>
@@ -15,7 +17,7 @@ namespace pntvk {
 void build_triangle_shaders(std::vector<uint32_t>& vert_spv, std::vector<uint32_t>& frag_spv);
 
 // Renders a 64x64 offscreen triangle on the given physical device and checks the pixels.
-// Prints diagnostic output to stdout and returns true on success.
-bool run_triangle_test(VkPhysicalDevice phys);
+// Prints diagnostic output to stdout, populates `out` when non-null, and returns true on success.
+bool run_triangle_test(VkPhysicalDevice phys, TriangleTestPayload* out = nullptr);
 
 }  // namespace pntvk

@@ -76,7 +76,7 @@
     <string name="ready_about">The first start takes a little longer.</string>
     <string name="ready_tap">Tap to click, hold for a right click</string>
     <string name="ready_scroll">One finger scrolls, two fingers zoom</string>
-    <string name="ready_bar">The handle at the left edge opens the keyboard and more</string>
+    <string name="ready_bar">The ☰ button in the taskbar opens the keyboard and more</string>
     <string name="ready_kept">The setup file is kept for next time: %1$s, %2$s</string>
     <string name="ready_delete">Delete</string>
     <string name="ready_deleted">The setup file is deleted.</string>
@@ -87,7 +87,7 @@
     <string name="error_gone">Microsoft no longer offers this file. A newer PocketNT may know where to get another. If you have the ESD file, you can use that.</string>
     <string name="error_space">There is not enough space: %1$s are needed, %2$s are free.</string>
     <string name="error_space_button">Storage settings</string>
-    <string name="error_other_file">PocketNT cannot use this file. It needs an ESD file of Windows 11 %1$s for Arm, in English, Simplified Chinese or Arabic; \"Copy link\" has its address.</string>
+    <string name="error_other_file">PocketNT cannot use this file. It needs an ESD file of Windows 11 %1$s for Arm in one of the languages offered here; \"Copy link\" has its address.</string>
     <string name="error_damaged">The file is damaged. Please download it again.</string>
     <string name="error_open">The file cannot be opened.</string>
     <string name="error_no_chooser">This phone has no app to choose files with.</string>
@@ -99,8 +99,10 @@
     <string name="bar_hint">Tap here for the menu: keyboard, programs and more</string>
     <string name="bar_awake">Keep the screen on</string>
     <string name="x86_title">A 32-bit program</string>
-    <string name="x86_about">%1$s is a 32-bit program (x86). PocketNT runs 64-bit programs: for ARM64, and for Intel and AMD (x64).\n\nOften only the installer is 32-bit, and the program in it is not. PocketNT can take the program out and start it.</string>
+    <string name="x86_about">%1$s is a 32-bit program (x86). What Windows needs for these is not on this phone yet. It can be added.\n\nOften only the installer is 32-bit, and the program in it is not. PocketNT can also take the program out and start it.</string>
     <string name="x86_unpack">Take out the program</string>
+    <string name="missing_title">A file is missing</string>
+    <string name="missing_about">%1$s cannot start, because it needs %2$s, and this file was not found.\n\nIf you copied the program to the phone, copy its whole folder. If the file belongs to other software that the program needs, install that first.</string>
     <string name="awake_on">The screen stays on while PocketNT is open.</string>
     <string name="awake_off">The screen turns off as set in Android, but not while a program such as a video player needs it.</string>
     <string name="bar_keyboard">Keyboard</string>
@@ -115,6 +117,12 @@
     <string name="display_clear">Keep clear of the camera and the gesture bar</string>
     <string name="display_gpu">Direct3D 11 is drawn by the phone\'s GPU: %1$s</string>
     <string name="display_no_gpu">Direct3D is drawn by the processor, without the phone\'s GPU</string>
+    <string name="display_shape">Shape of the desktop</string>
+    <string name="shape_screen">As the screen</string>
+    <string name="display_theme">Theme</string>
+    <string name="theme_android">Follow Android</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="display_apply">Apply</string>
     <string name="display_restart_about">The new display scale will take effect once Windows restarts.</string>
     <string name="bar_mouse">Mouse</string>
@@ -181,8 +189,8 @@
     <string name="help_discord" translatable="false">Discord</string>
     <string name="help_telegram" translatable="false">Telegram</string>
 
-    <string name="old_title">PocketNT needs Android 12 or later</string>
-    <string name="old_about">This device has Android %1$s. Once it is updated to Android 12 or later, PocketNT can run here.</string>
+    <string name="old_title">PocketNT needs Android 10 or later</string>
+    <string name="old_about">This device has Android %1$s. Once it is updated to Android 10 or later, PocketNT can run here.</string>
 
     <!-- New versions, and the report -->
     <string name="help_updates">Check for a new version (this is %1$s)</string>
@@ -254,6 +262,20 @@
     <string name="apps_desktop">Desktop</string>
     <string name="apps_off">Turn off Windows? What its programs have not saved is lost.</string>
     <string name="apps_none">The list of programs is made once the Windows desktop has started.</string>
+
+    <string name="bar_32">32-bit programs</string>
+    <string name="add32_here">Windows can run 32-bit programs too now. What it needs for them is in the Windows file on this phone and takes %1$s of space.</string>
+    <string name="add32_download">Windows can run 32-bit programs too now. For that, %1$s are downloaded from Microsoft\'s server; on the phone they take %2$s. You can go on using Windows meanwhile.</string>
+    <string name="add32_add">Add</string>
+    <string name="add32_begins">Adding what 32-bit programs need. You can go on using Windows.</string>
+    <string name="add32_done">32-bit programs can run now.</string>
+    <string name="add32_failed">The part for 32-bit programs was not added: %1$s</string>
+    <string name="add32_working">%1$d %% is done.</string>
+    <string name="add32_stop">Stop</string>
+    <string name="add32_again">This Windows is not of the version that PocketNT now installs. Use \"Install Windows again\" to get one that runs 32-bit programs.</string>
+    <string name="display_res_label">Render resolution: %1$d × %2$d</string>
+    <string name="display_res_native">Native</string>
+    <string name="display_res_custom">Custom</string>
     <string name="custom_file_title">Custom Windows file</string>
     <string name="custom_file_about">PocketNT does not know this file and cannot verify it. Any Windows for Arm is accepted, ESD, WIM or ISO, Windows 10 included. Prism x64 programs work only on Windows 11; Windows 10 runs Arm programs only and may not work at all. Install it at your own risk?</string>
     <string name="apps_print">Print a file</string>

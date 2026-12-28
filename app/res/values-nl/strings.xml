@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone">Telefoon</string>
+
+    <!-- Buttons in many places -->
+    <string name="cancel">Annuleren</string>
+    <string name="close">Sluiten</string>
+    <string name="later">Later</string>
+    <string name="next">Doorgaan</string>
+    <string name="back">Terug</string>
+
+    <!-- The language of the app itself -->
+    <string name="language_name">Nederlands</string>
+    <string name="language_app">App-taal</string>
+    <string name="language_phone">Zoals op de telefoon</string>
+
+    <!-- Setup: the language -->
+    <string name="language_title">Welkom bij PocketNT</string>
+    <string name="language_about">Gebruik programma\'s voor Windows op Arm op je telefoon. Welke taal moet Windows hebben?</string>
+    <string name="language_note">Als je de taal later wilt wijzigen, moet Windows opnieuw worden geïnstalleerd.</string>
+    <string name="again_title">Windows opnieuw installeren</string>
+    <string name="again_about">Windows begint helemaal opnieuw. Wat op het bureaublad en in Documenten, Downloads, Afbeeldingen, Muziek en Video\'s staat, blijft bewaard. Geïnstalleerde programma\'s en instellingen worden verwijderd.</string>
+    <string name="again_back">Terug naar Windows</string>
+
+    <!-- Setup: the license -->
+    <string name="agree_title">Voordat je begint</string>
+    <string name="agree_windows">PocketNT heeft Windows 11 van Microsoft nodig. Dat is geen onderdeel van deze app.</string>
+    <string name="agree_space">Voor de installatie is %1$s vrije ruimte nodig. Je hebt %2$s.</string>
+    <string name="agree_box">Ik heb een licentie voor Windows 11 en ga akkoord met de licentievoorwaarden van Microsoft.</string>
+    <string name="agree_first">Ga akkoord met de voorwaarden om door te gaan.</string>
+    <string name="agree_read">Voorwaarden lezen</string>
+
+    <!-- Setup: the file -->
+    <string name="get_title">Windows 11 ophalen</string>
+    <string name="get_about">Windows 11 Pro %1$s voor Arm, %2$s. Voor deze versie is PocketNT gemaakt.</string>
+    <string name="get_change">Taal wijzigen</string>
+    <string name="get_download">Downloaden van Microsoft</string>
+    <string name="get_download_about">%1$s, wifi aanbevolen</string>
+    <string name="get_download_button">Downloaden en installeren</string>
+    <string name="get_part_about">%1$s van %2$s staat al op deze telefoon</string>
+    <string name="get_part_button">Hervatten</string>
+    <string name="get_here">Al op deze telefoon</string>
+    <string name="get_here_about">%1$s, %2$s</string>
+    <string name="get_here_button">Installeren</string>
+    <string name="get_own">Ik heb het ESD-bestand</string>
+    <string name="get_own_about">Bijvoorbeeld gedownload op een computer</string>
+    <string name="get_own_link">Link kopiëren</string>
+    <string name="get_own_button">Bestand kiezen</string>
+    <string name="get_tar">rootfs.tar importeren</string>
+    <string name="link_copied">De link naar het bestand van Microsoft is gekopieerd.</string>
+    <string name="metered_title">Mobiele data gebruiken?</string>
+    <string name="metered_about">Aan deze verbinding kunnen kosten verbonden zijn. Er wordt %1$s gedownload.</string>
+    <string name="metered_button">Downloaden</string>
+    <string name="other_file_title">Windows 11 %1$s</string>
+    <string name="other_file_about">Je hebt %1$s gekozen, maar dit bestand is %2$s. Toch installeren?</string>
+    <string name="install">Installeren</string>
+
+    <!-- Setup: at work -->
+    <string name="work_title">Windows wordt ingesteld</string>
+    <string name="work_about">Je kunt intussen andere apps gebruiken.</string>
+    <string name="work_download">Downloaden</string>
+    <string name="work_check">Bestand controleren</string>
+    <string name="work_install">Installeren</string>
+    <string name="work_amount">%1$s van %2$s</string>
+    <string name="work_waiting">Wachten op verbinding…</string>
+    <string name="work_pause">Pauzeren</string>
+    <string name="discard_title">Download stoppen?</string>
+    <string name="discard_about">Wat al is gedownload, wordt verwijderd. Met ‘Pauzeren’ blijft het bewaard.</string>
+    <string name="discard_button">Stoppen en verwijderen</string>
+
+    <!-- Setup: done -->
+    <string name="ready_title">Windows is klaar</string>
+    <string name="ready_about">De eerste keer starten duurt iets langer.</string>
+    <string name="ready_tap">Tik om te klikken, houd vast om met rechts te klikken</string>
+    <string name="ready_scroll">Scrol met één vinger, zoom met twee vingers</string>
+    <string name="ready_bar">De knop ☰ op de taakbalk opent het toetsenbord en meer</string>
+    <string name="ready_kept">Het installatiebestand wordt bewaard voor de volgende keer: %1$s, %2$s</string>
+    <string name="ready_delete">Verwijderen</string>
+    <string name="ready_deleted">Het installatiebestand is verwijderd.</string>
+    <string name="ready_open">Bureaublad openen</string>
+
+    <!-- Setup: what can go wrong -->
+    <string name="error_connection">Er is geen verbinding met de server van Microsoft. Wat al is gedownload, blijft bewaard.</string>
+    <string name="error_gone">Microsoft biedt dit bestand niet meer aan. Een nieuwere versie van PocketNT weet misschien waar een ander bestand te vinden is. Als je het ESD-bestand hebt, kun je dat gebruiken.</string>
+    <string name="error_space">Er is niet genoeg ruimte: %1$s nodig, %2$s vrij.</string>
+    <string name="error_space_button">Opslaginstellingen</string>
+    <string name="error_other_file">PocketNT kan dit bestand niet gebruiken. Er is een ESD-bestand nodig van Windows 11 %1$s voor Arm, in een van de talen die hier worden aangeboden. Met ‘Link kopiëren’ krijg je het adres.</string>
+    <string name="error_damaged">Het bestand is beschadigd. Download het opnieuw.</string>
+    <string name="error_open">Het bestand kan niet worden geopend.</string>
+    <string name="error_no_chooser">Deze telefoon heeft geen app om bestanden mee te kiezen.</string>
+    <string name="error_no_browser">Er is geen browser. De pagina is %1$s</string>
+    <string name="error_setup">De installatie is gestopt: %1$s</string>
+
+    <!-- The bar -->
+    <string name="bar_handle">Menu tonen of verbergen</string>
+    <string name="bar_hint">Tik hier voor het menu: toetsenbord, programma\'s en meer</string>
+    <string name="bar_awake">Scherm aan houden</string>
+    <string name="x86_title">Een 32-bits programma</string>
+    <string name="x86_about">%1$s is een 32-bits programma (x86). Wat Windows daarvoor nodig heeft, staat nog niet op deze telefoon. Het kan worden toegevoegd.\n\nVaak is alleen het installatieprogramma 32-bits en het programma erin niet. PocketNT kan het programma er ook uithalen en starten.</string>
+    <string name="x86_unpack">Programma uitpakken</string>
+    <string name="missing_title">Er ontbreekt een bestand</string>
+    <string name="missing_about">%1$s kan niet starten, omdat het %2$s nodig heeft en dat bestand niet is gevonden.\n\nAls je het programma naar de telefoon hebt gekopieerd, kopieer dan de hele map. Hoort het bestand bij andere software die het programma nodig heeft, installeer die dan eerst.</string>
+    <string name="awake_on">Het scherm blijft aan zolang PocketNT open is.</string>
+    <string name="awake_off">Het scherm gaat uit zoals ingesteld in Android, maar niet zolang een programma, zoals een videospeler, het nodig heeft.</string>
+    <string name="bar_keyboard">Toetsenbord</string>
+    <string name="bar_display">Beeldscherm</string>
+    <string name="display_auto">Automatisch</string>
+    <string name="display_presets">Voorinstellingen</string>
+    <string name="display_scale_auto_value">Schaal: automatisch (%1$d%% · %2$d DPI)</string>
+    <string name="display_scale_custom_value">Schaal: %1$d%% (%2$d DPI)</string>
+    <string name="display_smooth_zoom">Vloeiend beeld bij zoomen</string>
+    <string name="display_smooth_zoom_about">Op ware grootte (1:1) is het beeld altijd scherp. Zet dit uit om ook ingezoomd scherpe pixels te zien, zonder vervaging.</string>
+    <string name="display_turn">Bureaublad meedraaien met de telefoon</string>
+    <string name="display_clear">Camera en navigatiebalk vrijhouden</string>
+    <string name="display_gpu">Direct3D 11 wordt getekend door de GPU van de telefoon: %1$s</string>
+    <string name="display_no_gpu">Direct3D wordt getekend door de processor, zonder de GPU van de telefoon</string>
+    <string name="display_shape">Verhouding van het bureaublad</string>
+    <string name="shape_screen">Zoals het scherm</string>
+    <string name="display_theme">Thema</string>
+    <string name="theme_android">Zoals Android</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="display_apply">Toepassen</string>
+    <string name="display_restart_about">De nieuwe schaal wordt toegepast zodra Windows opnieuw is gestart.</string>
+    <string name="bar_mouse">Muis</string>
+    <string name="bar_capture">Muis en touchpad alleen voor Windows</string>
+    <string name="capture_on">Gebaren met drie en vier vingers op de touchpad en de randen van het scherm zijn nu voor Windows. Tik op het scherm of op de menuknop van de taakbalk om de aanwijzer terug te krijgen.</string>
+    <string name="capture_off">De muis wordt weer gedeeld met Android.</string>
+    <string name="bar_own_window">Eigen venster</string>
+    <string name="bar_shortcut">Toevoegen aan startscherm</string>
+    <string name="bar_storage">Telefoonopslag</string>
+    <string name="bar_again">Windows opnieuw installeren</string>
+    <string name="bar_log">Logboek</string>
+    <string name="bar_desktop">Naar het bureaublad</string>
+    <string name="no_window">Open eerst een programma.</string>
+    <string name="no_shortcuts">Dit startscherm ondersteunt geen snelkoppelingen.</string>
+
+    <!-- The mouse dock -->
+    <string name="mouse_dock">Muisknoppen</string>
+    <string name="mouse_dock_off">Tikken: linkerknop. Twee vingers: rechterknop. Lang drukken: slepen.</string>
+    <string name="mouse_left">Links</string>
+    <string name="mouse_right">Rechts</string>
+
+    <!-- Windows starts and ends -->
+    <string name="starting">%1$s wordt gestart…</string>
+    <string name="not_started">Windows kan niet worden gestart</string>
+    <string name="lost_title">Windows is gestopt</string>
+    <string name="lost_about">De sessie is onverwacht beëindigd. De details staan in een rapport.</string>
+    <string name="lost_killed">Android heeft Windows afgesloten om geheugen vrij te maken of omdat er te veel processen waren. Het kan helpen om andere apps te sluiten en minder programma\'s tegelijk te openen. Gebeurt het vaak, zet dan ‘Beperkingen voor onderliggende processen uitzetten’ aan in de ontwikkelaarsopties van Android, als je telefoon die optie heeft.</string>
+    <string name="lost_forbidden">Android staat op deze telefoon iets niet toe dat PocketNT nodig heeft. Meld het, zodat het kan worden opgelost.</string>
+    <string name="lost_crashed">PocketNT is gecrasht (signaal %1$d). Meld het, zodat het kan worden opgelost.</string>
+    <string name="lost_fatal">PocketNT kan niet doorgaan: %1$s</string>
+    <string name="lost_space">De opslag van de telefoon is vol. Windows heeft wat vrije ruimte nodig om te werken.</string>
+    <string name="unfit_pages">Deze telefoon gebruikt geheugenpagina\'s van %1$d KB. Windows heeft pagina\'s van 4 KB nodig, dus PocketNT werkt hier niet.</string>
+    <string name="slow_title">Dit duurt langer dan normaal</string>
+    <string name="slow_about">Windows is actief, maar het bureaublad is er nog niet. Op een tragere telefoon kan de eerste keer starten even duren.</string>
+    <string name="slow_wait">Blijven wachten</string>
+    <string name="gpu_title">De GPU van deze telefoon wordt nog niet ondersteund</string>
+    <string name="gpu_about">Het bureaublad en gewone programma\'s werken zoals altijd. Programma\'s die met Direct3D tekenen, zoals Edge en games, zijn trager, omdat de processor voor ze tekent.\n\nEen rapport helpt ons om deze GPU te ondersteunen.</string>
+    <string name="lost_again">Opnieuw starten</string>
+    <string name="log_title">Logboek van PocketNT</string>
+    <string name="running">Windows is actief</string>
+    <string name="turn_off">Afsluiten</string>
+    <string name="channel_setup">Installatie</string>
+
+    <!-- Files -->
+    <string name="drive_about">Station D: is beschikbaar zodra Windows opnieuw is gestart.</string>
+    <string name="drive_restart">Nu opnieuw starten</string>
+    <string name="storage_about">Windows kan de bestanden van de telefoon tonen als station D:, waar elk programma ze kan lezen en wijzigen. Android noemt dit ‘Toegang tot alle bestanden’.</string>
+    <string name="storage_allow">Toestaan</string>
+    <string name="storage_not_now">Niet nu</string>
+    <string name="text_brought">De tekst staat op het klembord van Windows.</string>
+    <string name="open_title">%1$s openen in Windows?</string>
+    <string name="open_about">Programma\'s kunnen je bestanden wijzigen en versturen. Open alleen wat je vertrouwt.</string>
+    <string name="open_button">Openen</string>
+    <string name="file_folder">%1$s is geen bestand. Mappen kunnen niet worden gedeeld.</string>
+    <string name="file_elsewhere">%1$s staat niet op een station van Windows.</string>
+    <string name="file_unreadable">Het bestand kan niet worden gelezen.</string>
+
+    <!-- Help: pages on the web -->
+    <string name="help">Hulp en feedback</string>
+    <string name="help_report">Probleem melden</string>
+    <string name="gpu_off">Beeld niet goed? Tekenen zonder GPU</string>
+    <string name="gpu_on">Weer tekenen met de GPU</string>
+    <string name="gpu_next_start">Vanaf de volgende start van Windows</string>
+
+    <string name="old_title">PocketNT vereist Android 10 of hoger</string>
+    <string name="old_about">Dit apparaat heeft Android %1$s. Na een update naar Android 10 of hoger werkt PocketNT hier wel.</string>
+
+    <!-- New versions, and the report -->
+    <string name="help_updates">Zoeken naar een nieuwe versie (dit is %1$s)</string>
+    <string name="report_title">Eerst controleren, dan versturen</string>
+    <string name="report_github">Opslaan en GitHub openen</string>
+    <string name="report_share">Delen</string>
+    <string name="report_saved">Het logboek is opgeslagen</string>
+    <string name="report_attach">Het is een tekstbestand op je telefoon:\n\n%1$s\n\nVoeg het toe aan het laatste veld van het formulier op GitHub: tik op het veld en dan op ‘Paste, drop, or click to add files’. Namen van je bestanden en webadressen zijn eruit gehaald. Je kunt het bestand openen voordat je het verstuurt.</string>
+    <string name="report_open">GitHub openen</string>
+    <string name="report_copied">Het rapport is gekopieerd. Plak het in het laatste veld van het formulier.</string>
+    <string name="update_title">PocketNT %1$s is uit</string>
+    <string name="update_about">Je hebt %1$s. Windows en je bestanden blijven bewaard.</string>
+    <string name="update_save">Bij het installeren wordt Windows afgesloten. Sla je werk daar dus eerst op.</string>
+    <string name="update_no_news">Het overzicht van wat er nieuw is, kan niet worden geladen. Het staat op de downloadpagina.</string>
+    <string name="update_now">Updaten</string>
+    <string name="update_loading">PocketNT %1$s wordt gedownload</string>
+    <string name="update_failed">De update kan niet worden gedownload</string>
+    <string name="update_get">Downloadpagina</string>
+    <string name="update_skip">Deze versie overslaan</string>
+    <string name="update_looking">Zoeken naar een nieuwe versie…</string>
+    <string name="update_none">Je hebt de nieuwste versie</string>
+    <string name="update_unknown">GitHub is niet bereikbaar</string>
+    <string name="update_yours">Dit is PocketNT %1$s.</string>
+    <string name="update_is_on">PocketNT zoekt één keer per dag naar een nieuwe versie.</string>
+    <string name="update_is_off">PocketNT zoekt niet vanzelf naar nieuwe versies.</string>
+    <string name="update_turn_off">Uitzetten</string>
+    <string name="update_turn_on">Aanzetten</string>
+    <string name="bar_programs">Programma\'s ophalen</string>
+    <string name="bar_features">Windows-onderdelen</string>
+    <string name="program_browser">Surfen op internet</string>
+    <string name="program_video">Video\'s en muziek afspelen</string>
+    <string name="program_text">Tekst schrijven en bewerken</string>
+    <string name="program_archives">ZIP en andere archieven openen</string>
+    <string name="program_there">geïnstalleerd</string>
+    <string name="program_size">%1$d MB</string>
+    <string name="program_about">Het wordt gedownload van %1$s (ongeveer %2$d MB) en daarna in Windows geïnstalleerd. Voor de installatie is tot %3$d MB vrije ruimte nodig; een deel daarvan komt daarna weer vrij.</string>
+    <string name="program_get">Installeren</string>
+    <string name="program_again">Opnieuw installeren</string>
+    <string name="program_loading">Downloaden…</string>
+    <string name="program_space">Er is niet genoeg vrije ruimte op de telefoon: er is ongeveer %1$d MB nodig.</string>
+    <string name="program_failed">%1$s is niet geïnstalleerd</string>
+    <string name="program_broken">De download is niet compleet. Probeer het opnieuw.</string>
+    <string name="features_keep">Opslaan</string>
+    <string name="features_usual">Aanbevolen</string>
+    <string name="features_restart">Dit wordt toegepast als Windows opnieuw start. Wat in Windows is geopend, wordt gesloten.</string>
+    <string name="feature_install">Programma\'s installeren en verwijderen</string>
+    <string name="feature_install_about">Voor programma\'s in de vorm van MSI-pakketten</string>
+    <string name="feature_packages">Moderne apps</string>
+    <string name="feature_packages_about">Voor apps in de vorm van MSIX- of APPX-pakketten</string>
+    <string name="feature_look">Uiterlijk van vensters</string>
+    <string name="feature_look_about">Thema\'s en kleuren</string>
+    <string name="feature_health">Systeeminformatie en gebeurtenislogboek</string>
+    <string name="feature_health_about">Voor programma\'s die Windows controleren of beheren</string>
+    <string name="feature_devices">Apparaten in het netwerk zoeken</string>
+    <string name="feature_devices_about">Tv\'s, mediaservers en andere apparaten in de buurt</string>
+    <string name="feature_reports">Foutrapporten</string>
+    <string name="feature_reports_about">Windows verzamelt details als een programma crasht</string>
+    <string name="feature_place">Locatie en telefoon</string>
+    <string name="feature_place_about">Weinig programma\'s hebben dit nodig; de meeste werken zonder</string>
+    <string name="feature_fingerprint">Aanmelden met vingerafdruk en gezicht</string>
+    <string name="feature_fingerprint_about">Alleen voor Windows; de sensor van de telefoon wordt niet gebruikt</string>
+
+    <!-- The list of Windows' programs in Android -->
+    <string name="no_window_yet">%1$s heeft nog geen venster geopend.</string>
+    <string name="apps_title">Start</string>
+    <string name="apps_search">Programma\'s zoeken</string>
+    <string name="apps_pinned">Vastgemaakt</string>
+    <string name="apps_all">Alle</string>
+    <string name="apps_desktop">Bureaublad</string>
+    <string name="apps_off">Windows afsluiten? Wat in de programma\'s niet is opgeslagen, gaat verloren.</string>
+    <string name="apps_none">De lijst met programma\'s wordt gemaakt zodra het bureaublad van Windows is gestart.</string>
+
+    <string name="bar_32">32-bits programma\'s</string>
+    <string name="add32_here">Windows kan nu ook 32-bits programma\'s uitvoeren. Wat daarvoor nodig is, zit in het Windows-bestand op deze telefoon en neemt %1$s ruimte in.</string>
+    <string name="add32_download">Windows kan nu ook 32-bits programma\'s uitvoeren. Daarvoor wordt %1$s gedownload van de server van Microsoft; op de telefoon neemt dat %2$s in. Je kunt Windows intussen blijven gebruiken.</string>
+    <string name="add32_add">Toevoegen</string>
+    <string name="add32_begins">Wat 32-bits programma\'s nodig hebben, wordt toegevoegd. Je kunt Windows blijven gebruiken.</string>
+    <string name="add32_done">32-bits programma\'s werken nu.</string>
+    <string name="add32_failed">Het onderdeel voor 32-bits programma\'s is niet toegevoegd: %1$s</string>
+    <string name="add32_working">%1$d%% is klaar.</string>
+    <string name="add32_stop">Stoppen</string>
+    <string name="add32_again">Deze Windows-installatie is niet de versie die PocketNT nu installeert. Kies ‘Windows opnieuw installeren’ voor een versie die 32-bits programma\'s uitvoert.</string>
+    <string name="display_res_label">Resolutie: %1$d × %2$d</string>
+    <string name="display_res_native">Eigen</string>
+    <string name="display_res_custom">Aangepast</string>
+</resources>

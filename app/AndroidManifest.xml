@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.pocketnt.app"
-    android:versionCode="34"
-    android:versionName="0.2.8">
+    android:versionCode="35"
+    android:versionName="0.2.9">
 
-    <!-- It needs Android 12 (31). On older ones it can be installed to say so: OldAndroid. -->
+    <!-- It needs Android 10 (29); Older has what differs before 12. On older ones it can be installed to say so: OldAndroid. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.CAPTURE_KEYBOARD" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -15,6 +15,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- For the phone's storage as drive D:, if the user wants that. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <!-- Windows goes on while the user is elsewhere. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -30,6 +31,7 @@
         android:icon="@drawable/ic_launcher"
         android:localeConfig="@xml/locales_config"
         android:extractNativeLibs="true"
+        android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/App">
         <activity
@@ -72,7 +74,6 @@
             android:name=".OldAndroid"
             android:enabled="@bool/too_old"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -88,7 +89,6 @@
             android:label="@string/apps_title"
             android:launchMode="singleTask"
             android:taskAffinity="com.pocketnt.app.apps"
-            android:screenOrientation="sensorLandscape"
             android:theme="@style/Apps"
             android:windowSoftInputMode="adjustResize|stateHidden">
             <intent-filter>
@@ -100,17 +100,10 @@
         <activity
             android:name=".ProgramActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
             android:documentLaunchMode="intoExisting"
             android:taskAffinity=""
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|uiMode|smallestScreenSize|density|locale|layoutDirection"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
-        <activity
-            android:name=".StoreActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:theme="@style/Apps"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <service
             android:name=".SessionService"
@@ -125,6 +118,24 @@
             android:authorities="com.pocketnt.app.files"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- Drive C: in Android's file manager. Only the system can ask it, for what the user chose. -->
+        <provider
+            android:name=".WindowsDocuments"
+            android:authorities="com.pocketnt.app.documents"
+            android:enabled="@bool/fits"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+        <activity
+            android:name=".StoreActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Apps"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
         <receiver android:name=".ScheduleReceiver" android:exported="false" />
     </application>
 </manifest>

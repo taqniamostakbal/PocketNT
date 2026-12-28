@@ -8,6 +8,7 @@
 //                     d <x> <y> <width> <height>             this part of the frame is new
 //                     i <x> <y> <width> <height>             where the caret is; zeros: none
 //                     c <x> <y> <buttons>                    the pointer, where it is now
+//                     k <left> <top> <right> <bottom>        where a mouse can go: a program may keep it in
 //                     n <count>                              visible top-level windows
 //                     p <text>                               the clipboard's text (\n, \\ escaped)
 //                     a 1                                    a program records: the microphone is needed
@@ -41,6 +42,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -139,6 +141,7 @@ struct Client {
     u32 touch = 0, shape = 1;
     i32 seen_x = -1, seen_y = -1;  // the pointer, as last told: where it is and which buttons are down
     u32 seen_buttons = ~0u;
+    Rect clip;             // where the mouse can go, as last told
     ~Client() {
         if (frame) munmap(frame, kFrameHeader + size_t(frame_w) * frame_h * 4);
         if (memory >= 0) ::close(memory);
@@ -288,25 +291,115 @@ void lay_over(Window* w, const Rect& r0) {
     for (size_t i = kids.size(); i-- > 0;) lay_over(kids[i], r);
 }
 
+// The resize margins belong to the window for input and layout, but only
+// one pixel beside the client belongs in the picture. A custom client can
+// extend through any of the margins. Never cut into it or its scroll bars.
+Rect visible_frame(Window* w) {
+    const u32 s = w->style();
+    if ((s & WS_CAPTION) != WS_CAPTION || (s & (WS_MINIMIZE | WS_MAXIMIZE)) ||
+        w->layered || w->has_shape || w->server_proc || w->own_picture || see_through(w) || w->view_w) return {};
+    Rect r = w->rect(), c = w->client();
+    if (c.empty() || r.width() < dp(32) || r.height() < dp(32)) return {};
+    const i32 inset = std::max(0, frame_width(w) - 1);
+    r.left += std::clamp(c.left - r.left - 1, 0, inset);
+    r.right -= std::clamp(r.right - c.right - 1, 0, inset);
+    r.bottom -= std::clamp(r.bottom - c.bottom - 1, 0, inset);
+    return r;
+}
+
+void opaque_window(Window* w, const Rect& r) {
+    copy_window(w, r);
+    show_glass(w, r);
+    if (w->overlays) lay_over(w, r);
+}
+
+// Signed distance to a rounded rectangle at the pixel centre. Straight
+// edges, including most of the shadow, need no square root.
+float frame_distance(const Rect& b, int x, int y, int radius) {
+    int dx = std::max(b.left - x, x + 1 - b.right) + radius;
+    int dy = std::max(b.top - y, y + 1 - b.bottom) + radius;
+    if (dx <= 0 || dy <= 0) return std::max(dx, dy) - radius - 0.5f;
+    return std::sqrt((dx - 0.5f) * (dx - 0.5f) + (dy - 0.5f) * (dy - 0.5f)) - radius;
+}
+
+void compose_frame(Window* w, const Rect& b, const Rect& clip) {
+    const int radius = dp(8), drop = dp(5), reach = dp(20);
+    const u32 line = w->nc_active ? 0x737373 : 0xA8A8A8;
+    const int strength = w->nc_active ? 66 : 35;
+    const Rect body = intersect(b, clip);
+    const Rect center{b.left + radius, b.top + radius, b.right - radius, b.bottom - radius};
+    if (!body.empty() && body.top >= center.top && body.bottom <= center.bottom &&
+        clip.left > b.left && clip.right < b.right) {
+        opaque_window(w, body);
+        return;
+    }
+
+    // Save only the tiny patches of background needed by the antialiased
+    // corners. The client, glass and DirectComposition use their usual paths.
+    std::vector<u32> corners;
+    if (!body.empty()) {
+        for (int y = body.top; y < body.bottom; ++y) {
+            if (y >= center.top && y < center.bottom) continue;
+            const u32* row = frame_pixels() + size_t(y) * g_to.w;
+            for (int x = body.left; x < std::min(body.right, center.left); ++x) corners.push_back(row[x]);
+            for (int x = std::max(body.left, center.right); x < body.right; ++x) corners.push_back(row[x]);
+        }
+        opaque_window(w, body);
+    }
+    size_t at = 0;
+    for (int y = clip.top; y < clip.bottom; ++y) {
+        u32* row = frame_pixels() + size_t(y) * g_to.w;
+        const bool middle = y >= center.top && y < center.bottom;
+        for (int x = clip.left; x < clip.right; ++x) {
+            if (y > b.top && y < b.bottom - 1 && x >= center.left && x < center.right) {
+                x = center.right - 1;
+                continue;
+            }
+            bool inside = x >= b.left && x < b.right && y >= b.top && y < b.bottom;
+            bool corner = inside && !middle && (x < center.left || x >= center.right);
+            if (inside && !corner) {
+                if (x == b.left || x == b.right - 1 || y == b.top || y == b.bottom - 1) row[x] = line;
+                continue;
+            }
+            u32 back = corner ? corners[at++] : row[x];
+            float fade = std::clamp(1.f - frame_distance(b, x, y - drop, radius) / reach, 0.f, 1.f);
+            back = mix(0, back, u32(strength * fade * fade));
+            if (!corner) {
+                row[x] = back;
+                continue;
+            }
+            float d = frame_distance(b, x, y, radius);
+            u32 edge = mix(line, back, u32(255 * std::clamp(0.5f - d, 0.f, 1.f)));
+            row[x] = mix(row[x], edge, u32(255 * std::clamp(-0.5f - d, 0.f, 1.f)));
+        }
+    }
+}
+
 void compose(const Rect& dirty) {
     Rects left{dirty};
-    struct Later { Window* w; Rects r; };
+    struct Later { Window* w; Rects r; Rect frame; };
     std::vector<Later> later;
     if (ready()) {
         for (Window* w = desktop()->first_child(); w && !left.empty(); w = w->next()) {
             if (!w->visible() || !w->surf || w->destroying || view_of(w) != g_to.view) continue;
             if (w->layered && !(w->layered & 8)) continue;  // not told how to look yet
+            if (Rect b = visible_frame(w); !b.empty()) {
+                Rects area = intersect_with(left, shadow_bounds(b));
+                if (area.empty()) continue;
+                later.push_back({w, std::move(area), b});
+                // Leave the background available beneath the corners and shadow.
+                subtract(left, Rect{b.left, b.top + dp(8), b.right, b.bottom - dp(8)});
+                continue;
+            }
             Rects mine = intersect_with(left, w->rect());
             if (mine.empty()) continue;
             if (w->has_shape) mine = intersect_all(mine, shifted(Rects(w->shape.begin(), w->shape.end()), w->rect().left, w->rect().top));
             if ((w->layered & ~0x88 && !((w->layered & 7) == 2 && w->alpha == 255)) || see_through(w)) {
-                later.push_back({w, mine});
+                later.push_back({w, mine, {}});
                 continue;
             }
             for (const Rect& r : mine) {
-                copy_window(w, r);
-                show_glass(w, r);
-                if (w->overlays) lay_over(w, r);
+                opaque_window(w, r);
                 subtract(left, r);
             }
         }
@@ -320,6 +413,10 @@ void compose(const Rect& dirty) {
         }
     for (size_t i = later.size(); i-- > 0;)
         for (const Rect& r : later[i].r) {
+            if (!later[i].frame.empty()) {
+                compose_frame(later[i].w, later[i].frame, r);
+                continue;
+            }
             blend_window(later[i].w, r);
             if (later[i].w->overlays) lay_over(later[i].w, r);
         }
@@ -455,6 +552,10 @@ void look_at(Client& c, std::vector<std::string>& out) {
         c.shape = shape;
         out.push_back(numbers('q', {static_cast<i32>(shape)}));
     }
+    if (const Rect r = cursor_clip(); std::memcmp(&r, &c.clip, sizeof r) != 0) {
+        c.clip = r;
+        out.push_back(numbers('k', {r.left, r.top, r.right, r.bottom}));
+    }
     if (now.x != c.seen_x || now.y != c.seen_y || now.buttons != c.seen_buttons) {
         c.seen_x = now.x;
         c.seen_y = now.y;
@@ -490,7 +591,7 @@ void arrange(std::vector<std::shared_ptr<Client>>& all) {
         for (auto& c : all)  // nothing has drawn yet
             if (c->known && !c->view && c->fresh) {
                 c->fresh = false;
-                if (c->w > 0) resize_screen(c->w, c->h);
+                if (c->w > 0) own_screen(c->w, c->h);
                 g_w = screen_w(), g_h = screen_h();
                 send_frame(*c, kFrameFd, g_w, g_h);
             }
@@ -510,8 +611,12 @@ void arrange(std::vector<std::shared_ptr<Client>>& all) {
         } else if (Window* w = window(c->view)) {
             // One that cannot be sized may need more.
             const bool fixed = !(w->style() & (WS_THICKFRAME | WS_MINIMIZE));
-            const i32 vw = std::min(kScreenMost, std::max(c->w, fixed ? w->rect().width() : 0));
-            const i32 vh = std::min(kScreenMost, std::max(c->h, fixed ? w->rect().height() : 0));
+            i32 vw = std::min(kScreenMost, std::max(c->w, fixed ? w->rect().width() : 0));
+            i32 vh = std::min(kScreenMost, std::max(c->h, fixed ? w->rect().height() : 0));
+            const i32 room_w = vw, room_h = vh;  // what it needs of the screen
+            // Or it wanted a screen of another size, and draws for that.
+            if (const Queue* q = display().mode_pid ? find_queue(w->tid) : nullptr; q && q->pid == display().mode_pid && c->w > 0)
+                vw = screen_w(), vh = screen_h();
             if (vw <= 0 || vh <= 0) continue;
             if (vw != c->frame_w || vh != c->frame_h || !c->frame) {
                 if (c->frame) munmap(c->frame, kFrameHeader + size_t(c->frame_w) * c->frame_h * 4);
@@ -533,8 +638,8 @@ void arrange(std::vector<std::shared_ptr<Client>>& all) {
             // All share one screen, which has room for what is seen. A program that is upright behind the desktop would
             // make that as high as it is wide.
             if (c->hidden) continue;
-            sw = std::max(sw, vw);
-            sh = std::max(sh, vh);
+            sw = std::max(sw, room_w);
+            sh = std::max(sh, room_h);
             continue;
         } else {
             continue;
@@ -542,7 +647,7 @@ void arrange(std::vector<std::shared_ptr<Client>>& all) {
         sw = std::max(sw, c->w);
         sh = std::max(sh, c->h);
     }
-    if (sw > 0 && sh > 0) resize_screen(std::min(sw, kScreenMost), std::min(sh, kScreenMost));
+    if (sw > 0 && sh > 0) own_screen(std::min(sw, kScreenMost), std::min(sh, kScreenMost));
     const bool other = g_w != screen_w() || g_h != screen_h();
     g_w = screen_w(), g_h = screen_h();
     for (auto& c : all) {
@@ -861,7 +966,7 @@ void take_line(const std::string& line, Client* from = nullptr) {
         if (!from) {  // for tests
             i32 w = 0, h = 0;
             UserGuard g;
-            if (std::sscanf(line.c_str(), "z %d %d", &w, &h) == 2 && w >= 200 && h >= 200) resize_screen(std::min(w, kScreenMost), std::min(h, kScreenMost));
+            if (std::sscanf(line.c_str(), "z %d %d", &w, &h) == 2 && w >= 200 && h >= 200) own_screen(std::min(w, kScreenMost), std::min(h, kScreenMost));
             g_w = screen_w(), g_h = screen_h();
             return;
         }
@@ -918,7 +1023,8 @@ void take_line(const std::string& line, Client* from = nullptr) {
             if (Window* w = window(from->view); w && (w->style() & WS_MINIMIZE)) fit_later(w);
             bring_to_front(from->view);
         } else if (display().front != from->view) {
-            if (line[0] == 'm' && line.ends_with(" 0")) return;  // a mouse that only passes
+            unsigned buttons = 0;
+            if (line[0] == 'm' && std::sscanf(line.c_str(), "m %*d %*d %u", &buttons) == 1 && !buttons) return;  // a mouse that only passes
             bring_to_front(from->view);
         }
     }

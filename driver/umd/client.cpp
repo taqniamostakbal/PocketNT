@@ -2,7 +2,7 @@
 
 #include <stdio.h>
 
-extern "C" __declspec(dllimport) long NtDisplayString(void*);
+extern "C" __declspec(dllimport) long WINAPI NtDisplayString(void*);
 void say(const char* f, ...) {
     char s[300];
     va_list a;
@@ -97,6 +97,7 @@ u32 Client::flush() {
     auto* c = command<gpu::FlushCmd>(gpu::Op::Flush);
     c->serial = serial_;
     push();
+    __atomic_store_n(&header_->submitted, serial_, __ATOMIC_RELEASE);
     wake();
     return serial_++;
 }

@@ -16,7 +16,7 @@ if [ ${#names[@]} -eq 0 ]; then
     for f in tests/guest/*.expected; do
         n=$(basename "$f" .expected)
         case $n in
-            gpu | graphics | direct3d | video | sound | network | vk_smoke) ;;
+            gpu | graphics | direct3d | video | sound | network | vk_smoke | vk_triangle | vk_objects) ;;
             *) names+=("$n") ;;
         esac
     done

@@ -24,8 +24,8 @@ sizing only: -12,-12,12,12 as created
 border: -1,-1,1,1 as created
 client edge: -2,-2,2,2 as created
 static edge: -1,-1,1,1 as created
-set awareness: 0
-awareness 1, system 192
+set awareness: 1
+awareness 2, system 192
 caption 46
 overlapped: -13,-59,13,13 as created
 caption: -13,-59,13,13 as created

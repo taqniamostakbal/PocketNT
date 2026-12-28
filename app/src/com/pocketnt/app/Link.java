@@ -46,6 +46,9 @@ final class Link {
         /** Where the pointer is now, in Windows pixels; buttons: 1 left, 2 right, 4 middle. */
         default void onCursor(int x, int y, int buttons) { }
 
+        /** Where a mouse can go, in Windows pixels: a program may keep it in. */
+        default void onCursorClip(Rect clip) { }
+
         /** A view's window was closed, or minimized. */
         default void onWindowGone() { }
 
@@ -254,6 +257,11 @@ final class Link {
                 listener.onCursor(v[0], v[1], v[2]);
                 break;
             }
+            case 'k': {
+                int[] v = numbers(line);
+                listener.onCursorClip(new Rect(v[0], v[1], v[2], v[3]));
+                break;
+            }
             case 'l': {
                 String[] f = line.split("\t", 3);
                 int[] v = numbers(f[0]);
@@ -324,6 +332,11 @@ final class Link {
         send("m " + x + " " + y + " " + buttons);
     }
 
+    /** A mouse that says how far it went, which is more than the pointer does at the edge of the screen. */
+    void pointer(int x, int y, int buttons, int dx, int dy) {
+        send("m " + x + " " + y + " " + buttons + " " + dx + " " + dy);
+    }
+
     void click(int x, int y, int button) {
         pointer(x, y, 0);
         pointer(x, y, button);
@@ -354,6 +367,11 @@ final class Link {
 
     void key(int vk, boolean down) {
         send("k " + vk + " " + (down ? 1 : 0));
+    }
+
+    /** A key of a keyboard, and what it types there: Windows may have another layout. */
+    void key(int vk, boolean down, int types) {
+        send("k " + vk + " " + (down ? 1 : 0) + (types != 0 ? " " + types : ""));
     }
 
     void press(int vk) {

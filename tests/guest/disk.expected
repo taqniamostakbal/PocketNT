@@ -1,0 +1,15 @@
+\\.\PhysicalDrive0: open 1, a disk: 1
+  described: 1, whole: 1, a serial number: 1
+  geometry: 1, sectors of 512, as long as it says: 1
+  number: 1, disk 0, a part of it: 0
+\\.\PHYSICALDRIVE0: open 1, a disk: 1
+  described: 1, whole: 1, a serial number: 1
+  geometry: 1, sectors of 512, as long as it says: 1
+  number: 1, disk 0, a part of it: 0
+\\.\C:: open 1, a disk: 1
+  described: 1, whole: 1, a serial number: 1
+  geometry: 1, sectors of 512, as long as it says: 1
+  number: 1, disk 0, a part of it: 1
+the same number: 1
+another disk: 0, error 2
+[exit 0]

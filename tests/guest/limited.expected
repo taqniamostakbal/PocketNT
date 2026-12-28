@@ -1,0 +1,12 @@
+this program: elevated 1, administrator 1, integrity 3000, all privileges, may debug: 1
+restricted: 1
+as for a user: elevated 0, administrator 0, integrity 2000, few privileges, may debug: 0
+child: elevated 0, administrator 0, integrity 2000, few privileges, may debug: 0
+grandchild: elevated 0, administrator 0, integrity 2000, few privileges, may debug: 0
+grandchild writes a file: 1
+child writes a file: 1
+without privileges: 1
+bare: elevated 1, administrator 1, integrity 3000, one of the privileges, may debug: 0
+a level for normal users: 1
+safer: elevated 0, administrator 0, integrity 3000, one of the privileges, may debug: 0
+[exit 0]

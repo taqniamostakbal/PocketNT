@@ -1,0 +1,20 @@
+before: ''
+not an image: 0, error 1005
+mounted: 1
+'Test disc' CDFS, read-only 1
+size as the image's 1, free 0
+  A folder 0 directory
+  a program.exe
+  hello there.txt 19
+  two parts.bin 2053
+  inside.txt 5
+read 'hello', then 14, then 0
+across two parts: 'aabbbbb'
+mapped: ab
+a new file: 0, error 19
+delete: 0, error 19
+copy: 1, the same 1
+started from the disc: argument
+it ended with 7
+ejected: 1, ''
+[exit 0]

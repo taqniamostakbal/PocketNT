@@ -4,9 +4,11 @@
 // What the shell's windows share: colours, fonts, sizes, and words.
 namespace ui {
 
-constexpr COLORREF kBar = RGB(28, 28, 28), kPanel = RGB(36, 36, 36), kBorder = RGB(66, 66, 66), kHover = RGB(56, 56, 56),
-                   kActive = RGB(66, 66, 66), kField = RGB(28, 28, 28), kText = RGB(242, 242, 242),
-                   kFaint = RGB(160, 160, 160), kAccent = RGB(76, 194, 255), kAlert = RGB(120, 66, 24);
+// These are the app's theme, dark or light. The registry has it, also for a shell that is started again without the app.
+extern COLORREF kBar, kPanel, kBorder, kHover, kActive, kField, kText, kFaint, kAccent, kAlert;
+constexpr wchar_t kKey[] = L"Software\\PocketNT\\Shell";  // what the shell keeps, of the user's
+void keep_theme(const wchar_t *name);
+void load_theme();
 
 void init();
 int px(int v);  // from 96 dots an inch to the screen's

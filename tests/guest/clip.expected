@@ -1,0 +1,11 @@
+at first: at 10,10, free
+clip: 1
+brought in: at 100,100 in 100,100 200,200
+moved out: at 199,199 in 100,100 200,200
+told: 500
+back at once: at 169,199 in 100,100 200,200
+put out: at 100,100 in 100,100 200,200
+sent out: at 199,199 in 100,100 200,200
+let go: at 249,249, free
+another program was in front: at 199,199, free
+[exit 0]

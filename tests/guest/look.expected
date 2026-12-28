@@ -18,5 +18,9 @@ an icon without alpha, copied larger: the same shape
 arrow: there
 colour on colour: even, one of the pixels
 halftone: even, the average
+scrolled down: yes, rows 1 1 2 3 4 5, anew 0,0,4,1, the region too
+scrolled up: yes, rows 3 4 5 6 5 6, anew 0,4,4,6, the region too
+scrolled in a part: yes, rows 1 2 2 3 4 6, anew 0,1,4,2, the region too
+scrolled all out: yes, rows 1 2 3 4 5 6, anew 0,0,4,6, the region too
 appended: one two three
 [exit 0]

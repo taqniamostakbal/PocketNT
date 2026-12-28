@@ -1,0 +1,87 @@
+WARP
+ handle and keyed mutex
+  opened: 70x50 format 87 misc 900
+  taken by the other: 102
+  with another key: 102
+  the second sees ffff0000
+  the first sees ff00ff00
+  still there: ff00ff00
+ keyed mutex
+  opened: 70x50 format 28 misc 100
+  taken by the other: 102
+  with another key: 102
+  the second sees ff0000ff
+  the first sees ff00ff00
+  still there: ff00ff00
+ number
+  opened: 70x50 format 87 misc 2
+  the second sees ffff0000
+  the first sees ff00ff00
+  still there: ff00ff00
+ one byte a pixel
+  opened: 70x50 format 61 misc 2
+  the second sees 000000ff
+  the first sees 00000000
+  still there: 00000000
+ eight bytes a pixel
+  opened: 70x50 format 10 misc 900
+  taken by the other: 102
+  with another key: 102
+  the second sees 00003c00
+  the first sees 3c000000
+  still there: 3c000000
+ only a handle
+  ff0000ff
+  ff00ff00
+  ffff0000
+  ff0000ff
+  ff00ff00
+  ffff0000
+ fence
+  ffff0000, at 1, event set
+  ff00ff00, at 2, event set
+  ff0000ff, at 3, event set
+GPU
+ handle and keyed mutex
+  opened: 70x50 format 87 misc 900
+  taken by the other: 102
+  with another key: 102
+  the second sees ffff0000
+  the first sees ff00ff00
+  still there: ff00ff00
+ keyed mutex
+  opened: 70x50 format 28 misc 100
+  taken by the other: 102
+  with another key: 102
+  the second sees ff0000ff
+  the first sees ff00ff00
+  still there: ff00ff00
+ number
+  opened: 70x50 format 87 misc 2
+  the second sees ffff0000
+  the first sees ff00ff00
+  still there: ff00ff00
+ one byte a pixel
+  opened: 70x50 format 61 misc 2
+  the second sees 000000ff
+  the first sees 00000000
+  still there: 00000000
+ eight bytes a pixel
+  opened: 70x50 format 10 misc 900
+  taken by the other: 102
+  with another key: 102
+  the second sees 00003c00
+  the first sees 3c000000
+  still there: 3c000000
+ only a handle
+  ff0000ff
+  ff00ff00
+  ffff0000
+  ff0000ff
+  ff00ff00
+  ffff0000
+ fence
+  ffff0000, at 1, event set
+  ff00ff00, at 2, event set
+  ff0000ff, at 3, event set
+[exit 0]

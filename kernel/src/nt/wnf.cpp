@@ -11,6 +11,7 @@
 #include "../ke.hpp"
 #include "../log.hpp"
 #include "../syscall.hpp"
+#include "nsi.hpp"
 
 namespace pn {
 
@@ -21,6 +22,14 @@ namespace {
 constexpr u32 kDataAvailable = 1;
 constexpr u32 kMaxData = 0x1000;
 constexpr u64 kNameKey = 0x41C64E6DA3BC0074ull;  // names go around scrambled with this
+// How well connected the network is, 8 bytes: flags (0x20: the internet), what it costs (NLM_CONNECTION_COST, 1: nothing).
+// GetNetworkConnectivityHint reads it. The service that says it goes by tables of the network store's that there are not.
+constexpr u64 kConnectivity = 0x418B0223A3BC2075ull;
+constexpr u32 kConnected[2] = {0x20, 1};
+bool online() {
+    auto all = interfaces();
+    return std::any_of(all.begin(), all.end(), [](auto& i) { return i.gateway; });
+}
 constexpr NTSTATUS kNoMoreEntries = 0x8000001A;
 
 struct WnfState {
@@ -97,12 +106,13 @@ NTSYS(NtUpdateWnfStateData) {
     u32 size = c.arg(1) ? c.arg32(2) : 0;
     if (size > kMaxData) return st::INVALID_PARAMETER;
     bool self = false;
+    const bool replace = name == kConnectivity && size == sizeof kConnected && !*gp<u32>(c.arg(1)) && online();
     {
         Shared& sh = shared();
         ke::Guard g;
         WnfState& state = sh.states[name];
         if (c.arg32(6) && c.arg32(5) != state.stamp) return st::UNSUCCESSFUL;
-        const u8* data = gp<u8>(c.arg(1));
+        const u8* data = replace ? reinterpret_cast<const u8*>(kConnected) : gp<u8>(c.arg(1));
         state.data.assign(data, data + size);
         ++state.stamp;
         PN_TRACE("    state %llx: %u bytes, change %u", (unsigned long long)name, size, state.stamp);
@@ -131,6 +141,7 @@ NTSYS(NtUpdateWnfStateData) {
 // NtQueryWnfStateData(name, type, scope, stamp*, buffer, size*)
 NTSYS(NtQueryWnfStateData) {
     if (!c.arg(5) || !c.arg(3)) return st::INVALID_PARAMETER;
+    const bool connected = *gp<u64>(c.arg(0)) == kConnectivity && *gp<u32>(c.arg(5)) >= sizeof kConnected && online();
     Shared& sh = shared();
     ke::Guard g;
     auto& states = sh.states;
@@ -138,6 +149,11 @@ NTSYS(NtQueryWnfStateData) {
     u32 room = *gp<u32>(c.arg(5)), size = it == states.end() ? 0 : static_cast<u32>(it->second.data.size());
     *gp<u32>(c.arg(5)) = size;
     *gp<u32>(c.arg(3)) = it == states.end() ? 0 : it->second.stamp;
+    if (!size && connected) {  // asked before the service has said it
+        *gp<u32>(c.arg(5)) = sizeof kConnected;
+        std::memcpy(gp<void>(c.arg(4)), kConnected, sizeof kConnected);
+        return st::SUCCESS;
+    }
     if (size > room) return st::BUFFER_TOO_SMALL;
     if (size) std::memcpy(gp<void>(c.arg(4)), it->second.data.data(), size);
     return st::SUCCESS;

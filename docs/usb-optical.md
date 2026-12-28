@@ -17,4 +17,5 @@ drives on Android without root via Android's `UsbManager` API.
 3. **Read-only ISO9660 & UDF readers (`kernel/src/nt/iso9660.*`, `kernel/src/nt/udf.*`)**
    - **ISO9660**: Parses the Primary Volume Descriptor (sector 16, `"CD001"`), strips `;1` version suffixes, supports case-insensitive path lookup, directory listing, and arbitrary unaligned multi-sector file reads over any `BlockDevice`.
    - **UDF (ECMA-167 / OSTA UDF 1.02+)**: Parses AVDP (sector 256 / fallback), Main VDS (`PVD`, `PD`, `LVD`), `FSD`, `FE`/`EFE`, and `FID` with OSTA CS0 (8-bit/16-bit) filenames, inline data, and `short_ad`/`long_ad` extents for commercial video DVDs (`VIDEO_TS`) and ISO9660/UDF bridge discs.
-   - Follow-up wiring: pass the Android USB FD into `UsbBotDrive`, try `UdfReader` then `Iso9660Reader` when mounting a disc, and expose it as a read-only `DRIVE_CDROM` letter.
+   - **Done for disc images**: `OpticalVolume` tries `UdfReader`, then `Iso9660Reader`, and `nt/disc.cpp` shows the disc as a read-only `DRIVE_CDROM` letter.
+   - Still to do for USB: pass the Android USB FD into `UsbBotDrive`, and read files from it in `nt/disc.cpp`. Nobody has tried this with a real drive yet.

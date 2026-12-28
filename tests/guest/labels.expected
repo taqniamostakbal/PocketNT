@@ -1,0 +1,6 @@
+token: type 11, a label's SID 1, level at least medium 1
+process: type 11, a label's SID 1, level at least medium 1
+thread: type 11, a label's SID 1, level at least medium 1
+opened process: type 11, a label's SID 1, level at least medium 1
+file: none
+[exit 0]

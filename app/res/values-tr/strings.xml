@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone">Telefon</string>
+
+    <!-- Buttons in many places -->
+    <string name="cancel">İptal</string>
+    <string name="close">Kapat</string>
+    <string name="later">Daha sonra</string>
+    <string name="next">Devam</string>
+    <string name="back">Geri</string>
+
+    <!-- The language of the app itself -->
+    <string name="language_name">Türkçe</string>
+    <string name="language_app">Uygulama dili</string>
+    <string name="language_phone">Telefonun dili</string>
+
+    <!-- Setup: the language -->
+    <string name="language_title">PocketNT\'ye hoş geldiniz</string>
+    <string name="language_about">Telefonunuzda Windows on Arm programlarını çalıştırın. Windows hangi dilde olsun?</string>
+    <string name="language_note">Bunu daha sonra değiştirmek için Windows\'u yeniden kurmanız gerekir.</string>
+    <string name="again_title">Windows\'u yeniden kur</string>
+    <string name="again_about">Windows sıfırdan başlar. Masaüstündeki ve Belgeler, İndirilenler, Resimler, Müzik ve Videolar klasörlerindeki dosyalarınız korunur. Kurulu programlar ve ayarlar silinir.</string>
+    <string name="again_back">Windows\'a dön</string>
+
+    <!-- Setup: the license -->
+    <string name="agree_title">Başlamadan önce</string>
+    <string name="agree_windows">PocketNT, Microsoft\'un Windows 11 sistemine ihtiyaç duyar. Bu uygulamanın bir parçası değildir.</string>
+    <string name="agree_space">Kurulum için %1$s boş alan gerekiyor. Kullanılabilir alan: %2$s.</string>
+    <string name="agree_box">Windows 11 lisansım var ve Microsoft\'un lisans koşullarını kabul ediyorum.</string>
+    <string name="agree_first">Devam etmek için koşulları kabul edin.</string>
+    <string name="agree_read">Koşulları oku</string>
+
+    <!-- Setup: the file -->
+    <string name="get_title">Windows 11\'i edin</string>
+    <string name="get_about">Arm için Windows 11 Pro %1$s, %2$s. PocketNT bu sürüm için hazırlanmıştır.</string>
+    <string name="get_change">Dili değiştir</string>
+    <string name="get_download">Microsoft\'tan indir</string>
+    <string name="get_download_about">%1$s, Wi-Fi önerilir</string>
+    <string name="get_download_button">İndir ve kur</string>
+    <string name="get_part_about">%2$s boyutunun %1$s kadarı bu telefonda</string>
+    <string name="get_part_button">Devam et</string>
+    <string name="get_here">Bu telefonda zaten var</string>
+    <string name="get_here_about">%1$s, %2$s</string>
+    <string name="get_here_button">Kur</string>
+    <string name="get_own">ESD dosyam var</string>
+    <string name="get_own_about">Örneğin bilgisayarda indirilmiş</string>
+    <string name="get_own_link">Bağlantıyı kopyala</string>
+    <string name="get_own_button">Dosya seç</string>
+    <string name="get_tar">rootfs.tar içe aktar</string>
+    <string name="link_copied">Microsoft dosyasının bağlantısı kopyalandı.</string>
+    <string name="metered_title">Mobil veri kullanılsın mı?</string>
+    <string name="metered_about">Bu bağlantı ücretli olabilir. %1$s indirilecek.</string>
+    <string name="metered_button">İndir</string>
+    <string name="other_file_title">Windows 11 %1$s</string>
+    <string name="other_file_about">%1$s seçtiniz ancak bu dosya %2$s. Yine de kurulsun mu?</string>
+    <string name="install">Kur</string>
+
+    <!-- Setup: at work -->
+    <string name="work_title">Windows kuruluyor</string>
+    <string name="work_about">Bu sırada diğer uygulamaları kullanabilirsiniz.</string>
+    <string name="work_download">İndir</string>
+    <string name="work_check">Dosyayı kontrol et</string>
+    <string name="work_install">Kur</string>
+    <string name="work_amount">%1$s / %2$s</string>
+    <string name="work_waiting">Bağlantı bekleniyor…</string>
+    <string name="work_pause">Duraklat</string>
+    <string name="discard_title">İndirme durdurulsun mu?</string>
+    <string name="discard_about">İndirilen kısım silinecek. Duraklat seçeneğiyle korunur.</string>
+    <string name="discard_button">Durdur ve sil</string>
+
+    <!-- Setup: done -->
+    <string name="ready_title">Windows hazır</string>
+    <string name="ready_about">İlk açılış biraz daha uzun sürer.</string>
+    <string name="ready_tap">Sol tık için dokunun, sağ tık için basılı tutun</string>
+    <string name="ready_scroll">Tek parmakla kaydırın, iki parmakla yakınlaştırın</string>
+    <string name="ready_bar">Görev çubuğundaki ☰ düğmesi klavyeyi ve diğer araçları açar</string>
+    <string name="ready_kept">Kurulum dosyası bir sonraki sefer için saklandı: %1$s, %2$s</string>
+    <string name="ready_delete">Sil</string>
+    <string name="ready_deleted">Kurulum dosyası silindi.</string>
+    <string name="ready_open">Masaüstünü aç</string>
+
+    <!-- Setup: what can go wrong -->
+    <string name="error_connection">Microsoft sunucusuna bağlantı yok. İndirilen kısım korundu.</string>
+    <string name="error_gone">Microsoft artık bu dosyayı sunmuyor. Daha yeni bir PocketNT sürümü başka bir kaynak biliyor olabilir. ESD dosyanız varsa onu kullanabilirsiniz.</string>
+    <string name="error_space">Yeterli alan yok: %1$s gerekiyor, %2$s boş.</string>
+    <string name="error_space_button">Depolama ayarları</string>
+    <string name="error_other_file">PocketNT bu dosyayı kullanamıyor. Burada sunulan dillerden birinde, Arm için bir Windows 11 %1$s ESD dosyası gerekiyor; adresini \"Bağlantıyı kopyala\" ile alabilirsiniz.</string>
+    <string name="error_damaged">Dosya bozuk. Lütfen yeniden indirin.</string>
+    <string name="error_open">Dosya açılamıyor.</string>
+    <string name="error_no_chooser">Bu telefonda dosya seçecek bir uygulama yok.</string>
+    <string name="error_no_browser">Tarayıcı yok. Sayfa adresi: %1$s</string>
+    <string name="error_setup">Kurulum durdu: %1$s</string>
+
+    <!-- The bar -->
+    <string name="bar_handle">Menüyü göster veya gizle</string>
+    <string name="bar_hint">Menü için buraya dokunun: klavye, programlar ve daha fazlası</string>
+    <string name="bar_awake">Ekranı açık tut</string>
+    <string name="x86_title">32 bit program</string>
+    <string name="x86_about">%1$s bir 32 bit (x86) programıdır. Windows\'un bu programlar için gereken dosyaları bu telefonda henüz yok. Bunlar eklenebilir.\n\nGenellikle yalnızca kurulum dosyası 32 bit olur, içindeki program değildir. PocketNT programı dışarı çıkarıp başlatabilir de.</string>
+    <string name="x86_unpack">Programı çıkar</string>
+    <string name="missing_title">Bir dosya eksik</string>
+    <string name="missing_about">%1$s başlatılamıyor, çünkü %2$s dosyasına ihtiyacı var ve bu dosya bulunamadı.\n\nProgramı telefona siz kopyaladıysanız klasörünün tamamını kopyalayın. Dosya, programın ihtiyaç duyduğu başka bir yazılıma aitse önce onu yükleyin.</string>
+    <string name="awake_on">PocketNT açıkken ekran kapanmaz.</string>
+    <string name="awake_off">Ekran Android ayarlarına göre kapanır; ancak video oynatıcı gibi bir program açıkken kapanmaz.</string>
+    <string name="bar_keyboard">Klavye</string>
+    <string name="bar_display">Görüntü</string>
+    <string name="display_auto">Otomatik</string>
+    <string name="display_presets">Hazır ayarlar</string>
+    <string name="display_scale_auto_value">Ölçek: Otomatik (%1$d%% · %2$d DPI)</string>
+    <string name="display_scale_custom_value">Ölçek: %1$d%% (%2$d DPI)</string>
+    <string name="display_smooth_zoom">Yakınlaştırmada yumuşak ölçekleme</string>
+    <string name="display_smooth_zoom_about">1:1 görünüm her zaman nettir. Yakınlaştırıldığında da keskin pikseller için kapatın.</string>
+    <string name="display_turn">Masaüstünü telefonla döndür</string>
+    <string name="display_clear">Kamera ve hareket çubuğundan uzak tut</string>
+    <string name="display_gpu">Direct3D 11 telefonun GPU\'su ile çiziliyor: %1$s</string>
+    <string name="display_no_gpu">Direct3D, telefonun GPU\'su olmadan işlemciyle çiziliyor</string>
+    <string name="display_shape">Masaüstünün en boy oranı</string>
+    <string name="shape_screen">Ekran gibi</string>
+    <string name="display_theme">Tema</string>
+    <string name="theme_android">Android\'i izle</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="display_apply">Uygula</string>
+    <string name="display_restart_about">Yeni görüntü ölçeği Windows yeniden başlatıldığında geçerli olur.</string>
+    <string name="bar_mouse">Fare</string>
+    <string name="bar_capture">Fare ve dokunmatik yüzeyi yalnızca Windows için kullan</string>
+    <string name="capture_on">Dokunmatik yüzeydeki üç ve dört parmak hareketleri ile ekran kenarları artık Windows\'a gider. İmleci geri almak için ekrana veya görev çubuğundaki menü düğmesine dokunun.</string>
+    <string name="capture_off">Fare yeniden Android ile paylaşılıyor.</string>
+    <string name="bar_own_window">Ayrı pencere</string>
+    <string name="bar_shortcut">Ana ekrana ekle</string>
+    <string name="bar_storage">Telefon depolaması</string>
+    <string name="bar_again">Windows\'u yeniden kur</string>
+    <string name="bar_log">Günlük</string>
+    <string name="bar_desktop">Masaüstüne dön</string>
+    <string name="no_window">Önce bir program açın.</string>
+    <string name="no_shortcuts">Bu ana ekran kısayol desteklemiyor.</string>
+
+    <!-- The mouse dock -->
+    <string name="mouse_dock">Fare düğmeleri</string>
+    <string name="mouse_dock_off">Dokun: sol düğme. İki parmak: sağ düğme. Uzun bas: sürükle.</string>
+    <string name="mouse_left">Sol</string>
+    <string name="mouse_right">Sağ</string>
+
+    <!-- Windows starts and ends -->
+    <string name="starting">%1$s başlatılıyor…</string>
+    <string name="not_started">Windows başlatılamadı</string>
+    <string name="lost_title">Windows durdu</string>
+    <string name="lost_about">Oturum beklenmedik şekilde sonlandı. Ayrıntılar raporda yer alıyor.</string>
+    <string name="lost_killed">Android, bellek açmak için veya çok fazla işlem olduğu için Windows\'u sonlandırdı. Diğer uygulamaları kapatmak ve aynı anda daha az program açmak yardımcı olabilir. Bu sık oluyorsa telefonunuzda varsa Android geliştirici seçeneklerinde \"Alt işlem kısıtlamalarını devre dışı bırak\" ayarını açın.</string>
+    <string name="lost_forbidden">Bu telefondaki Android, PocketNT\'nin ihtiyaç duyduğu bir işlemi engelliyor. Düzeltilebilmesi için lütfen bildirin.</string>
+    <string name="lost_crashed">PocketNT çöktü (sinyal %1$d). Düzeltilebilmesi için lütfen bildirin.</string>
+    <string name="lost_fatal">PocketNT devam edemiyor: %1$s</string>
+    <string name="lost_space">Telefonun depolaması dolu. Windows\'un çalışması için boş alan gerekiyor.</string>
+    <string name="unfit_pages">Bu telefon %1$d KB bellek sayfaları kullanıyor. Windows 4 KB sayfa boyutuna ihtiyaç duyduğu için PocketNT burada çalışamaz.</string>
+    <string name="slow_title">Bu beklenenden uzun sürüyor</string>
+    <string name="slow_about">Windows çalışıyor ancak masaüstü henüz gelmedi. Daha yavaş bir telefonda ilk açılış biraz zaman alabilir.</string>
+    <string name="slow_wait">Beklemeye devam et</string>
+    <string name="gpu_title">Bu telefonun GPU\'su henüz desteklenmiyor</string>
+    <string name="gpu_about">Masaüstü ve normal programlar her zamanki gibi çalışır. Edge ve oyunlar gibi Direct3D kullanan programlar işlemciyle çizildiği için daha yavaş olur.\n\nBir rapor göndermek bu GPU\'yu desteklememize yardımcı olur.</string>
+    <string name="lost_again">Yeniden başlat</string>
+    <string name="log_title">PocketNT günlüğü</string>
+    <string name="running">Windows çalışıyor</string>
+    <string name="turn_off">Kapat</string>
+    <string name="channel_setup">Kurulum</string>
+
+    <!-- Files -->
+    <string name="drive_about">Windows yeniden başlatıldığında D: sürücüsü hazır olacak.</string>
+    <string name="drive_restart">Şimdi yeniden başlat</string>
+    <string name="storage_about">Windows, telefonun dosyalarını tüm programların okuyup değiştirebileceği D: sürücüsü olarak görebilir. Android buna \"Tüm dosyalara erişim\" der.</string>
+    <string name="storage_allow">İzin ver</string>
+    <string name="storage_not_now">Şimdi değil</string>
+    <string name="text_brought">Metin Windows panosuna kopyalandı.</string>
+    <string name="open_title">%1$s Windows\'ta açılsın mı?</string>
+    <string name="open_about">Programlar dosyalarınızı değiştirebilir ve gönderebilir. Yalnızca güvendiğiniz dosyaları açın.</string>
+    <string name="open_button">Aç</string>
+    <string name="file_folder">%1$s bir dosya değil. Klasörler paylaşılamaz.</string>
+    <string name="file_elsewhere">%1$s bir Windows sürücüsünde değil.</string>
+    <string name="file_unreadable">Dosya okunamıyor.</string>
+
+    <!-- Help: pages on the web -->
+    <string name="help">Yardım ve geri bildirim</string>
+    <string name="help_report">Sorun bildir</string>
+    <string name="gpu_off">Görüntü bozuk mu? GPU olmadan çiz</string>
+    <string name="gpu_on">Yeniden GPU ile çiz</string>
+    <string name="gpu_next_start">Windows\'un bir sonraki açılışından itibaren</string>
+
+    <string name="old_title">PocketNT için Android 10 veya üzeri gerekir</string>
+    <string name="old_about">Bu cihazda Android %1$s yüklü. Android 10 veya üzeri bir sürüme güncellendiğinde PocketNT burada çalışabilir.</string>
+
+    <!-- New versions, and the report -->
+    <string name="help_updates">Yeni sürümü kontrol et (mevcut: %1$s)</string>
+    <string name="report_title">Kontrol edin, sonra gönderin</string>
+    <string name="report_github">Kaydet ve GitHub\'ı aç</string>
+    <string name="report_share">Paylaş</string>
+    <string name="report_saved">Günlük kaydedildi</string>
+    <string name="report_attach">Telefonunuzdaki bir metin dosyasıdır:\n\n%1$s\n\nLütfen bunu GitHub\'daki formun son alanına ekleyin: alana dokunun ve \"Paste, drop, or click to add files\" seçeneğini kullanın. Dosya adlarınız ve web adresleriniz çıkarılır; göndermeden önce açıp inceleyebilirsiniz.</string>
+    <string name="report_open">GitHub\'ı aç</string>
+    <string name="report_copied">Rapor kopyalandı. Formun son alanına yapıştırın.</string>
+    <string name="update_title">PocketNT %1$s yayınlandı</string>
+    <string name="update_about">Sizde %1$s yüklü. Windows ve dosyalarınız korunur.</string>
+    <string name="update_save">Kurulum Windows\'u kapatır; önce çalışmanızı kaydedin.</string>
+    <string name="update_no_news">Yenilikler okunamadı. İndirme sayfasında yer alıyor.</string>
+    <string name="update_now">Güncelle</string>
+    <string name="update_loading">PocketNT %1$s indiriliyor</string>
+    <string name="update_failed">Güncelleme indirilemedi</string>
+    <string name="update_get">İndirme sayfası</string>
+    <string name="update_skip">Bu sürümü atla</string>
+    <string name="update_looking">Yeni sürüm aranıyor…</string>
+    <string name="update_none">En güncel sürümü kullanıyorsunuz</string>
+    <string name="update_unknown">GitHub\'a ulaşılamıyor</string>
+    <string name="update_yours">Bu PocketNT %1$s.</string>
+    <string name="update_is_on">PocketNT günde bir kez yeni sürüm kontrol eder.</string>
+    <string name="update_is_off">PocketNT yeni sürümleri kendiliğinden kontrol etmez.</string>
+    <string name="update_turn_off">Kapat</string>
+    <string name="update_turn_on">Aç</string>
+    <string name="bar_programs">Program edin</string>
+    <string name="bar_features">Windows özellikleri</string>
+    <string name="program_browser">Web\'de gezin</string>
+    <string name="program_video">Video ve müzik oynat</string>
+    <string name="program_text">Metin yaz ve düzenle</string>
+    <string name="program_archives">ZIP ve diğer arşivleri aç</string>
+    <string name="program_there">kurulu</string>
+    <string name="program_size">%1$d MB</string>
+    <string name="program_about">%1$s kaynağından indirilir (yaklaşık %2$d MB) ve ardından Windows\'a kurulur. Kurulum %3$d MB kadar boş alan gerektirir; bir kısmı sonrasında yeniden boşalır.</string>
+    <string name="program_get">Kur</string>
+    <string name="program_again">Yeniden kur</string>
+    <string name="program_loading">İndiriliyor…</string>
+    <string name="program_space">Telefonda yeterli boş alan yok: yaklaşık %1$d MB gerekiyor.</string>
+    <string name="program_failed">%1$s kurulamadı</string>
+    <string name="program_broken">İndirme tam olarak tamamlanmadı. Lütfen yeniden deneyin.</string>
+    <string name="features_keep">Kaydet</string>
+    <string name="features_usual">Önerilen</string>
+    <string name="features_restart">Bu ayar Windows yeniden başlatıldığında geçerli olur. Açık Windows programları kapatılır.</string>
+    <string name="feature_install">Program yükle ve kaldır</string>
+    <string name="feature_install_about">MSI paketi olarak gelen programlar için</string>
+    <string name="feature_packages">Modern uygulamalar</string>
+    <string name="feature_packages_about">MSIX veya APPX paketi olarak gelen uygulamalar için</string>
+    <string name="feature_look">Pencere görünümü</string>
+    <string name="feature_look_about">Temalar ve renkler</string>
+    <string name="feature_health">Sistem bilgisi ve olay günlüğü</string>
+    <string name="feature_health_about">Windows\'u kontrol eden veya yöneten programlar için</string>
+    <string name="feature_devices">Ağdaki cihazları bul</string>
+    <string name="feature_devices_about">Yakındaki TV\'ler, medya sunucuları ve diğer cihazlar</string>
+    <string name="feature_reports">Hata raporları</string>
+    <string name="feature_reports_about">Bir program çöktüğünde Windows ayrıntıları toplar</string>
+    <string name="feature_place">Konum ve telefon</string>
+    <string name="feature_place_about">Çok az program ihtiyaç duyar; çoğu onsuz çalışır</string>
+    <string name="feature_fingerprint">Parmak izi ve yüzle oturum açma</string>
+    <string name="feature_fingerprint_about">Yalnızca Windows içindir; telefonun kendi sensörü kullanılmaz</string>
+
+    <!-- The list of Windows' programs in Android -->
+    <string name="no_window_yet">%1$s henüz bir pencere açmadı.</string>
+    <string name="apps_title">Başlat</string>
+    <string name="apps_search">Program ara</string>
+    <string name="apps_pinned">Sabitlenen</string>
+    <string name="apps_all">Tümü</string>
+    <string name="apps_desktop">Masaüstü</string>
+    <string name="apps_off">Windows kapatılsın mı? Programlarda kaydedilmemiş çalışmalar kaybolur.</string>
+    <string name="apps_none">Program listesi Windows masaüstü başladıktan sonra oluşturulur.</string>
+
+    <string name="bar_32">32 bit programlar</string>
+    <string name="add32_here">Windows artık 32 bit programları da çalıştırabilir. Bunun için gerekenler bu telefondaki Windows dosyasında bulunuyor ve %1$s yer kaplıyor.</string>
+    <string name="add32_download">Windows artık 32 bit programları da çalıştırabilir. Bunun için Microsoft\'un sunucusundan %1$s indirilir; telefonda %2$s yer kaplar. Bu sırada Windows\'u kullanmaya devam edebilirsiniz.</string>
+    <string name="add32_add">Ekle</string>
+    <string name="add32_begins">32 bit programlar için gerekenler ekleniyor. Windows\'u kullanmaya devam edebilirsiniz.</string>
+    <string name="add32_done">32 bit programlar artık çalışabilir.</string>
+    <string name="add32_failed">32 bit programlar için gereken bölüm eklenemedi: %1$s</string>
+    <string name="add32_working">%%%1$d tamamlandı.</string>
+    <string name="add32_stop">Durdur</string>
+    <string name="add32_again">Bu Windows, PocketNT\'nin şimdi kurduğu sürüm değil. 32 bit programları çalıştırabilen bir Windows için \"Windows\'u yeniden kur\" seçeneğini kullanın.</string>
+    <string name="display_res_label">Çözünürlük: %1$d × %2$d</string>
+    <string name="display_res_native">Yerel</string>
+    <string name="display_res_custom">Özel</string>
+</resources>

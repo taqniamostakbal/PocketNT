@@ -3,7 +3,7 @@
 
 namespace pn {
 
-// What newer Linux does in one call, for the phones without it: Android 12 runs on Linux 4.14 and later, and
+// What newer Linux does in one call, for the phones without it: Android 10 runs on Linux 4.9 and later, and
 // forbids apps the calls it does not know itself. POCKETNT_OLD_LINUX=1 behaves as if this were such a phone.
 
 // Maps at this address or, with errno EEXIST, not at all. MAP_FIXED_NOREPLACE alone does that from Linux 4.17 on;

@@ -323,7 +323,8 @@ u64 Wim::size_of(const Sha1& hash) const {
     return it->second.r.size;
 }
 
-void Wim::extract(std::vector<Wanted> wanted, int threads, const std::function<bool(u64)>& progress) const {
+void Wim::extract(std::vector<Wanted> wanted, int threads, const std::function<bool(u64)>& progress,
+                  const std::function<void(u64)>& packed) const {
     static const Sha1 none{};
     struct Piece {
         u64 at;  // in the chunk's unpacked bytes
@@ -378,6 +379,12 @@ void Wim::extract(std::vector<Wanted> wanted, int threads, const std::function<b
         auto at = [](const Job& j) { return j.alone ? j.r->at : j.solid->chunks[j.chunk]; };
         return at(a) < at(b);
     });
+
+    if (packed) {
+        u64 all = 0;
+        for (const Job& j : jobs) all += j.alone ? j.r->packed : j.solid->chunks[j.chunk + 1] - j.solid->chunks[j.chunk];
+        packed(all);
+    }
 
     std::atomic<size_t> next{0};
     std::atomic<bool> stop{false};

@@ -33,7 +33,6 @@ namespace {
 
 constexpr u64 kSharedSize = 0x10000;
 constexpr u64 kServerBase = 0x7FF000000000ull;  // where the shared section is "in the server"
-constexpr u64 kCsrProcessId = 0x1F0;  // reported as the server's process id
 
 // PORT_MESSAGE (64-bit) followed by the CSR API header.
 namespace msg {
@@ -109,7 +108,9 @@ SharedSection& shared() {
         u8* b = ss.host + base;
         ss.ustr(base + 0x00, u"C:\\Windows");
         ss.ustr(base + 0x10, u"C:\\Windows\\system32");
-        ss.ustr(base + 0x20, u"\\Sessions\\1\\BaseNamedObjects");
+        // Session zero uses the root directories. Others have a session prefix.
+        const std::u16string prefix = process().session ? u"\\Sessions\\1" : u"";
+        ss.ustr(base + 0x20, prefix + u"\\BaseNamedObjects");
         *reinterpret_cast<u16*>(b + 0x30) = 10;                                     // WindowsMajorVersion
         *reinterpret_cast<u16*>(b + 0x32) = 0;                                      // WindowsMinorVersion
         *reinterpret_cast<u16*>(b + 0x34) = static_cast<u16>(g_config.build);       // BuildNumber
@@ -124,12 +125,12 @@ SharedSection& shared() {
         reinterpret_cast<u64*>(ss.host + table)[1] = ss.guest + base;
 
         std::shared_ptr<Object> ex;
-        Namespace::get().insert(u"\\Sessions\\1\\Windows\\SharedSection", sec, ex);
+        Namespace::get().insert(prefix + u"\\Windows\\SharedSection", sec, ex);
         ss.port = std::make_shared<CsrPort>();
-        Namespace::get().insert(u"\\Sessions\\1\\Windows\\ApiPort", ss.port, ex);
+        Namespace::get().insert(prefix + u"\\Windows\\ApiPort", ss.port, ex);
         ss.dwm = std::make_shared<PortObject>(nullptr);
         ss.dwm->dwm = true;
-        Namespace::get().insert(u"\\Sessions\\1\\Windows\\DwmApiPort", ss.dwm, ex);
+        Namespace::get().insert(prefix + u"\\Windows\\DwmApiPort", ss.dwm, ex);
     });
     return ss;
 }
@@ -185,7 +186,7 @@ NTSYS(NtConnectPort) {
     if (o->type != ObjType::Port) return st::OBJECT_TYPE_MISMATCH;
     if (static_cast<PortObject*>(o.get())->dwm) {
         if (u64 mml = c.arg(5)) *gp<u32>(mml) = 0x1000;
-        *gp<u64>(c.arg(0)) = handles().insert(o, 0x1F0001);
+        put_word(c.arg(0), handles().insert(o, 0x1F0001));
         return st::SUCCESS;
     }
 
@@ -218,9 +219,9 @@ NTSYS(NtConnectPort) {
             *gp<u64>(info + 0x08) = ss.static_server_data;
             *gp<u64>(info + 0x10) = 0;
         }
-        if (len >= 0x30) *gp<u64>(info + 0x28) = kCsrProcessId;
+        if (len >= 0x30) *gp<u64>(info + 0x28) = ke::csrss_pid(process().session);
     }
-    *gp<u64>(c.arg(0)) = handles().insert(o, 0x1F0001);
+    put_word(c.arg(0), handles().insert(o, 0x1F0001));
     return st::SUCCESS;
 }
 

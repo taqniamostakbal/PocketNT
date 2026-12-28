@@ -18,6 +18,7 @@ using u64 = uint64_t;
 constexpr u32 kRingSize = 16u << 20;   // a power of two; the ring follows the header's page
 constexpr u32 kHeader = 4096;
 constexpr u32 kGpuAdapter = 0x40000080;  // the kernel's handle of the adapter
+constexpr int kSocketFd = 3, kRingFd = 4;  // what the Vulkan process gets from the kernel; 0 to 2 are the usual ones
 constexpr u32 kArenaTail = 65536;        // the end of an arena stays free: constants are bound 64 KB at a time
 
 struct Header {
@@ -28,6 +29,7 @@ struct Header {
     volatile u32 waiting;    // somebody waits for `completed`
     volatile u32 lost;       // the reader is gone, or could not start
     volatile u32 ready;
+    volatile u32 submitted;  // the last submission that was given to the GPU
     u32 max_samples;         // bits: 2, 4, 8
     u64 timestamp_frequency;
     u8 formats[192];         // Features of each DXGI format
@@ -37,9 +39,10 @@ enum Features : u8 { Sampled = 1, Target = 2, Blendable = 4, Depth = 8, Vertex =
 // D3DKMTEscape on the GPU adapter: driver-private data for the kernel.
 struct Escape {
     static constexpr u32 kMagic = 0x47544E50;  // "PNTG"
-    enum : u32 { Connect = 1, AddArena, Wake, Wait };
+    enum : u32 { Connect = 1, AddArena, Wake, Wait, Known };
     u32 magic, op;
-    u32 a, b;   // AddArena: kind, and out its number. Wait: the submission, milliseconds
+    u32 a, b;   // AddArena: kind, and out its number. Wait: the submission, milliseconds. Known: a shared allocation, and out
+                // whether a device or a handle still holds it
     u64 p;      // Connect: out the ring's address. AddArena: size, and out its address
 };
 

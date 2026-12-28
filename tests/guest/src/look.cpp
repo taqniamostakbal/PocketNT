@@ -1,4 +1,4 @@
-// What programs measure and draw with: frames, dialog units, Windows' own icons, HALFTONE stretching.
+// What programs measure and draw with: frames, dialog units, Windows' own icons, HALFTONE stretching, scrolled pictures.
 // And a file opened only to append.
 #include <windows.h>
 
@@ -76,6 +76,22 @@ static void stretching() {
     }
 }
 
+// Six rows of pixels, 1 to 6. Who scrolls them hears what is to be drawn anew.
+static void scrolling(const char *what, int dy, const RECT *clip) {
+    Picture p(4, 6);
+    for (int i = 0; i < 24; ++i) p.pixels[i] = i / 4 + 1;
+    RECT anew{9, 9, 9, 9};
+    HRGN region = CreateRectRgn(0, 0, 0, 0);
+    const BOOL ok = ScrollDC(p.dc, 0, dy, clip, clip, region, &anew);
+    GdiFlush();
+    printf("scrolled %s: %s, rows", what, ok ? "yes" : "no");
+    for (int y = 0; y < 6; ++y) printf(" %lu", p.pixels[y * 4] & 0xFFFFFF);
+    RECT r{};
+    GetRgnBox(region, &r);
+    printf(", anew %ld,%ld,%ld,%ld, %s\n", anew.left, anew.top, anew.right, anew.bottom, EqualRect(&r, &anew) ? "the region too" : "ANOTHER REGION");
+    DeleteObject(region);
+}
+
 static void appending() {
     static const wchar_t name[] = L"c:\\t\\append.txt";
     DeleteFileW(name);
@@ -98,5 +114,10 @@ int main() {
     frames();
     icons();
     stretching();
+    const RECT part{0, 1, 4, 5};
+    scrolling("down", 1, nullptr);
+    scrolling("up", -2, nullptr);
+    scrolling("in a part", 1, &part);
+    scrolling("all out", 6, nullptr);
     appending();
 }

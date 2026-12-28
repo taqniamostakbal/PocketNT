@@ -136,11 +136,18 @@ into the process of an x64 program. System DLLs run in their x64 view, whose cod
 - where a thread is to go on at an x64 address, after an exception, for instance, it goes to `KiUserEmulationDispatcher`;
 - a thread in translated code is not stopped where it is: the kernel rings the translator's doorbell, and the thread stops at the
   next x64 instruction where its registers are known;
+- the translator marks pages whose code it has translated as clean (`NtSetInformationVirtualMemory`). A write to one, by the program or by
+  the kernel for it, raises an exception that the translator handles: it forgets that code, and the write is done again. Without this
+  it would translate code beside data anew each time it runs;
 - x64 programs may read and write at any address in an order that ARM64 only guarantees at aligned ones: such an access
   faults, and the kernel does it;
 - the drivers for graphics and sound are also built for x64 (`pntd3d64.dll`, `pntaudio64.dll`).
 
-32-bit programs would need Windows' 32-bit DLLs, which are not installed, and another layer in the kernel.
+**32-bit programs.** They run with Microsoft's `wow64.dll`, `wow64win.dll` and `xtajit.dll`, over the 32-bit DLLs in `SysWOW64`. A process
+has both: the 32-bit side below 4 GB, the 64-bit one above. `wow64.dll` turns most system calls into those of 64 bits; what it passes on as it is, the
+kernel reads and writes in the 32-bit layout (`g_wow`): the parameters of window messages and hooks, requests to devices
+such as sockets, attributes and headers of messages between ports. The drivers for graphics and sound are also built
+for x86 (`pntd3d32.dll`, `pntaudio32.dll`).
 
 **Job objects.** Processes can be put into jobs, with their limits and notifications. The limit on the
 number of processes and ending with the job are enforced; memory and time limits are only kept (`nt/job.cpp`).
@@ -148,6 +155,15 @@ number of processes and ending with the job are enforced; memory and time limits
 **Services.** Microsoft's `services.exe`, `lsass.exe` and `svchost.exe` run as they are. The
 kernel starts the service control manager when a program first looks for one of its ports, and
 the programs of `--system` run with the system's token.
+
+**Windows sessions.** System launches and service accounts start in session 0,
+interactive programs in session 1. A child takes its primary token's session.
+CSR uses `\Windows` in session 0 and `\Sessions\1\Windows` in session 1.
+The default directories for events, mutants, semaphores and sections are
+`\BaseNamedObjects` and `\Sessions\1\BaseNamedObjects`, respectively.
+`Local\` selects the default directory and `Global\` selects the first.
+Both sessions still share desktop state.
+See the [session tests and limits](user-boot.md).
 
 **The user.** Programs run as a user that Windows itself knows. On a new root the host starts
 `lsass.exe` once as Windows Setup would, since only then does it create its policy and accounts.
@@ -271,6 +287,10 @@ program → d3d11.dll → pntd3d.dll ──ring and arenas──► pntgpu → V
   5) and are translated to SPIR-V once (`dxbc.cpp`). This translates a graphics language for
   the GPU, not processor instructions.
 
+  The driver speaks the interface of WDDM 2.0, which gives programs fences: one device signals what it
+  has drawn, and another, or the program, waits for it. New programs, browsers above all, pass textures
+  from device to device that way (`dxgk_share.cpp`). It works inside one program, not between two.
+
 **Direct3D 12** runs on WARP with display driver model 2: programs submit command lists to queues, wait
 for fences in shared memory, and use the GPU's addresses, which for WARP are those of the process
 (`dxgk_work.cpp`). The kernel keeps the order of submissions, waits and signals; WARP's threads draw.
@@ -328,3 +348,8 @@ complete, and then the user's folders move over (`Kernel.replaceRoot`).
 **Files.** With Android's permission the phone's storage is drive D:. Files that other apps open or share go to
 `Downloads` in Windows, unless they are on D: already. *Open in Android* and *Share with Android* in Explorer's menu
 hand a file to Android.
+
+**Discs.** Opening an `.iso` starts `pntshell.exe mount`, which has the kernel mount it (`nt/disc.cpp`). The readers for UDF and ISO 9660 with
+Joliet run only then: they make the tree of the disc beside the root, in `rootfs.disc`, with files of the right size that take no space, and note at each
+file where on the disc its contents are. So names, sizes and lists are those of ordinary files. Reading reads from the image; a file that is mapped, as
+programs are, is copied first, once. Drive E: is there for every process while a disc is in it, and refuses to be written to.

@@ -3,5 +3,9 @@ let go in time
 command f070
 scrolled, with steps
 let go in time
+left pressed, held: 1
+left released, held: 0
+right pressed, held: 1
+right released, held: 0
 timers ran
 [exit 0]

@@ -69,8 +69,9 @@ std::string manifest_of(u64 base) {
         return v;
     };
     const u8* nt = image + rd(image + 0x3C);
-    u32 rva = rd(nt + 0x18 + 0x70 + 2 * 8);
-    if (nt[0x18] != 0x0B || nt[0x19] != 2 || !rva) return {};  // PE32+ only
+    const bool wide = nt[0x19] == 2;  // PE32+, whose directories come later
+    u32 rva = rd(nt + 0x18 + (wide ? 0x70 : 0x60) + 2 * 8);
+    if (nt[0x18] != 0x0B || !rva) return {};
     const u8* root = image + rva;
     // A directory: 16 bytes, of which two counts at 12, then {id, offset}.
     auto find = [&](const u8* dir, u32 id) -> u32 {
@@ -86,14 +87,16 @@ std::string manifest_of(u64 base) {
     return std::string(reinterpret_cast<const char*>(image + rd(root + at)), rd(root + at + 4));
 }
 
-// The values of `attribute` in every element <name ...> of a manifest.
+// The values of `attribute` in every element <name ...> of a manifest. The element may have a namespace's prefix, as
+// in manifests that mt.exe merged: <ms_compatibility:supportedOS ...> is the same to Windows.
 std::vector<std::string> attributes(const std::string& xml, const std::string& name, const std::string& attribute) {
     std::vector<std::string> out;
-    for (size_t at = 0; (at = xml.find("<" + name, at)) != std::string::npos;) {
-        size_t end = xml.find('>', at += name.size() + 1);
+    for (size_t at = 0; (at = xml.find(name, at)) != std::string::npos;) {
+        const char before = at ? xml[at - 1] : 0;
+        size_t end = xml.find('>', at += name.size());
         if (end == std::string::npos) break;
         std::string tag = xml.substr(at, end - at);
-        if (tag.empty() || !std::isspace(static_cast<u8>(tag[0]))) continue;
+        if ((before != '<' && before != ':') || tag.empty() || !std::isspace(static_cast<u8>(tag[0]))) continue;
         for (size_t p = 0; (p = tag.find(attribute, p + 1)) != std::string::npos;) {
             size_t q = tag.find_first_not_of(" \t\r\n", p + attribute.size());
             if (!std::isspace(static_cast<u8>(tag[p - 1])) || q == std::string::npos || tag[q] != '=') continue;
@@ -137,8 +140,8 @@ std::vector<Private> private_dlls(const std::u16string& program, u64 base) {
     return out;
 }
 
-// What the program's manifest says of DPI, by namespace and name. With a DPI above 96 a program that says nothing
-// is said to be aware of it (see NtUserGetProcessDpiAwarenessContext).
+// What the program's manifest says of DPI, by namespace and name. For a program that says nothing see
+// win32k::thread_dpi_context.
 struct Setting {
     std::u16string space, name, value;
 };
@@ -161,8 +164,6 @@ std::vector<Setting> settings(u64 base) {
     const std::string aware = text("dpiAware"), awareness = text("dpiAwareness");
     if (!aware.empty()) out.push_back({u"http://schemas.microsoft.com/SMI/2005/WindowsSettings", u"dpiAware", widen(aware)});
     if (!awareness.empty()) out.push_back({u"http://schemas.microsoft.com/SMI/2016/WindowsSettings", u"dpiAwareness", widen(awareness)});
-    if (out.empty() && g_config.dpi != 96)
-        out.push_back({u"http://schemas.microsoft.com/SMI/2005/WindowsSettings", u"dpiAware", u"true"});
     std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return hash_x65599(a.name) < hash_x65599(b.name); });
     return out;
 }

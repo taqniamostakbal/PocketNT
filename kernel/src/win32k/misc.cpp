@@ -1,4 +1,5 @@
 // Small services: DPI, desktops, accelerators, cursors, and GDI queries user32 makes in passing.
+#include <algorithm>
 #include <unistd.h>
 
 #include <atomic>
@@ -277,10 +278,15 @@ NTSYS(NtUserTransformPoint) { return 1; }
 // NtUserGetGuiResources(hProcess, uiFlags) -> handle count
 NTSYS(NtUserGetGuiResources) { return 0; }
 
-// NtUserGetProcessDefaultLayout(pdwDefaultLayout) -> BOOL
+// Get/SetProcessDefaultLayout: how windows without a parent or owner are laid out, LAYOUT_RTL 1
+u32 g_default_layout = 0;
 NTSYS(NtUserGetProcessDefaultLayout) {
     if (!c.arg(0)) return 0;
-    *gp<u32>(c.arg(0)) = 0;  // left-to-right
+    *gp<u32>(c.arg(0)) = g_default_layout;
+    return 1;
+}
+NTSYS(NtUserSetProcessDefaultLayout) {
+    g_default_layout = c.arg32(0);
     return 1;
 }
 
@@ -293,7 +299,7 @@ NTSYS(NtUserEnableChildWindowDpiMessage) { return 1; }
 NTSYS(NtGdiRectVisible) {
     auto d = dc_get(c.arg(0));
     if (!d || !c.arg(1)) return 0;
-    Rect r = offset(*gp<Rect>(c.arg(1)), d->org_x, d->org_y);
+    Rect r = on_surface(*d, *gp<Rect>(c.arg(1)));
     return intersect_with(d->clips, r).empty() ? 0 : 1;
 }
 
@@ -444,7 +450,7 @@ NTSYS(NtUserChildWindowFromPointEx) {
     if (!w) return 0;
     i32 x, y;
     split_point(c.arg(1), x, y);
-    x += w->client().left;
+    x = screen_x(w, x);
     y += w->client().top;
     auto in = [&](const Rect& r) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
     if (!in(w->client())) return 0;
@@ -462,7 +468,7 @@ NTSYS(NtUserRealChildWindowFromPoint) {
     if (!w) return 0;
     i32 x, y;
     split_point(c.arg(1), x, y);
-    x += w->client().left;
+    x = screen_x(w, x);
     y += w->client().top;
     for (Window* k = w->first_child(); k; k = k->next()) {
         const Rect& r = k->rect();
@@ -523,7 +529,7 @@ NTSYS(NtUserGetWindowPlacement) {
     *gp<u32>(p + 8) = (w->style() & WS_MINIMIZE) ? 2 : (w->style() & WS_MAXIMIZE) ? 3 : 1;
     for (int i = 0; i < 4; ++i) gp<i32>(p + 0xc)[i] = -1;
     Rect r = w->rect();
-    if (w->child() && w->parent()) r = offset(r, -w->parent()->client().left, -w->parent()->client().top);
+    if (w->child()) r = to_parent(w, r);
     if ((w->style() & (WS_MINIMIZE | WS_MAXIMIZE)) && w->have_normal) r = w->normal;
     *gp<Rect>(p + 0x1c) = from_work_area(w, r, -1);
     return 1;
@@ -591,6 +597,7 @@ NTSYS(NtUserSetLayeredWindowAttributes) {
     w->colorkey = to_pixel(c.arg32(1) & 0xFFFFFF);
     w->alpha = (c.arg32(3) & 2) ? static_cast<u8>(c.arg32(2)) : 255;
     w->layered = static_cast<u8>(0x80 | (c.arg32(3) & 3) | 8);
+    if (w->own_picture) w->own_picture = false, ++layout_generation();  // its DCs draw again
     damage(w);
     return 1;
 }
@@ -615,13 +622,20 @@ NTSYS(NtUserUpdateLayeredWindow) {
     if (w->dead) return 0;
     if (auto src = c.arg(4) ? dc_get(c.arg(4)) : nullptr; src && src->surface) {
         ensure_surface(w);
-        i32 sx = src->org_x + (c.arg(5) ? gp<i32>(c.arg(5))[0] : 0), sy = src->org_y + (c.arg(5) ? gp<i32>(c.arg(5))[1] : 0);
+        const i32 fx = c.arg(5) ? gp<i32>(c.arg(5))[0] : 0, fy = c.arg(5) ? gp<i32>(c.arg(5))[1] : 0;
+        const Rect part = on_surface(*src, Rect{fx, fy, fx + cx, fy + cy});
+        const i32 sx = part.left, sy = part.top;
         for (i32 j = 0; j < std::min(cy, w->surf_h); ++j)
             for (i32 i = 0; i < std::min(cx, w->surf_w); ++i)
                 if (sx + i >= 0 && sx + i < src->surface->width && sy + j >= 0 && sy + j < src->surface->height)
                     w->surf[size_t(j) * w->surf_w + i] = src->surface->row(sy + j)[sx + i];
     }
+    if (!w->own_picture) w->own_picture = true, ++layout_generation();  // its DCs draw no more
     u32 fl = c.arg32(8);
+    if (!c.arg(4) && !fl && (w->layered & 8)) {  // only moved: it looks as before
+        damage(w);
+        return 1;
+    }
     w->colorkey = to_pixel(c.arg32(6) & 0xFFFFFF);
     w->alpha = 255;
     w->layered = 0x80 | 8 | ((fl & 1) ? 1 : 0);
@@ -642,6 +656,8 @@ NTSYS(NtUserSetWindowRgn) {
     w->has_shape = r != nullptr;
     w->shape.clear();
     if (r) w->shape.assign(r->rects.begin(), r->rects.end());
+    if (mirrored(w))
+        for (Rect& k : w->shape) k = Rect{w->rect().width() - k.right, k.top, w->rect().width() - k.left, k.bottom};
     ++layout_generation();
     damage(w);
     return 1;
@@ -651,6 +667,8 @@ NTSYS(NtUserGetWindowRgnEx) {
     auto r = get_region(c.arg(1));
     if (!w || !r || !w->has_shape) return 0;
     r->rects.assign(w->shape.begin(), w->shape.end());
+    if (mirrored(w))
+        for (Rect& k : r->rects) k = Rect{w->rect().width() - k.right, k.top, w->rect().width() - k.left, k.bottom};
     return r->rects.empty() ? 1 : r->rects.size() == 1 ? 2 : 3;
 }
 
@@ -746,11 +764,13 @@ NTSYS(NtUserEnumDisplayDevices) {
 }
 
 // NtUserEnumDisplaySettings(PUNICODE_STRING, mode, DEVMODEW*, flags): mode -1 is the current one,
-// -2 the one in the registry; there is a single mode.
+// -2 the one in the registry, which is the screen's own.
 NTSYS(NtUserEnumDisplaySettings) {
     u64 dm = c.arg(2);
     i32 mode = static_cast<i32>(c.arg32(1));
-    if (!dm || mode > 0) return 0xC0000001u;  // nothing more
+    const std::vector<ScreenMode> all = screen_modes();
+    if (!dm || (mode >= 0 && size_t(mode) >= all.size())) return 0xC0000001u;  // nothing more
+    const ScreenMode m = mode >= 0 ? all[mode] : mode == -1 ? ScreenMode{screen_w(), screen_h(), display().mode_bits} : all.back();
     if (*gp<u16>(dm + 0x44) < 0xBC) return 0xC0000023u;
     std::memset(gp<void>(dm + 0x48), 0, 0xBC - 0x48);
     put_text(dm, u"cdd", 32);
@@ -759,11 +779,40 @@ NTSYS(NtUserEnumDisplaySettings) {
     *gp<u16>(dm + 0x46) = 0;          // dmDriverExtra
     *gp<u32>(dm + 0x48) = 0x7C0020;   // position, bits, width, height, flags, frequency
     *gp<u16>(dm + 0xA6) = static_cast<u16>(system_dpi());  // dmLogPixels
-    *gp<u32>(dm + 0xA8) = 32;
-    *gp<u32>(dm + 0xAC) = static_cast<u32>(screen()->width);
-    *gp<u32>(dm + 0xB0) = static_cast<u32>(screen()->height);
+    *gp<u32>(dm + 0xA8) = m.bits;
+    *gp<u32>(dm + 0xAC) = static_cast<u32>(m.w);
+    *gp<u32>(dm + 0xB0) = static_cast<u32>(m.h);
     *gp<u32>(dm + 0xB8) = 60;
     return 0;
+}
+
+// NtUserChangeDisplaySettings(PUNICODE_STRING, DEVMODEW*, flags, ..): no mode is the one in the registry
+NTSYS(NtUserChangeDisplaySettings) {
+    constexpr u32 kBits = 0x40000, kWidth = 0x80000, kHeight = 0x100000, kFrequency = 0x400000;
+    constexpr u32 kTest = 2, kDirect3D = 0x40 /*Direct3D 9 asks*/, kNoReset = 0x10000000;
+    constexpr u32 kBadMode = static_cast<u32>(-2);
+    const u64 dm = c.arg(1);
+    const u32 flags = c.arg32(2);
+    const std::vector<ScreenMode> all = screen_modes();
+    ScreenMode m = all.back();
+    if (dm) {
+        const u32 has = *gp<u32>(dm + 0x48);
+        m = {screen_w(), screen_h(), display().mode_bits};
+        if (has & kBits && *gp<u32>(dm + 0xA8)) m.bits = *gp<u32>(dm + 0xA8);
+        if (has & kWidth) m.w = *gp<i32>(dm + 0xAC);
+        if (has & kHeight) m.h = *gp<i32>(dm + 0xB0);
+        const u32 rate = has & kFrequency ? *gp<u32>(dm + 0xB8) : 0;
+        if (rate > 1 && rate != 60) return kBadMode;  // 0 and 1: whatever is usual
+        if (std::none_of(all.begin(), all.end(), [&](auto& k) { return k.w == m.w && k.h == m.h && k.bits == m.bits; })) return kBadMode;
+    }
+    // For a picture of 16 bits Direct3D 9 asks for the same 32 as for any other, word for word, but then wants to hear of
+    // 16, and asks again, up to five times, when it does not. So who asks again gets the other answer.
+    if (flags & kDirect3D && display().mode_pid == current_pid() && m.w == screen_w() && m.h == screen_h() && m.bits == display().mode_bits)
+        m.bits = 48 - m.bits;
+    PN_INFO("[screen] %dx%d with %u bits%s", m.w, m.h, m.bits, flags & kTest ? ", only to try" : "");
+    if (flags & (kTest | kNoReset)) return 0;
+    const ScreenMode& own = all.back();
+    return set_screen_mode(m.w == own.w && m.h == own.h && m.bits == own.bits ? nullptr : &m) ? 0 : kBadMode;
 }
 
 // NtUserEnumDisplayMonitors(hdc, RECT*, callback, data)
@@ -771,6 +820,15 @@ NTSYS(NtUserEnumDisplayMonitors) {
     HeapBlock r(sizeof(Rect));
     *gp<Rect>(r.p) = desktop()->rect();
     if (c.arg(1) && intersect(*gp<Rect>(c.arg(1)), desktop()->rect()).empty()) return 1;
+    if (g_wow) {  // user32 calls it
+        struct {
+            u64 monitor, dc;
+            Rect rect;
+            u64 data, proc;
+        } in = {the_monitor(), c.arg(0), *gp<Rect>(r.p), c.arg(3), c.arg(2)};
+        std::vector<u8> out;
+        return nt_success(user_callback(c, CB_ClientMonitorEnumProc, &in, sizeof in, &out)) && out.size() >= 4 && *reinterpret_cast<u32*>(out.data());
+    }
     return guest_call(c, c.arg(2), {the_monitor(), c.arg(0), r.p, c.arg(3)});
 }
 
@@ -822,14 +880,22 @@ static u32 aware_context(u32 v) {
 u32 process_dpi_context() { return aware_context(g_dpi_context ? g_dpi_context : 0x6010); }
 NTSYS(NtUserGetProcessDpiAwarenessContext) { return process_dpi_context(); }
 
+// What a thread starts with (CLIENTINFO). user32 lets a program say once what it is, with its manifest or a call, and has
+// a program that never does for unaware. So those are aware by their threads, and may still say something else.
+u32 thread_dpi_context() { return g_config.dpi != 96 && (g_dpi_context & 0xF) == 0 ? (0x11 | g_config.dpi << 8) : 0; }
+
 // NtUserSetProcessDpiAwarenessContext(context, flags): once per process
 NTSYS(NtUserSetProcessDpiAwarenessContext) {
     if (g_dpi_set) {
         set_last_error(c, 5);
         return 0;
     }
+    const u32 before = thread_dpi_context();
     g_dpi_context = c.arg32(0);
     g_dpi_set = true;
+    if (before && !thread_dpi_context())
+        for (auto& t : live_threads())
+            if (u32* now = gp<u32>(t->teb + ci::Teb + ci::dpiContext); t->teb && *now == before) *now = 0;  // the process's
     return 1;
 }
 
@@ -840,6 +906,10 @@ NTSYS(NtUserGetActiveProcessesDpis) {  // (count of what follows, *u32): one
 NTSYS(NtUserThreadMessageQueueAttached) { return 0; }
 
 NTSYS(NtUserRegisterTouchHitTestingWindow) { return 1; }
+// Direct Manipulation asks for a window's touches before the program sees them. It gets none: a finger that scrolls comes as the
+// mouse's wheel here, which programs understand anyway. But those that use it (Zed) want it to start.
+NTSYS(NtUserDelegateInput) { return window(c.arg(3)) != nullptr; }
+NTSYS(NtUserUndelegateInput) { return window(c.arg(0)) != nullptr; }
 NTSYS(NtUserSetGestureConfig) { return 1; }
 // (hwnd, POINT*): everything is at one DPI
 NTSYS(NtUserPhysicalToLogicalDpiPointForWindow) { return window(c.arg(0)) != nullptr; }

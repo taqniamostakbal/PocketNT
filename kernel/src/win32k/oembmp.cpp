@@ -69,8 +69,10 @@ NTSYS(NtUserGetOemBitmapSize) {
 NTSYS(NtUserBitBltSysBmp) {
     auto d = dc_get(c.arg(0));
     if (!d) return 0;
-    i32 x = static_cast<i32>(c.arg32(1)) + d->org_x, y = static_cast<i32>(c.arg32(2)) + d->org_y;
     u32 id = c.arg32(3);
+    const i32 px = static_cast<i32>(c.arg32(1)), py = static_cast<i32>(c.arg32(2));
+    const Rect at = on_surface(*d, Rect{px, py, px + side_of(id), py + side_of(id)});
+    const i32 x = at.left, y = at.top;
     if (id >= CHECK && id < BOX_END) {
         u32 group = id >= THREE_STATE ? THREE_STATE : id >= RADIO ? RADIO : CHECK;
         draw_box(*d, x, y, group, id - group);

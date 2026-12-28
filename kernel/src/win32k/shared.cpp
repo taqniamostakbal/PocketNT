@@ -113,6 +113,14 @@ u64 handle_object(u64 h, u8 type) {
     return *gp<u64>(e + he::phead);
 }
 
+// NtUserMapDesktopObject(handle): where the caller sees the object. user32 asks when a thread that has not called win32k yet
+// uses a handle: what it asked before then made it a GUI thread, but without this it takes the handle for a wrong one.
+NTSYS(NtUserMapDesktopObject) {
+    UserGuard g;
+    const u64 e = entry_of(shared(), c.arg(0));
+    return e && *gp<u8>(e + he::bType) != TYPE_FREE && !(*gp<u8>(e + he::bFlags) & 1) ? *gp<u64>(e + he::phead) : 0;
+}
+
 void handle_free(u64 h) {
     UserGuard g;
     Shared& s = shared();

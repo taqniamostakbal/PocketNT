@@ -10,10 +10,33 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-OLDEST = 31  # Android 12
+OLDEST = 29  # Android 10
 
 # Used only after a look at Build.VERSION.SDK_INT.
 GUARDED = {
+    "android/view/Window.setDecorFitsSystemWindows(Z)V",
+    "android/view/Window.getInsetsController()Landroid/view/WindowInsetsController;",
+    "android/view/WindowInsetsController.hide(I)V",
+    "android/view/WindowInsetsController.setSystemBarsAppearance(II)V",
+    "android/view/WindowInsetsController.setSystemBarsBehavior(I)V",
+    "android/view/WindowInsets.CONSUMED",
+    "android/view/WindowInsets.getInsets(I)Landroid/graphics/Insets;",
+    "android/view/WindowInsets.getInsetsIgnoringVisibility(I)Landroid/graphics/Insets;",
+    "android/view/WindowInsets.getRoundedCorner(I)Landroid/view/RoundedCorner;",
+    "android/view/RoundedCorner.getRadius()I",
+    "android/view/WindowInsets$Type.displayCutout()I",
+    "android/view/WindowInsets$Type.ime()I",
+    "android/view/WindowInsets$Type.navigationBars()I",
+    "android/view/WindowInsets$Type.systemBars()I",
+    "android/app/UiModeManager.setApplicationNightMode(I)V",
+    "android/os/Environment.isExternalStorageManager()Z",
+    "android/os/Build.SOC_MANUFACTURER",
+    "android/os/Build.SOC_MODEL",
+    "android/app/ActivityManager.getHistoricalProcessExitReasons(Ljava/lang/String;II)Ljava/util/List;",
+    "android/app/ApplicationExitInfo.getDescription()Ljava/lang/String;",
+    "android/app/ApplicationExitInfo.getReason()I",
+    "android/app/ApplicationExitInfo.getStatus()I",
+    "android/app/ApplicationExitInfo.getTimestamp()J",
     "android/view/WindowManager$LayoutParams.setKeyboardCaptureEnabled(Z)V",
     "android/app/LocaleConfig.<init>(Landroid/content/Context;)V",
     "android/app/LocaleConfig.getSupportedLocales()Landroid/os/LocaleList;",

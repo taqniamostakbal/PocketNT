@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone">Telepono</string>
+
+    <!-- Buttons in many places -->
+    <string name="cancel">Kanselahin</string>
+    <string name="close">Isara</string>
+    <string name="later">Mamaya na</string>
+    <string name="next">Magpatuloy</string>
+    <string name="back">Bumalik</string>
+
+    <!-- The language of the app itself -->
+    <string name="language_name">Filipino</string>
+    <string name="language_app">Wika ng app</string>
+    <string name="language_phone">Gaya ng sa telepono</string>
+
+    <!-- Setup: the language -->
+    <string name="language_title">Welcome sa PocketNT</string>
+    <string name="language_about">Magpatakbo ng mga program ng Windows para sa Arm sa iyong telepono. Anong wika ang gusto mo para sa Windows?</string>
+    <string name="language_note">Para mapalitan ito sa ibang pagkakataon, kailangang i-install ulit ang Windows.</string>
+    <string name="again_title">I-install ulit ang Windows</string>
+    <string name="again_about">Magsisimula ang Windows mula sa umpisa. Mananatili ang mga nasa desktop at nasa Documents, Downloads, Pictures, Music at Videos. Aalisin ang mga naka-install na program at mga setting.</string>
+    <string name="again_back">Bumalik sa Windows</string>
+
+    <!-- Setup: the license -->
+    <string name="agree_title">Bago ka magsimula</string>
+    <string name="agree_windows">Kailangan ng PocketNT ang Windows 11 mula sa Microsoft. Hindi ito bahagi ng app na ito.</string>
+    <string name="agree_space">Kailangan ng pag-set up ng %1$s na libreng espasyo. Mayroon kang %2$s.</string>
+    <string name="agree_box">May lisensya ako para sa Windows 11 at tinatanggap ko ang mga tuntunin ng lisensya ng Microsoft.</string>
+    <string name="agree_first">Tanggapin ang mga tuntunin para magpatuloy.</string>
+    <string name="agree_read">Basahin ang mga tuntunin</string>
+
+    <!-- Setup: the file -->
+    <string name="get_title">Kunin ang Windows 11</string>
+    <string name="get_about">Windows 11 Pro %1$s para sa Arm, %2$s. Para sa bersyong ito ginawa ang PocketNT.</string>
+    <string name="get_change">Palitan ang wika</string>
+    <string name="get_download">I-download mula sa Microsoft</string>
+    <string name="get_download_about">%1$s, inirerekomenda ang Wi-Fi</string>
+    <string name="get_download_button">I-download at i-install</string>
+    <string name="get_part_about">Nasa teleponong ito na ang %1$s sa %2$s</string>
+    <string name="get_part_button">Ituloy ang pag-download</string>
+    <string name="get_here">Nasa teleponong ito na</string>
+    <string name="get_here_about">%1$s, %2$s</string>
+    <string name="get_here_button">I-install</string>
+    <string name="get_own">Mayroon akong ESD file</string>
+    <string name="get_own_about">Halimbawa, na-download sa computer</string>
+    <string name="get_own_link">Kopyahin ang link</string>
+    <string name="get_own_button">Pumili ng file</string>
+    <string name="get_tar">I-import ang rootfs.tar</string>
+    <string name="link_copied">Nakopya ang link sa file ng Microsoft.</string>
+    <string name="metered_title">Gumamit ng mobile data?</string>
+    <string name="metered_about">Posibleng may bayad ang koneksyong ito. %1$s ang ida-download.</string>
+    <string name="metered_button">I-download</string>
+    <string name="other_file_title">Windows 11 %1$s</string>
+    <string name="other_file_about">%1$s ang pinili mo, pero %2$s ang file na ito. I-install ito?</string>
+    <string name="install">I-install</string>
+
+    <!-- Setup: at work -->
+    <string name="work_title">Sine-set up ang Windows</string>
+    <string name="work_about">Puwede kang gumamit ng ibang app habang naghihintay.</string>
+    <string name="work_download">Pag-download</string>
+    <string name="work_check">Pagsusuri sa file</string>
+    <string name="work_install">Pag-install</string>
+    <string name="work_amount">%1$s sa %2$s</string>
+    <string name="work_waiting">Naghihintay ng koneksyon…</string>
+    <string name="work_pause">I-pause</string>
+    <string name="discard_title">Ihinto ang pag-download?</string>
+    <string name="discard_about">Made-delete ang na-download na. Kung pipiliin mo ang “I-pause”, mananatili ito.</string>
+    <string name="discard_button">Ihinto at i-delete</string>
+
+    <!-- Setup: done -->
+    <string name="ready_title">Handa na ang Windows</string>
+    <string name="ready_about">Medyo mas matagal ang unang pagsisimula.</string>
+    <string name="ready_tap">Mag-tap para mag-click, pindutin nang matagal para mag-right click</string>
+    <string name="ready_scroll">Isang daliri para mag-scroll, dalawang daliri para mag-zoom</string>
+    <string name="ready_bar">Binubuksan ng button na ☰ sa taskbar ang keyboard at iba pa</string>
+    <string name="ready_kept">Itinabi ang file sa pag-set up para sa susunod: %1$s, %2$s</string>
+    <string name="ready_delete">I-delete</string>
+    <string name="ready_deleted">Na-delete na ang file sa pag-set up.</string>
+    <string name="ready_open">Buksan ang desktop</string>
+
+    <!-- Setup: what can go wrong -->
+    <string name="error_connection">Walang koneksyon sa server ng Microsoft. Nakatabi pa rin ang na-download na.</string>
+    <string name="error_gone">Hindi na iniaalok ng Microsoft ang file na ito. Baka alam ng mas bagong PocketNT kung saan makakakuha ng iba. Kung mayroon kang ESD file, puwede mong gamitin iyon.</string>
+    <string name="error_space">Kulang ang espasyo: %1$s ang kailangan, %2$s ang libre.</string>
+    <string name="error_space_button">Mga setting ng storage</string>
+    <string name="error_other_file">Hindi magagamit ng PocketNT ang file na ito. Kailangan nito ng ESD file ng Windows 11 %1$s para sa Arm sa isa sa mga wikang iniaalok dito; makukuha ang address nito sa “Kopyahin ang link”.</string>
+    <string name="error_damaged">Sira ang file. Paki-download ito ulit.</string>
+    <string name="error_open">Hindi mabuksan ang file.</string>
+    <string name="error_no_chooser">Walang app sa teleponong ito para sa pagpili ng mga file.</string>
+    <string name="error_no_browser">Walang browser. Ito ang page: %1$s</string>
+    <string name="error_setup">Huminto ang pag-set up: %1$s</string>
+
+    <!-- The bar -->
+    <string name="bar_handle">Ipakita o itago ang menu</string>
+    <string name="bar_hint">Mag-tap dito para sa menu: keyboard, mga program at iba pa</string>
+    <string name="bar_awake">Panatilihing naka-on ang screen</string>
+    <string name="x86_title">Isang 32-bit na program</string>
+    <string name="x86_about">Ang %1$s ay isang 32-bit na program (x86). Wala pa sa teleponong ito ang kailangan ng Windows para sa mga ganito. Puwede itong idagdag.\n\nKadalasan, ang installer lang ang 32-bit, at hindi ang program na nasa loob nito. Puwede ring ilabas ng PocketNT ang program at simulan ito.</string>
+    <string name="x86_unpack">Ilabas ang program</string>
+    <string name="missing_title">May nawawalang file</string>
+    <string name="missing_about">Hindi masimulan ang %1$s dahil kailangan nito ang %2$s, at hindi nahanap ang file na ito.\n\nKung kinopya mo ang program sa telepono, kopyahin ang buong folder nito. Kung bahagi ang file ng ibang software na kailangan ng program, i-install muna iyon.</string>
+    <string name="awake_on">Mananatiling naka-on ang screen habang bukas ang PocketNT.</string>
+    <string name="awake_off">Mag-o-off ang screen ayon sa setting ng Android, pero hindi habang kailangan ito ng isang program gaya ng video player.</string>
+    <string name="bar_keyboard">Keyboard</string>
+    <string name="bar_display">Display</string>
+    <string name="display_auto">Auto</string>
+    <string name="display_presets">Mga preset</string>
+    <string name="display_scale_auto_value">Scale: Auto (%1$d%% · %2$d DPI)</string>
+    <string name="display_scale_custom_value">Scale: %1$d%% (%2$d DPI)</string>
+    <string name="display_smooth_zoom">Smooth na scaling kapag naka-zoom</string>
+    <string name="display_smooth_zoom_about">Laging malinaw ang 1:1 na view. I-off ito kung gusto mo ng matatalas na pixel kahit naka-zoom in.</string>
+    <string name="display_turn">I-rotate ang desktop kasabay ng telepono</string>
+    <string name="display_clear">Iwasan ang camera at ang gesture bar</string>
+    <string name="display_gpu">GPU ng telepono ang gumuguhit ng Direct3D 11: %1$s</string>
+    <string name="display_no_gpu">Processor ang gumuguhit ng Direct3D, nang wala ang GPU ng telepono</string>
+    <string name="display_shape">Hugis ng desktop</string>
+    <string name="shape_screen">Gaya ng screen</string>
+    <string name="display_theme">Tema</string>
+    <string name="theme_android">Sundin ang Android</string>
+    <string name="theme_light">Maliwanag</string>
+    <string name="theme_dark">Madilim</string>
+    <string name="display_apply">Ilapat</string>
+    <string name="display_restart_about">Magkakabisa ang bagong scale ng display kapag nag-restart ang Windows.</string>
+    <string name="bar_mouse">Mouse</string>
+    <string name="bar_capture">Mouse at trackpad para sa Windows lang</string>
+    <string name="capture_on">Para sa Windows na ngayon ang mga galaw na may tatlo at apat na daliri sa trackpad, pati ang mga gilid ng screen. I-tap ang screen, o ang button ng menu sa taskbar, para maibalik ang pointer.</string>
+    <string name="capture_off">Magagamit na ulit ng Android ang mouse.</string>
+    <string name="bar_own_window">Buksan sa sariling window</string>
+    <string name="bar_shortcut">Idagdag sa Home screen</string>
+    <string name="bar_storage">Storage ng telepono</string>
+    <string name="bar_again">I-install ulit ang Windows</string>
+    <string name="bar_log">Log</string>
+    <string name="bar_desktop">Pumunta sa desktop</string>
+    <string name="no_window">Magbukas muna ng program.</string>
+    <string name="no_shortcuts">Hindi tumatanggap ng mga shortcut ang home screen na ito.</string>
+
+    <!-- The mouse dock -->
+    <string name="mouse_dock">Mga button ng mouse</string>
+    <string name="mouse_dock_off">Tap: kaliwang button. Dalawang daliri: kanang button. Pindutin nang matagal: i-drag.</string>
+    <string name="mouse_left">Kaliwa</string>
+    <string name="mouse_right">Kanan</string>
+
+    <!-- Windows starts and ends -->
+    <string name="starting">Sinisimulan ang %1$s…</string>
+    <string name="not_started">Hindi masimulan ang Windows</string>
+    <string name="lost_title">Huminto ang Windows</string>
+    <string name="lost_about">Biglang natapos ang session. Nasa ulat ang mga detalye.</string>
+    <string name="lost_killed">Isinara ng Android ang Windows para magbakante ng memory o dahil masyadong marami ang mga proseso nito. Posibleng makatulong ang pagsasara ng ibang app at pagbubukas ng mas kaunting program nang sabay-sabay. Kung madalas itong mangyari, i-on ang “I-disable ang mga paghihigpit sa proseso ng child” (Disable child process restrictions) sa mga opsyon ng developer ng Android, kung mayroon nito ang iyong telepono.</string>
+    <string name="lost_forbidden">May ipinagbabawal ang Android sa teleponong ito na kailangan ng PocketNT. Paki-ulat ito para maayos.</string>
+    <string name="lost_crashed">Nag-crash ang PocketNT (signal %1$d). Paki-ulat ito para maayos.</string>
+    <string name="lost_fatal">Hindi makapagpatuloy ang PocketNT: %1$s</string>
+    <string name="lost_space">Puno na ang storage ng telepono. Kailangan ng Windows ng kaunting libreng espasyo para gumana.</string>
+    <string name="unfit_pages">Gumagamit ang teleponong ito ng mga memory page na %1$d KB. Kailangan ng Windows ng mga page na 4 KB, kaya hindi gagana rito ang PocketNT.</string>
+    <string name="slow_title">Mas matagal ito kaysa sa karaniwan</string>
+    <string name="slow_about">Tumatakbo ang Windows, pero wala pa ang desktop nito. Posibleng magtagal ang unang pagsisimula sa mas mabagal na telepono.</string>
+    <string name="slow_wait">Maghintay pa</string>
+    <string name="gpu_title">Hindi pa sinusuportahan ang GPU ng teleponong ito</string>
+    <string name="gpu_about">Gumagana gaya ng dati ang desktop at mga karaniwang program. Mas mabagal ang mga program na gumagamit ng Direct3D, gaya ng Edge at mga laro, dahil ang processor ang gumuguhit para sa mga ito.\n\nMakakatulong ang isang ulat para masuportahan namin ang GPU na ito.</string>
+    <string name="lost_again">Simulan ulit</string>
+    <string name="log_title">Log ng PocketNT</string>
+    <string name="running">Tumatakbo ang Windows</string>
+    <string name="turn_off">I-off</string>
+    <string name="channel_setup">Pag-set up</string>
+
+    <!-- Files -->
+    <string name="drive_about">Magiging available ang drive D: kapag nag-restart ang Windows.</string>
+    <string name="drive_restart">I-restart ngayon</string>
+    <string name="storage_about">Puwedeng makita sa Windows ang mga file ng telepono bilang drive D:, kung saan mababasa at mababago ang mga ito ng bawat program. Tinatawag ito ng Android na “Access sa lahat ng file”.</string>
+    <string name="storage_allow">Payagan</string>
+    <string name="storage_not_now">Hindi ngayon</string>
+    <string name="text_brought">Nasa clipboard ng Windows ang text.</string>
+    <string name="open_title">Buksan ang %1$s sa Windows?</string>
+    <string name="open_about">Puwedeng baguhin at ipadala ng mga program ang iyong mga file. Buksan lang ang pinagkakatiwalaan mo.</string>
+    <string name="open_button">Buksan</string>
+    <string name="file_folder">Hindi file ang %1$s. Hindi puwedeng ibahagi ang mga folder.</string>
+    <string name="file_elsewhere">Wala sa isang drive ng Windows ang %1$s.</string>
+    <string name="file_unreadable">Hindi mabasa ang file.</string>
+
+    <!-- Help: pages on the web -->
+    <string name="help">Tulong at feedback</string>
+    <string name="help_report">Mag-ulat ng problema</string>
+    <string name="gpu_off">Mali ang larawan? Gumuhit nang walang GPU</string>
+    <string name="gpu_on">Gamitin ulit ang GPU sa pagguhit</string>
+    <string name="gpu_next_start">Simula sa susunod na pagsisimula ng Windows</string>
+
+    <string name="old_title">Kailangan ng PocketNT ng Android 10 o mas bago</string>
+    <string name="old_about">Android %1$s ang nasa device na ito. Kapag na-update ito sa Android 10 o mas bago, gagana na rito ang PocketNT.</string>
+
+    <!-- New versions, and the report -->
+    <string name="help_updates">Tingnan kung may bagong bersyon (ito ay %1$s)</string>
+    <string name="report_title">Suriin muna, saka ipadala</string>
+    <string name="report_github">I-save at buksan ang GitHub</string>
+    <string name="report_share">Ibahagi</string>
+    <string name="report_saved">Na-save ang log</string>
+    <string name="report_attach">Isa itong text file sa iyong telepono:\n\n%1$s\n\nPaki-attach ito sa huling field ng form sa GitHub: i-tap ang field, saka ang “Paste, drop, or click to add files”. Inalis na ang mga pangalan ng iyong mga file at ang mga web address; puwede mo itong buksan bago mo ipadala.</string>
+    <string name="report_open">Buksan ang GitHub</string>
+    <string name="report_copied">Nakopya ang ulat. I-paste ito sa huling field ng form.</string>
+    <string name="update_title">Narito na ang PocketNT %1$s</string>
+    <string name="update_about">Mayroon kang %1$s. Mananatili ang Windows at ang iyong mga file.</string>
+    <string name="update_save">Isasara ng pag-install ang Windows, kaya i-save mo muna ang iyong ginagawa roon.</string>
+    <string name="update_no_news">Hindi mabasa kung ano ang bago. Nasa page ng pag-download ito.</string>
+    <string name="update_now">I-update</string>
+    <string name="update_loading">Dina-download ang PocketNT %1$s</string>
+    <string name="update_failed">Hindi ma-download ang update</string>
+    <string name="update_get">Page ng pag-download</string>
+    <string name="update_skip">Laktawan ang bersyong ito</string>
+    <string name="update_looking">Naghahanap ng bagong bersyon…</string>
+    <string name="update_none">Nasa iyo na ang pinakabagong bersyon</string>
+    <string name="update_unknown">Hindi maabot ang GitHub</string>
+    <string name="update_yours">Ito ang PocketNT %1$s.</string>
+    <string name="update_is_on">Naghahanap ang PocketNT ng bagong bersyon isang beses sa isang araw.</string>
+    <string name="update_is_off">Hindi kusang naghahanap ang PocketNT ng mga bagong bersyon.</string>
+    <string name="update_turn_off">I-off</string>
+    <string name="update_turn_on">I-on</string>
+    <string name="bar_programs">Kumuha ng mga program</string>
+    <string name="bar_features">Mga feature ng Windows</string>
+    <string name="program_browser">Mag-browse sa web</string>
+    <string name="program_video">Mag-play ng mga video at musika</string>
+    <string name="program_text">Magsulat at mag-edit ng text</string>
+    <string name="program_archives">Magbukas ng ZIP at iba pang archive</string>
+    <string name="program_there">naka-install</string>
+    <string name="program_size">%1$d MB</string>
+    <string name="program_about">Dina-download ito mula sa %1$s (humigit-kumulang %2$d MB) at saka ini-install sa Windows. Kailangan ng pag-install ng hanggang %3$d MB na libreng espasyo; magiging libre ulit ang bahagi nito pagkatapos.</string>
+    <string name="program_get">I-install</string>
+    <string name="program_again">I-install ulit</string>
+    <string name="program_loading">Dina-download…</string>
+    <string name="program_space">Kulang ang libreng espasyo sa telepono: humigit-kumulang %1$d MB ang kailangan.</string>
+    <string name="program_failed">Hindi na-install ang %1$s</string>
+    <string name="program_broken">Hindi kumpleto ang na-download. Pakisubukan ulit.</string>
+    <string name="features_keep">I-save</string>
+    <string name="features_usual">Inirerekomenda</string>
+    <string name="features_restart">Magkakabisa ito kapag nag-restart ang Windows. Isasara ang anumang nakabukas sa Windows.</string>
+    <string name="feature_install">Mag-install at mag-alis ng mga program</string>
+    <string name="feature_install_about">Para sa mga program na nasa mga MSI package</string>
+    <string name="feature_packages">Mga modernong app</string>
+    <string name="feature_packages_about">Para sa mga app na nasa mga MSIX o APPX package</string>
+    <string name="feature_look">Hitsura ng mga window</string>
+    <string name="feature_look_about">Mga tema at kulay</string>
+    <string name="feature_health">Impormasyon ng system at log ng event</string>
+    <string name="feature_health_about">Para sa mga program na sumusuri o namamahala sa Windows</string>
+    <string name="feature_devices">Maghanap ng mga device sa network</string>
+    <string name="feature_devices_about">Mga TV, media server at iba pa sa malapit</string>
+    <string name="feature_reports">Mga ulat ng error</string>
+    <string name="feature_reports_about">Nangongolekta ang Windows ng mga detalye kapag nag-crash ang isang program</string>
+    <string name="feature_place">Lokasyon at telepono</string>
+    <string name="feature_place_about">Kaunting program lang ang nangangailangan nito; gumagana ang karamihan nang wala ito</string>
+    <string name="feature_fingerprint">Pag-sign in gamit ang fingerprint at mukha</string>
+    <string name="feature_fingerprint_about">Para sa Windows lang; hindi ginagamit ang sariling sensor ng telepono</string>
+
+    <!-- The list of Windows' programs in Android -->
+    <string name="no_window_yet">Wala pang nabubuksang window ang %1$s.</string>
+    <string name="apps_title">Start</string>
+    <string name="apps_search">Maghanap ng mga program</string>
+    <string name="apps_pinned">Naka-pin</string>
+    <string name="apps_all">Lahat</string>
+    <string name="apps_desktop">Desktop</string>
+    <string name="apps_off">I-off ang Windows? Mawawala ang hindi pa nase-save sa mga program nito.</string>
+    <string name="apps_none">Ginagawa ang listahan ng mga program kapag nagsimula na ang desktop ng Windows.</string>
+
+    <string name="bar_32">Mga 32-bit na program</string>
+    <string name="add32_here">Kaya na rin ng Windows na magpatakbo ng mga 32-bit na program. Nasa Windows file sa teleponong ito ang kailangan para sa mga ito, at kukuha ito ng %1$s na espasyo.</string>
+    <string name="add32_download">Kaya na rin ng Windows na magpatakbo ng mga 32-bit na program. Para dito, %1$s ang ida-download mula sa server ng Microsoft; %2$s ang magagamit nito sa telepono. Puwede mong ituloy ang paggamit ng Windows habang ginagawa ito.</string>
+    <string name="add32_add">Idagdag</string>
+    <string name="add32_begins">Idinaragdag ang kailangan ng mga 32-bit na program. Puwede mong ituloy ang paggamit ng Windows.</string>
+    <string name="add32_done">Gagana na ngayon ang mga 32-bit na program.</string>
+    <string name="add32_failed">Hindi naidagdag ang bahagi para sa mga 32-bit na program: %1$s</string>
+    <string name="add32_working">%1$d %% na ang tapos.</string>
+    <string name="add32_stop">Ihinto</string>
+    <string name="add32_again">Hindi ito ang bersyon ng Windows na ini-install ngayon ng PocketNT. Gamitin ang “I-install ulit ang Windows” para makakuha ng Windows na nagpapatakbo ng mga 32-bit na program.</string>
+    <string name="display_res_label">Resolusyon: %1$d × %2$d</string>
+    <string name="display_res_native">Likas</string>
+    <string name="display_res_custom">Sarili</string>
+</resources>

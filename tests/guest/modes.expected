@@ -1,0 +1,32 @@
+the usual sizes, with 16 and 32 bits: 1
+only a try: 1
+a size that there is not: 1
+640x480: 1
+  told: 1
+  the current one: 1
+  the usual one: 1
+  back: 1
+  told: 1
+DirectDraw lists 640x480: 1
+DirectDraw, 32 bits: 1
+  the screen: 1
+  the picture: 1
+DirectDraw, 16 bits: 1
+  the screen: 1
+  the picture: 1
+  back: 1
+Direct3D 9 lists modes: 1
+Direct3D 9, 32 bits: 1
+  the screen: 1
+  the picture: 1
+Direct3D 9, 16 bits: 1
+  the screen: 1
+  the picture: 1
+  back: 1
+DXGI lists modes, RGBA: 1
+DXGI lists modes, BGRA: 1
+  the screen: 1
+  the picture: 1
+  back: 1
+back after a program that ended: 1
+[exit 0]

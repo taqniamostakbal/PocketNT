@@ -62,6 +62,7 @@ final class Session implements Link.Listener {
     private Link link, started;           // the running session, and the last one that was started
     private int shownWidth, shownHeight;  // of the desktop, 0 while nobody sees it
     private MainActivity desktop;
+    private volatile Rect cursorClip;     // what the desktop was last told of it
     private final List<ProgramActivity> programs = new ArrayList<>();
     private PanelActivity front;          // where the user is, or was last
     private final Map<Long, Window> windows = new LinkedHashMap<>();
@@ -70,7 +71,9 @@ final class Session implements Link.Listener {
     private long frontWindow;
     private boolean shellThere;
     private int dpi = 96;
-    private int edge, toldEdge;           // see PanelActivity.edge(), and what the shell knows of it
+    private String theme;                 // "dark" or "light"
+    private String told;                  // what the shell knows of the edge and the theme
+    private int edge;                     // see PanelActivity.edge()
 
     private Session(Context app) {
         this.app = app;
@@ -103,6 +106,7 @@ final class Session implements Link.Listener {
             // When it ends before there is a connection, nothing else tells.
             if (link != null && link == started && !link.ended()) onLost();
         }, 500));
+        menuButton = 0;
         started = link = new Link(kernel.socket(), 0, shownWidth, shownHeight, this);
         ++clipVersion;
         picture = null;
@@ -116,8 +120,19 @@ final class Session implements Link.Listener {
             if (state != null) battery.onReceive(app, state);
         }
         SessionService.start(app);
-        toldEdge = edge;
-        link.start(shell() + (hasShell() ? "\tedge\t" + edge : ""));
+        told = look();
+        link.start(shell() + (hasShell() ? told : ""));
+    }
+
+    /** What the shell is told, to start or later. */
+    private String look() {
+        return "\tedge\t" + edge + "\t" + theme;
+    }
+
+    /** The shell has the same as the app. */
+    void setTheme(String theme) {
+        this.theme = theme;
+        tellLook();
     }
 
     boolean hasShell() {
@@ -176,6 +191,7 @@ final class Session implements Link.Listener {
 
     void attach(MainActivity a) {
         desktop = a;
+        if (cursorClip != null) a.onCursorClip(cursorClip);
     }
 
     void detach(MainActivity a) {
@@ -209,14 +225,14 @@ final class Session implements Link.Listener {
         if (width > 0) this.edge = edge;
         if (link == null) return;
         link.size(width, height);
-        tellEdge();
+        tellLook();
     }
 
-    /** The shell learns of another edge once it is there: until then this would start a second one. */
-    private void tellEdge() {
-        if (edge == toldEdge || !shellThere || !hasShell()) return;
-        toldEdge = edge;
-        link.start("pntshell.exe\tedge\t" + toldEdge);
+    /** The shell learns of another edge or theme once it is there: until then this would start a second one. */
+    private void tellLook() {
+        if (link == null || !shellThere || !hasShell() || look().equals(told)) return;
+        told = look();
+        link.start("pntshell.exe" + told);
     }
 
     // ---- Programs and their windows ----
@@ -368,12 +384,19 @@ final class Session implements Link.Listener {
     }
 
     @Override
+    public void onCursorClip(Rect clip) {
+        cursorClip = clip;
+        MainActivity d = desktop;
+        if (d != null) d.onCursorClip(clip);
+    }
+
+    @Override
     public void onShell() {
         tell("shell");
         main.post(() -> {
             Link at = link;
             shellThere = true;
-            tellEdge();
+            tellLook();
             // Not while everything else starts, unless there is no list yet.
             main.postDelayed(() -> {
                 if (link == at) listPrograms();
@@ -394,6 +417,13 @@ final class Session implements Link.Listener {
             needed = on && link != null;
             tellAwake();
         });
+    }
+
+    private int menuButton;
+
+    /** Where the taskbar's button for the menu is, in thousandths of the desktop's width; 0 while it cannot be reached. */
+    int menuButton() {
+        return link != null ? menuButton : 0;
     }
 
     /** Whether the screen stays on while Windows is in front: the user wants it, or a program that plays a video, say. */
@@ -431,8 +461,22 @@ final class Session implements Link.Listener {
                 if (front != null) front.menuAsked();
                 return;
             }
+            if (verb.equals("taskbar")) {
+                try {
+                    menuButton = Integer.parseInt(what.trim());
+                } catch (NumberFormatException e) {
+                    menuButton = 0;
+                }
+                if (desktop != null) desktop.matchHandle();
+                return;
+            }
             if (verb.equals("x86")) {
                 if (front != null) front.wrongProcessor(what);
+                return;
+            }
+            if (verb.equals("missing")) {
+                int tab = what.indexOf('\t');
+                if (front != null && tab > 0) front.missingFile(what.substring(tab + 1), what.substring(0, tab));
                 return;
             }
             Context from = front != null ? front : app;

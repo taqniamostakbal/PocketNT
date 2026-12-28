@@ -1,0 +1,8 @@
+notepad.exe, 0x2: 3 opened, 3 closed
+notepad.exe, 0x20: 3 opened, 3 closed
+notepad.exe, 0x22: 3 opened, 3 closed
+cmd.exe, 0x2: 3 opened, 3 closed
+cmd.exe, 0x20: 3 opened, 3 closed
+cmd.exe, 0x22: 3 opened, 3 closed
+exit code 0
+[exit 0]

@@ -71,6 +71,11 @@ final class Gpu {
         return text != null && text.endsWith("\nok");
     }
 
+    /** Whether only the ways to draw of older versions of Vulkan give the right picture. */
+    static boolean old() {
+        return text != null && text.contains("\n[gpu] draws the older way\n");
+    }
+
     /** Whether Windows has to do without it, because it does not fit or the user wants so. False until it is known. */
     static boolean unfit() {
         return text != null && (!fits() || off);

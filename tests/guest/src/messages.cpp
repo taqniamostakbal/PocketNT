@@ -126,6 +126,28 @@ static void destroy_again() {
     printf("its parent: %d\n", DestroyWindow(parent));
 }
 
+// Threads whose first call to user32 has a window's handle.
+static DWORD WINAPI sends(void*) { return static_cast<DWORD>(SendMessageW(g_other, WM_USER, 10, 20)); }
+static DWORD WINAPI times_out(void*) {
+    DWORD_PTR result = 0;
+    SendMessageTimeoutW(g_other, WM_USER, 11, 20, SMTO_NORMAL, 5000, &result);
+    return static_cast<DWORD>(result);
+}
+static DWORD WINAPI looks(void*) { return (GetWindowLongW(g_other, GWL_STYLE) != 0) + 2 * (IsWindow(g_other) != 0); }
+
+static void fresh_threads() {
+    printf("fresh threads:");
+    static const LPTHREAD_START_ROUTINE all[] = {sends, times_out, looks};
+    for (LPTHREAD_START_ROUTINE f : all) {
+        HANDLE t = CreateThread(nullptr, 0, f, nullptr, 0, nullptr);
+        DWORD code = 0;
+        WaitForSingleObject(t, 10000);
+        GetExitCodeThread(t, &code);
+        printf(" %lu", code);
+    }
+    printf("\n");
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) return tell(reinterpret_cast<HWND>(static_cast<ULONG_PTR>(strtoul(argv[1], nullptr, 10))));
     HWND own = make();
@@ -170,6 +192,7 @@ int main(int argc, char** argv) {
     printf("later: %d", static_cast<int>(SendMessageW(g_other, WM_USER, 2, 2)));
     printf(", %s\n", IsHungAppWindow(g_other) ? "hung" : "not hung");
 
+    fresh_threads();
     PostMessageW(g_other, WM_USER + 2, 0, 0);
     printf("thread ended: %s\n", WaitForSingleObject(thread, 5000) == WAIT_OBJECT_0 ? "yes" : "no");
     destroy_again();

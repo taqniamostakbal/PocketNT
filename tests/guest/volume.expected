@@ -1,0 +1,19 @@
+open: 1
+volume data: 1, clusters of 4096
+device: 1, type 7
+length: 1, that of the drive: 1
+disk: 1
+version: 1, 1, disks 1, can 5
+identify: 1, serial numbers: 16 letters, the same: 1
+number: 1, 0, part 0
+all files: many, in order: 1, this program: 1, its folder: 1, the end: 38
+journal: 1, has a number: 1
+read: 1
+  volume one.txt: 80000100
+  volume one.txt: 80000001
+  volume one.txt: 80001000
+  volume two.txt: 80002000
+  volume two.txt: 80000200
+waited for the next: 1, there it is: 1
+of another journal: 0 error 87
+[exit 0]

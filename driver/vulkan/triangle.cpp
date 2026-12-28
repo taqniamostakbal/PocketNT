@@ -107,15 +107,19 @@ bool fail(const char* step, VkResult r = VK_ERROR_UNKNOWN) {
 
 }  // namespace
 
-bool run_triangle_test(VkPhysicalDevice phys) {
+bool run_triangle_test(VkPhysicalDevice phys, TriangleTestPayload* out) {
+    if (out) *out = TriangleTestPayload{};
     VkPhysicalDeviceProperties props{};
     vkGetPhysicalDeviceProperties(phys, &props);
     VkPhysicalDeviceMemoryProperties mem_props{};
     vkGetPhysicalDeviceMemoryProperties(phys, &mem_props);
-    std::printf("gpu %s\n", props.deviceName);
+    if (!out) std::printf("gpu %s\n", props.deviceName);  // who gets the result in a structure needs no words in the log
 
     const int qfam = find_graphics_queue_family(phys);
-    if (qfam < 0) return fail("no graphics queue family");
+    if (qfam < 0) {
+        if (out) out->vk_result = static_cast<i32>(VK_ERROR_INITIALIZATION_FAILED);
+        return fail("no graphics queue family");
+    }
 
     float qprio = 1.0f;
     VkDeviceQueueCreateInfo qci{};
@@ -131,7 +135,10 @@ bool run_triangle_test(VkPhysicalDevice phys) {
 
     VkDevice dev = VK_NULL_HANDLE;
     VkResult r = vkCreateDevice(phys, &dci, nullptr, &dev);
-    if (r != VK_SUCCESS) return fail("vkCreateDevice", r);
+    if (r != VK_SUCCESS) {
+        if (out) out->vk_result = static_cast<i32>(r);
+        return fail("vkCreateDevice", r);
+    }
 
     VkQueue queue = VK_NULL_HANDLE;
     vkGetDeviceQueue(dev, static_cast<uint32_t>(qfam), 0, &queue);
@@ -431,19 +438,36 @@ bool run_triangle_test(VkPhysicalDevice phys) {
         const auto* px = static_cast<const uint8_t*>(mapped);
         const size_t center_off = (static_cast<size_t>(kSize / 2) * kSize + (kSize / 2)) * 4;
         const uint8_t cr = px[center_off], cg = px[center_off + 1], cb_px = px[center_off + 2];
-        const uint8_t br = px[0], bg = px[1], bb = px[2];
+        const uint8_t ca = px[center_off + 3];
+        const uint8_t br = px[0], bg = px[1], bb = px[2], ba = px[3];
         vkUnmapMemory(dev, readback_mem);
 
-        std::printf("center %u,%u,%u\ncorner %u,%u,%u\n", cr, cg, cb_px, br, bg, bb);
+        if (!out) std::printf("center %u,%u,%u\ncorner %u,%u,%u\n", cr, cg, cb_px, br, bg, bb);
         const bool center_red = cr > 200 && cg < 50 && cb_px < 50;
         const bool corner_black = br < 50 && bg < 50 && bb < 50;
+        if (out) {
+            out->center_rgba[0] = cr;
+            out->center_rgba[1] = cg;
+            out->center_rgba[2] = cb_px;
+            out->center_rgba[3] = ca;
+            out->corner_rgba[0] = br;
+            out->corner_rgba[1] = bg;
+            out->corner_rgba[2] = bb;
+            out->corner_rgba[3] = ba;
+            out->ok = (center_red && corner_black) ? 1u : 0u;
+            out->vk_result = 0;
+        }
         if (center_red && corner_black) {
-            std::puts("triangle ok");
+            if (!out) std::puts("triangle ok");
             ok = true;
         } else {
             std::puts("no: unexpected triangle pixels");
         }
     } while (false);
+
+    if (out && !ok && out->vk_result == 0 && r != VK_SUCCESS) {
+        out->vk_result = static_cast<i32>(r);
+    }
 
     if (pool) vkDestroyCommandPool(dev, pool, nullptr);
     if (pipeline) vkDestroyPipeline(dev, pipeline, nullptr);

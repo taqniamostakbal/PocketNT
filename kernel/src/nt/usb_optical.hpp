@@ -10,6 +10,12 @@ namespace pn::optical {
 
 constexpr u32 kSectorSize = 2048;
 
+// A piece of a file on the disc.
+struct DiscExtent {
+    u64 at, length;  // bytes from the start of the disc; kZeros: nothing was recorded, it reads as zeros
+};
+constexpr u64 kZeros = ~u64{0};
+
 // Abstract block reader so ISO9660/UDF parsing can be tested against files or USB optical drives alike.
 class BlockDevice {
 public:

@@ -13,14 +13,14 @@ namespace pn::win32k {
 namespace {
 
 constexpr u32 TPM_CENTERALIGN = 0x4, TPM_RIGHTALIGN = 0x8, TPM_VCENTERALIGN = 0x10, TPM_BOTTOMALIGN = 0x20,
-              TPM_NONOTIFY = 0x80, TPM_RETURNCMD = 0x100;
+              TPM_NONOTIFY = 0x80, TPM_RETURNCMD = 0x100, TPM_LAYOUTRTL = 0x8000;
 // At 96 DPI.
 constexpr i32 kRow = 22, kGap = 7, kLeft = 30, kRight = 20, kArrow = 14;
 constexpr u32 kHot = 0x90C8F6, kFace = 0xF2F2F2, kEdge = 0xCCCCCC, kLine = 0xD7D7D7;
 
 i32 width_of(const std::u16string& s, bool bold) {
     auto f = font_instance(u"Segoe UI", dp(-12), bold ? 700 : 400, false, false, false, 1);
-    return f ? text_width(*f, s.data(), s.size()) : static_cast<i32>(s.size()) * 7;
+    return f ? line_width(*f, s) : static_cast<i32>(s.size()) * 7;
 }
 
 std::u16string shortcut(const MenuItem& x) {
@@ -51,6 +51,7 @@ struct Tracker {
     i32 command_index = 0;
     u64 open_at = 0;  // when to open the submenu under the pointer
     i32 mx = -1, my = -1;
+    bool rtl = false;     // laid out from the right: the popups are mirrored windows, and Painter turns what is drawn in them
 
     Window* own() { return window(owner); }
     bool notify() const { return !(flags & TPM_NONOTIFY); }
@@ -116,7 +117,7 @@ struct Tracker {
         cy = y;
     }
 
-    Rect item_rect(const Level& l, const MenuItem& x) {  // screen coordinates
+    Rect item_rect(const Level& l, const MenuItem& x) {  // screen coordinates, before mirroring
         Window* w = window(l.hwnd);
         if (!w) return Rect{};
         return offset(x.rc, w->rect().left, w->rect().top + 3 + (l.arrows ? dp(kArrow) : 0) - l.scroll);
@@ -142,11 +143,12 @@ struct Tracker {
             return;
         }
         if ((x.type & MFT_OWNERDRAW) || x.bmp == ~0ull) {
-            u64 hdc = window_dc(w, true);
+            u64 hdc = window_dc(w, true);  // mirrored as the window is
             auto d = dc_get(hdc);
             if (d) {
                 Rect rr = offset(r, -w->rect().left, -w->rect().top), vv = offset(view, -w->rect().left, -w->rect().top);
-                d->region = {intersect(rr, vv)};
+                const Rect part = intersect(rr, vv);
+                d->region = {rtl ? Rect{w->rect().width() - part.right, part.top, w->rect().width() - part.left, part.bottom} : part};
                 d->has_region = true;
                 d->layout = ~0ull;
                 struct { u32 type, ctl, id, action, state, pad; u64 item, dc; Rect rc; u64 data; } di{};
@@ -189,12 +191,13 @@ struct Tracker {
                 HeapBlock attr(dca::Size);  // blit reads the colours of both
                 p.d.user = src.user = attr.p;
                 Rects saved = p.d.clips;
-                p.d.clips = intersect_with(p.d.clips, offset(view, -p.d.top_x, -p.d.top_y));
+                p.d.clips = intersect_with(p.d.clips, offset(p.place(view), -p.d.top_x, -p.d.top_y));
                 PixelOp over = [](u32 s, u32 t) {
                     u32 a = s >> 24;
                     auto ch = [&](int sh) { return std::min<u32>(255, (s >> sh & 0xFF) + (t >> sh & 0xFF) * (255 - a) / 255) << sh; };
                     return ch(16) | ch(8) | ch(0);
                 };
+                if (p.flip) bx = p.axis - bx - b->width;
                 blit(p.d, bx - p.d.top_x, by - p.d.top_y, b->width, b->height, &src, 0, 0, b->width, b->height, 0xCC0020,
                      b->bpp == 32 ? &over : nullptr);
                 p.d.clips = std::move(saved);
@@ -207,8 +210,8 @@ struct Tracker {
         i32 ty = (r.top + r.bottom) / 2 - dp(8);
         p.text(intersect(r, view), r.left + dp(kLeft), ty, s, ink, bold);
         if (mark >= 0) {
-            i32 a = width_of(s.substr(0, static_cast<size_t>(mark)), bold), b = width_of(s.substr(0, static_cast<size_t>(mark) + 1), bold);
-            p.fill(Rect{r.left + dp(kLeft) + a, ty + dp(14), r.left + dp(kLeft) + b, ty + dp(15)}, ink, view);
+            const Rect u = p.letter(s, mark, bold);
+            p.fill(Rect{r.left + dp(kLeft) + u.left, ty + dp(14), r.left + dp(kLeft) + u.right, ty + dp(15)}, ink, view);
         }
         if (!keys.empty()) p.text(intersect(r, view), r.right - dp(kRight) - width_of(keys, false), ty, keys, ink);
         if (y.sub) {
@@ -254,6 +257,7 @@ struct Tracker {
         Window* w = popup_window(c, own());
         if (!w) return false;
         l.hwnd = w->hwnd;
+        if (rtl) w->exstyle() |= 0x400000 /*WS_EX_LAYOUTRTL*/;
         measure(l);
         m = menu_of(hmenu);
         if (!(w = window(l.hwnd))) return false;
@@ -273,17 +277,18 @@ struct Tracker {
         }
         i32 x, y;
         if (below) {
-            x = from.left;
+            x = rtl ? from.right : from.left;
             y = from.bottom;
+            if (rtl) align ^= TPM_RIGHTALIGN;
             if (align & TPM_CENTERALIGN) x -= cx / 2;
             if (align & TPM_RIGHTALIGN) x -= cx;
             if (align & TPM_VCENTERALIGN) y -= h / 2;
             if (align & TPM_BOTTOMALIGN) y -= h;
             if (y + h > sh && from.top - h >= 0) y = from.top - h;
         } else {
-            x = from.right - 3;
+            const i32 before = from.left - cx + 3, after = from.right - 3;
             y = from.top - 3;
-            if (x + cx > sw && from.left - cx + 3 >= 0) x = from.left - cx + 3;
+            x = rtl ? (before >= 0 || after + cx > sw ? before : after) : after + cx > sw && before >= 0 ? before : after;
         }
         x = std::clamp(x, 0, std::max(0, sw - cx));
         y = std::clamp(y, 0, std::max(0, sh - h));
@@ -326,7 +331,7 @@ struct Tracker {
         if (!own() || !(m = menu_of(w->menu)) || i >= static_cast<i32>(m->items.size())) return;
         const MenuItem& y = m->items[static_cast<size_t>(i)];
         if (!y.sub || (y.state & MFS_GRAYED)) return;
-        Rect r = offset(y.rc, w->rect().left, w->rect().top);
+        Rect r = in_frame(w, offset(y.rc, w->rect().left, w->rect().top));
         if (open(y.sub, r, true, 0, static_cast<u32>(i)) && first) select(levels.back(), step(levels.back(), -1, 1), false);
         (void)x;
     }
@@ -379,7 +384,9 @@ struct Tracker {
         if (x.sub) {
             if (levels.size() > level + 1 && levels[level + 1].menu == x.sub) return;
             close_to(level + 1);
-            if (open(x.sub, item_rect(levels[level], x), false, 0, static_cast<u32>(levels[level].sel)) && keyboard)
+            Window* in = window(levels[level].hwnd);
+            if (!in) return;
+            if (open(x.sub, in_frame(in, item_rect(levels[level], x)), false, 0, static_cast<u32>(levels[level].sel)) && keyboard)
                 select(levels.back(), step(levels.back(), -1, 1), false);
             return;
         }
@@ -416,7 +423,7 @@ struct Tracker {
         Menu* m = bar && w ? menu_of(w->menu) : nullptr;
         if (!m) return -1;
         for (size_t i = 0; i < m->items.size(); ++i) {
-            Rect r = offset(m->items[i].rc, w->rect().left, w->rect().top);
+            Rect r = in_frame(w, offset(m->items[i].rc, w->rect().left, w->rect().top));
             if (x >= r.left && x < r.right && y >= r.top && y < r.bottom && !m->items[i].separator()) return static_cast<i32>(i);
         }
         return -1;
@@ -540,6 +547,7 @@ struct Tracker {
             done = true;
             return;
         }
+        if (rtl && (vk == 0x25 || vk == 0x27)) vk ^= 2;  // the arrows are about sides
         if (levels.empty()) {
             switch (vk) {
             case 0x1B: done = true; return;
@@ -663,6 +671,7 @@ u64 track_popup(Call& c, u64 hmenu, u32 flags, i32 x, i32 y, Window* owner, cons
     Tracker t{c, q, owner->hwnd};
     t.flags = flags;
     t.system = menu_of(hmenu)->system != 0;
+    t.rtl = (flags & TPM_LAYOUTRTL) || mirrored(owner);
     q.menu_owner = t.owner;
     set_capture(q, t.owner);
     if (t.notify()) {
@@ -694,12 +703,13 @@ void track_menu_bar(Call& c, Window* w, bool mouse, i32 x, i32 y, u32 key) {
         if (!(w->style() & WS_SYSMENU) || (mouse && !key) || (key && key != ' ')) return;
         Rect r = w->rect();
         i32 b = frame_width(w);
-        track_popup(c, system_menu(c, w), 0, std::max(r.left + b, 0), r.top + b + dp(22), w, nullptr);
+        track_popup(c, system_menu(c, w), 0, mirrored(w) ? r.right - b : std::max(r.left + b, 0), r.top + b + dp(22), w, nullptr);
         return;
     }
     if (q.menu_owner || (w->style() & WS_MINIMIZE)) return;
     Tracker t{c, q, w->hwnd};
     t.bar = true;
+    t.rtl = mirrored(w);
     q.menu_owner = t.owner;
     set_capture(q, t.owner);
     u64 root = m->h;

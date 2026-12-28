@@ -42,16 +42,19 @@ struct BootSpec {
     std::u16string environment;  // the whole block with its terminating NULs; empty: the default
     std::string window;          // parameters 0x88..0xAC as is: StartingX .. ShowWindowFlags
     u32 process_flags = 0;
+    u16 machine = 0;  // asked for; 0: what the program is first
     u64 std_in = 0, std_out = 0, std_err = 0, console = 0;
     std::vector<SpecHandle> handles;
     // Set for a child: the parent's console state, so both agree on the screen.
     bool child = false;
     u64 parent_pid = 0;
     u64 token = 0;  // token_state()
+    u64 protection = 0;  // PS_PROTECTION: what the service manager started it as. Services ask; nothing is kept from others.
     int cursor_x = -1, cursor_y = -1;
     u16 attr = 7;
     u32 in_cp = 0, out_cp = 0, in_mode = 0, out_mode = 0;
     std::u16string con_title;
+    u32 console_flags = 0;  // of the parameters: how kernelbase is to use the console, that of a pseudoconsole above all
     bool console_windows = false;  // consoles are windows here (g_config.console_windows)
     ConsoleState console_state() const { return {cursor_x, cursor_y, attr, in_cp, out_cp, in_mode, out_mode, con_title}; }
 };

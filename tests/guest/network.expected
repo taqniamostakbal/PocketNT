@@ -5,4 +5,5 @@ http 200
 https 200
 expired certificate 35
 netstat 0
+.NET 200
 [exit 0]

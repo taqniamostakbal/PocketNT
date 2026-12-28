@@ -8,3 +8,7 @@ Inspiration and licence checks, 2026-12-28:
 - Uiverse loaders, MIT licence for community elements. No Uiverse code is copied; VioletLoader is an original native Android implementation inspired by orbit loader patterns. Attribution: Uiverse.io community.
 - React Bits, MIT + Commons Clause. No React Bits code or assets are copied or redistributed; AuroraView is an original native Android implementation inspired by animated aurora backgrounds. Attribution: David Haz, React Bits.
 - No paid icon, loader, background, or UI assets are included.
+
+## Motion reference
+
+Interaction and motion patterns were studied from Open UI (https://github.com/21ar/open-ui), which had no detected licence when checked on 2026-12-28. No assets, code, recordings or text were copied from it. PocketNT recreates spring-in, staggered-row and press patterns in original native Android code with its own violet identity.

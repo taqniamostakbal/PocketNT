@@ -1,4 +1,4 @@
-// The part of Direct3D's driver interface this driver needs: Direct3D 11.1, as Microsoft
+// The part of Direct3D's driver interface this driver needs: Direct3D 11.1 and what WDDM 2.0 adds, as Microsoft
 // documents it for user-mode display drivers (d3d10umddi.h, dxgiddi.h, d3dumddi.h).
 #pragma once
 #include <windows.h>
@@ -39,23 +39,30 @@ enum Fn {
     DispatchIndirect, SetResourceMinLOD, CopyStructureCount, RecycleCommandList, RecycleCreateCommandList, RecycleCreateDeferredContext,
     RecycleDestroyCommandList,
     // Direct3D 11.1
-    Discard, AssignDebugBinary, DynamicConstantBufferMapNoOverwrite, CheckDirectFlipSupport, ClearView, kFunctions
+    Discard, AssignDebugBinary, DynamicConstantBufferMapNoOverwrite, CheckDirectFlipSupport, ClearView, kFunctions11_1,
+    // WDDM 1.3
+    UpdateTileMappings = kFunctions11_1, CopyTileMappings, CopyTiles, UpdateTiles, TiledResourceBarrier, GetMipPacking, ResizeTilePool,
+    SetMarker, SetMarkerMode,
+    // WDDM 2.0. It also changes some of those above: views, queries and the state of the rasterizer have more at their end, and a
+    // flush says for which kind of context.
+    SetHardwareProtection, GetResourceLayout, RetrieveShaderComment, SetHardwareProtectionState, kFunctions
 };
-static_assert(kFunctions == 155);
+static_assert(kFunctions11_1 == 155 && kFunctions == 168);
 
 // D3D11_1DDI_VIDEODEVICEFUNCS, by position: those that have to say something. A driver without them gets no device for a
 // program that asks for D3D11_CREATE_DEVICE_VIDEO_SUPPORT, as video players do.
 enum VideoFn {
     VideoDecoderProfileCount = 0, CheckVideoDecoderFormat = 2, VideoDecoderConfigCount = 3, VideoDecoderBufferTypeCount = 5,
-    CheckVideoProcessorFormat = 17, VideoProcessorCaps = 18, ContentProtectionCaps = 58, kVideoFunctions = 81
+    CheckVideoProcessorFormat = 17, VideoProcessorCaps = 18, ContentProtectionCaps = 58, kVideoFunctions = 81,
+    QueryVideoCapabilities = 84, CheckVideoProcessorFormatConversion = 85, GetCryptoSessionPrivateDataSize = 93, kVideoFunctions2 = 94  // WDDM 2.0
 };
 
 struct AdapterFuncs {  // D3D10_2DDI_ADAPTERFUNCS
-    SIZE_T (*CalcPrivateDeviceSize)(Handle adapter, const UINT* versions);
-    HRESULT (*CreateDevice)(Handle adapter, struct CreateDeviceArgs*);
-    HRESULT (*CloseAdapter)(Handle adapter);
-    HRESULT (*GetSupportedVersions)(Handle adapter, UINT32* count, UINT64* versions);
-    HRESULT (*GetCaps)(Handle adapter, const struct CapsArgs*);
+    SIZE_T (WINAPI* CalcPrivateDeviceSize)(Handle adapter, const UINT* versions);
+    HRESULT (WINAPI* CreateDevice)(Handle adapter, struct CreateDeviceArgs*);
+    HRESULT (WINAPI* CloseAdapter)(Handle adapter);
+    HRESULT (WINAPI* GetSupportedVersions)(Handle adapter, UINT32* count, UINT64* versions);
+    HRESULT (WINAPI* GetCaps)(Handle adapter, const struct CapsArgs*);
 };
 struct OpenAdapterArgs {  // D3D10DDIARG_OPENADAPTER
     Handle runtime, adapter;

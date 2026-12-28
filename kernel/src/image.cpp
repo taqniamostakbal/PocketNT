@@ -2,6 +2,7 @@
 
 #include "fs.hpp"
 
+#include <atomic>
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/file.h>
@@ -71,7 +72,24 @@ bool x64_allowed() {
     }();
     return yes;
 }
+bool g_wow = false, g_wow_up = false;
+bool x86_allowed() {
+    static std::atomic<bool> yes{false};
+    if (yes) return true;
+    static const bool off = [] {
+        const char* v = std::getenv("POCKETNT_X86");  // 0: do without
+        return v && *v == '0';
+    }();
+    if (off) return false;
+    // Only a yes is kept: the app can add these files while programs run, ntdll.dll as the last one.
+    for (const char16_t* f : {u"\\??\\C:\\Windows\\SysWOW64\\ntdll.dll", u"\\??\\C:\\Windows\\System32\\xtajit.dll"}) {
+        ResolvedPath rp;
+        if (!nt_success(resolve_nt_path(f, rp)) || !rp.exists) return false;
+    }
+    return yes = true;
+}
 bool ImageInfo::runs() const {
+    if (g_wow && machine == IMAGE_FILE_MACHINE_I386) return true;
     return il_only || (g_ec ? machine == IMAGE_FILE_MACHINE_AMD64 : machine == IMAGE_FILE_MACHINE_ARM64);
 }
 void ec_mark(u64 at, u64 size, bool native) {
@@ -233,13 +251,17 @@ static NTSTATUS parse_headers(int fd, const u8* hdr, ssize_t n, ImageInfo& out, 
         if (s.chars & 0x20) out.contains_code = true;  // IMAGE_SCN_CNT_CODE
         out.sections.push_back(s);
     }
+    out.wide = wide;
     if (!wide) {
         // Only .NET code that is not for 32-bit processes alone: COMIMAGE_FLAGS_ILONLY 1, 32BITREQUIRED 2,
         // which together with 32BITPREFERRED 0x20000 is a wish.
         u32 flags = 0;
         if (!dir(14) || !read_rva(fd, out, dir(14) + 16, &flags, 4) || !(flags & 1) || ((flags & 2) && !(flags & 0x20000)))
-            return st::INVALID_IMAGE_FORMAT;
-        out.il_only = true;
+            out.il_only = false;
+        else
+            out.il_only = true;
+        out.managed = flags & 1;
+        if (!out.il_only && out.machine != IMAGE_FILE_MACHINE_I386) return st::INVALID_IMAGE_FORMAT;
     }
     if (!out.size_of_image || out.size_of_headers > out.size_of_image) return st::INVALID_IMAGE_FORMAT;
     return st::SUCCESS;
@@ -302,7 +324,7 @@ static void relocate(u8* image, const ImageInfo& img, u64 delta, F&& before) {
 // The mapped headers carry the actual base, as the Windows memory manager does.
 static void write_base(u8* image, const ImageInfo& img, u64 base) {
     u8* oh = image + rd<u32>(image + 0x3C) + 24;
-    if (img.il_only) {
+    if (!img.wide) {
         u32 low = static_cast<u32>(base);
         std::memcpy(oh + 0x1C, &low, 4);
     } else {
@@ -380,7 +402,7 @@ static bool lay_out(const Section& sec, u8* image, std::vector<u32>& pieces) {
         if (raw && sc.raw_off && !full_pread(sec.fd, image + sc.va, raw, sc.raw_off)) return false;
     }
     make_changes(image, img.size_of_image, img.changes);
-    if (no_atomics() && !img.il_only) {
+    if (no_atomics() && img.wide) {
         const auto code = arm64_code(image, img);
         pieces = replace_atomics(image, img.size_of_image, code.functions, code.starts,
                                  static_cast<u32>(align_up(img.size_of_image, kPage)));
@@ -526,7 +548,7 @@ int make_shared_image(const Section& sec, const std::string& name, Origin& o) {
 }
 
 int shared_image(const Section& sec, Origin& o) {
-    if (g_images.empty() || sec.img.il_only || sec.img.size_of_image < kPage) return -1;
+    if (g_images.empty() || !sec.img.wide || sec.img.size_of_image < kPage) return -1;
     bool installed = false;
     for (auto& d : g_installed) installed |= sec.host_path.compare(0, d.size(), d) == 0;
     if (!installed || !origin_of(sec.fd, sec.host_path, o)) return -1;
@@ -546,19 +568,21 @@ int shared_image(const Section& sec, Origin& o) {
     return make_shared_image(sec, name, o);
 }
 
-NTSTATUS map_shared_image(const std::shared_ptr<Section>& sec, int fd, u64 made_for, u64& base) {
+NTSTATUS map_shared_image(const std::shared_ptr<Section>& sec, int fd, u64 made_for, u64& base, u64 below) {
     const ImageInfo& img = sec->img;
     auto& as = AddressSpace::get();
     u64 at = base ? base : made_for;
     struct stat sb;
     if (fstat(fd, &sb) != 0) return st::INVALID_IMAGE_FORMAT;
     const u64 behind = static_cast<u64>(sb.st_size) - kPage - align_up(img.size_of_image, kPage);
-    NTSTATUS s = as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READONLY, fd, 0, false, sec, 0, 0, behind);
+    NTSTATUS s = !base && below && at + img.size_of_image > below
+                     ? st::CONFLICTING_ADDRESSES
+                     : as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READONLY, fd, 0, false, sec, 0, 0, behind);
     if (!nt_success(s)) {
         if (base) return s;
         if (!img.reloc_rva && !(img.dll_characteristics & 0x40)) return st::CONFLICTING_ADDRESSES;
         at = 0;
-        s = as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READONLY, fd, 0, false, sec, 0, 0, behind);
+        s = as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READONLY, fd, 0, false, sec, below, 0, behind);
         if (!nt_success(s)) return s;
     }
     pieces_ready(at, img, behind);
@@ -637,11 +661,13 @@ void images_init(const std::string& root, bool tidy) {
     if (tidy) tidy_shared_images();
 }
 
-NTSTATUS map_image(const std::shared_ptr<Section>& sec, u64& base) {
+NTSTATUS map_image(const std::shared_ptr<Section>& sec, u64& base, u64 zero_bits) {
     const ImageInfo& img = sec->img;
+    // A 32-bit program that looks into a 64-bit file has to get it where its pointers reach.
+    const u64 below = img.wide ? zero_bits : 0;
     Origin o;
     if (int fd = shared_image(*sec, o); fd >= 0) {
-        NTSTATUS s = map_shared_image(sec, fd, o.base, base);
+        NTSTATUS s = map_shared_image(sec, fd, o.base, base, below);
         ::close(fd);
         return s;
     }
@@ -649,18 +675,20 @@ NTSTATUS map_image(const std::shared_ptr<Section>& sec, u64& base) {
     // How much follows the image is known once it is laid out, so that is done apart first where something does.
     std::vector<u32> pieces;
     std::unique_ptr<u8[]> apart;
-    if (no_atomics() && !img.il_only) {
+    if (no_atomics() && img.wide) {
         apart = std::make_unique<u8[]>(img.size_of_image);
         if (!lay_out(*sec, apart.get(), pieces)) return st::INVALID_IMAGE_FORMAT;
     }
     const u64 behind = align_up(pieces.size() * 4, kPage);
     u64 at = base ? base : img.image_base;
-    NTSTATUS s = as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READWRITE, -1, 0, false, sec, 0, 0, behind);
+    NTSTATUS s = !base && below && at + img.size_of_image > below
+                     ? st::CONFLICTING_ADDRESSES
+                     : as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READWRITE, -1, 0, false, sec, 0, 0, behind);
     if (!nt_success(s)) {
         if (base) return s;  // caller asked for a fixed address
         if (!img.reloc_rva && !(img.dll_characteristics & 0x40)) return st::CONFLICTING_ADDRESSES;
         at = 0;
-        s = as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READWRITE, -1, 0, false, sec, img.il_only ? 0xFFFFFFFF : 0, 0, behind);
+        s = as.map_view(at, img.size_of_image, MEM_IMAGE, PAGE_READWRITE, -1, 0, false, sec, img.x86() ? 0x7FFFFFFF : img.wide ? below : 0xFFFFFFFF, 0, behind);
         if (!nt_success(s)) return s;
     }
     if (apart) {
@@ -698,7 +726,7 @@ SectionImageInformation image_information(const ImageInfo& img) {
     i.DllCharacteristics = img.dll_characteristics;
     i.Machine = img.machine;
     i.ImageContainsCode = img.contains_code;
-    i.ImageFlags = img.il_only ? 2 : 0;  // ComPlusILOnly
+    i.ImageFlags = img.il_only || img.managed ? 2 : 0;  // ComPlusILOnly
     i.LoaderFlags = img.loader_flags;
     i.ImageFileSize = img.file_size;
     i.CheckSum = img.checksum;
@@ -708,7 +736,8 @@ SectionImageInformation image_information(const ImageInfo& img) {
 void pe_exports(u64 base, const std::function<void(const char*, u64)>& fn) {
     u32 lfanew = *gp<u32>(base + 0x3C);
     u64 oh = base + lfanew + 24;
-    u32 rva = *gp<u32>(oh + 0x70), size = *gp<u32>(oh + 0x74);
+    const u32 dirs = *gp<u16>(oh) == 0x20B ? 0x70 : 0x60;
+    u32 rva = *gp<u32>(oh + dirs), size = *gp<u32>(oh + dirs + 4);
     if (!rva || !size) return;
     u64 ed = base + rva;
     u32 nnames = *gp<u32>(ed + 0x18);

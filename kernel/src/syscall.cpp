@@ -143,8 +143,29 @@ static void count_call(u32 ssn, u64 ns) {
     logf("[count] %.0f calls a second:%s", calls / s, line.c_str());
 }
 
+// The entry and return can be separated by other threads or nested callbacks.
+// Keep arguments out of this stream. A return value is not always an NTSTATUS.
+enum class NtTrace { Off, Errors, All };
+
+static NtTrace nt_trace_mode() {
+    const char* mode = std::getenv("POCKETNT_NTTRACE");
+    if (mode && !std::strcmp(mode, "all")) return NtTrace::All;
+    if (mode && !std::strcmp(mode, "errors")) return NtTrace::Errors;
+    return NtTrace::Off;
+}
+
 void dispatch_syscall(u32 ssn, Call& c) {
     const Slot& s = g_table[ssn & 0xFFFF];
+    static const NtTrace mode = nt_trace_mode();
+    const bool trace = mode != NtTrace::Off && !(ssn & 0x1000) && log_details();
+    static std::atomic<u64> sequence{0};
+    unsigned long long id = 0, tid = 0;
+    if (trace) {
+        id = sequence.fetch_add(1, std::memory_order_relaxed) + 1;
+        tid = c.th ? c.th->tid : 0;
+        if (mode == NtTrace::All)
+            logf("[nt1] %d %llu %llu %04x %s enter", getpid(), tid, id, ssn, syscall_name(ssn));
+    }
     u64 r;
     // A thread becomes a GUI thread on its first win32k call.
     // One lock guards win32k's state, for the length of a service (graphics kernel calls apart).
@@ -214,6 +235,13 @@ void dispatch_syscall(u32 ssn, Call& c) {
         r = (ssn & 0x1000) ? 0 : st::NOT_IMPLEMENTED;
     }
     if (user) win32k::user_unlock();
+    if (trace && (mode == NtTrace::All || (!c.replaced && (!s.fn || (u32(r) >> 30) == 3)))) {
+        if (c.replaced)
+            logf("[nt1] %d %llu %llu %04x %s replaced", getpid(), tid, id, ssn, syscall_name(ssn));
+        else
+            logf("[nt1] %d %llu %llu %04x %s %s %08x", getpid(), tid, id, ssn, syscall_name(ssn),
+                 s.fn ? "return" : "missing", u32(r));
+    }
     if (!c.replaced) c.x(0) = r;
 }
 

@@ -36,7 +36,7 @@ static void own_type() {
 
 int main() {
     for (const wchar_t* type : {L".txt", L".jpg", L".png", L".tif", L".mp4", L".mkv", L".mp3", L".wav", L".pdf", L".html", L".log", L".docx",
-                                L"ms-settings", L"mailto", L"https"}) {
+                                L"ms-settings", L"mailto", L"https", L"AllProtocols"}) {  // the last one is what a program that opens https gets
         wchar_t program[MAX_PATH] = L"";
         DWORD n = MAX_PATH;
         const HRESULT found = AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, type, L"open", program, &n);

@@ -34,7 +34,15 @@ constexpr u64 extra = 0x58;
 
 }  // namespace
 
-Name read_name(u64 p) {
+// The name in the ANSI code page: GetClassNameA reads it from the class's memory, without asking the kernel.
+u64 ansi_name(const std::u16string& name) {
+    const std::string a = cp_from_utf16(g_config.acp, name);
+    const u64 h = heap_alloc(a.size() + 1);
+    std::memcpy(gp<void>(h), a.c_str(), a.size() + 1);
+    return h;
+}
+
+Name read_name(u64 p, bool large) {
     Name n;
     if (!p) return n;
     if (p < 0x10000) {
@@ -47,8 +55,7 @@ Name read_name(u64 p) {
         n.atom = static_cast<u16>(buf);
         return n;
     }
-    bool ansi = (*gp<u32>(p + 4) & 0x80000000u) != 0;  // LARGE_STRING.bAnsi (a UNICODE_STRING's MaximumLength
-                                                       // is 16 bits, so this bit is the padding there)
+    const bool ansi = large && (*gp<u32>(p + 4) & 0x80000000u);  // bAnsi; padding in a UNICODE_STRING, which may hold anything
     if (!buf) return n;
     if (ansi) {
         n.text = cp_to_utf16(g_config.acp, std::string(gp<char>(buf), *gp<u32>(p)));
@@ -118,6 +125,7 @@ u16 add_class(WndClass* k, const Name& plain, Name versioned, u64 menu_a, u64 me
     *gp<u64>(p + cls::hModule) = k->hinst;
     *gp<u64>(p + cls::hbrBackground) = k->background;
     *gp<i32>(p + cls::cbwndExtra) = k->cbwnd;
+    *gp<u64>(p + kClassNameA) = ansi_name(name);
     classes().all.push_back(k);
     PN_TRACE("[win32k] class '%s' atom %x fnid %x", narrow(name).c_str(), k->atom, k->fnid);
     return k->atom;
@@ -224,6 +232,12 @@ NTSYS(NtUserUnregisterClass) {
         return 0;
     }
     std::erase(classes().all, k);
+    if (const u64 menu = c.arg(2)) {  // user32 frees the names it had made
+        *gp<u64>(menu) = *gp<u64>(k->cls + cls::menuNameA);
+        *gp<u64>(menu + 8) = *gp<u64>(k->cls + cls::menuNameW);
+        *gp<u64>(menu + 16) = 0;
+    }
+    heap_free(*gp<u64>(k->cls + kClassNameA));
     heap_free(k->cls);
     shm_delete(k);
     return 1;
@@ -345,6 +359,7 @@ void classes_gone(u32 pid) {
     auto& all = classes().all;
     for (size_t i = 0; i < all.size();) {
         if (all[i]->pid == pid && all[i]->windows <= 0) {
+            heap_free(*gp<u64>(all[i]->cls + kClassNameA));
             heap_free(all[i]->cls);
             shm_delete(all[i]);
             all.erase(all.begin() + static_cast<ptrdiff_t>(i));

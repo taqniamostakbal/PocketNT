@@ -13,6 +13,7 @@ struct PortObject : Object {
     ke::Port* port;  // null: one of the kernel's own, that of the built-in csrss (nt/csr.cpp) or
     bool monitor = false;  // of the security reference monitor
     bool sessions = false;  // of the session manager, smss
+    bool pdc = false;  // the power dependency coordinator
     bool dwm = false;       // of the desktop window manager
     std::shared_ptr<Object> completion;  // where arrivals are announced, in the owner's process
     u64 key = 0;

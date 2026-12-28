@@ -23,6 +23,9 @@ void afd_closed(File& f);
 // says whether the request is finished; with `end` set it has to be, with that status.
 using IoAttempt = std::function<bool(NTSTATUS& s, u64& info, NTSTATUS end)>;
 void attach_endpoint(File& f, int fd);  // the file's descriptor from now on
+// For requests that end when something else happens: `fd` is polled for them, and the file keeps its own.
+void attach_watch(File& f, int fd);
+void drain_watch(File& f);
 NTSTATUS submit_io(Call& c, const std::shared_ptr<File>& f, short events, IoAttempt attempt);
 
 // For a child that inherits the socket.

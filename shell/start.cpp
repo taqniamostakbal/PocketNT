@@ -1,6 +1,7 @@
 #include "start.hpp"
 
 #include "programs.hpp"
+#include "taskbar.hpp"
 
 #include <objbase.h>
 
@@ -8,6 +9,7 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <cwctype>
 
 using programs::Program;
 using ui::px;
@@ -15,6 +17,8 @@ using ui::px;
 namespace start {
 
 static constexpr UINT kFound = WM_APP;  // lParam: the programs
+static constexpr UINT kBack = WM_APP + 1;  // to the front again
+static ULONGLONG g_begun;
 static constexpr UINT_PTR kSlide = 1;
 
 static HWND g_window;
@@ -56,10 +60,17 @@ static int index_of(const std::wstring &path) {
     return -1;
 }
 
-// Where what was typed is in the name; -1: nowhere.
+// Where what was typed is in the name; -1: nowhere. Android's keyboards put a space after a word that was chosen: it does not count.
 static int found_at(const std::wstring &name) {
-    return FindNLSStringEx(LOCALE_NAME_USER_DEFAULT, FIND_FROMSTART | LINGUISTIC_IGNORECASE, name.c_str(), -1,
-                           g_typed.c_str(), -1, nullptr, nullptr, nullptr, 0);
+    std::wstring what = g_typed;
+    while (!what.empty() && iswspace(what.back())) what.pop_back();
+    if (what.empty()) return 0;
+    for (const wchar_t *locale : {static_cast<const wchar_t *>(LOCALE_NAME_USER_DEFAULT), static_cast<const wchar_t *>(LOCALE_NAME_INVARIANT)}) {  // a region Windows does not know finds nothing
+        SetLastError(0);
+        const int at = FindNLSStringEx(locale, FIND_FROMSTART | LINGUISTIC_IGNORECASE, name.c_str(), -1, what.c_str(), -1, nullptr, nullptr, nullptr, 0);
+        if (at >= 0 || !GetLastError()) return at;
+    }
+    return -1;
 }
 
 static void layout() {
@@ -170,7 +181,8 @@ static void draw() {
 
     RECT work = ui::work_area();
     c.show(g_window, work.left + px(12), work.bottom - px(12) - s.cy + g_step * px(8), 255 - g_step * 50);
-    SetCaretPos(std::min<int>(text.left + typed.cx, text.right), box.top + px(9));
+    const int at = std::min<int>(text.left + typed.cx, text.right);
+    SetCaretPos(Canvas::from_right ? s.cx - 1 - at : at, box.top + px(9));
 }
 
 // The phone's keyboard comes when a window that was touched has the caret, so the menu has it only while the search box is meant.
@@ -305,7 +317,7 @@ static void item_menu(int item, POINT at) {
     auto pinned = std::find_if(g_pins.begin(), g_pins.end(), [&](const std::wstring &p) { return !lstrcmpiW(p.c_str(), path.c_str()); });
     HMENU menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING, 1, ui::word(pinned == g_pins.end() ? ui::Word::Pin : ui::Word::Unpin));
-    UINT command = TrackPopupMenu(menu, TPM_RETURNCMD, at.x, at.y, 0, g_window, nullptr);
+    UINT command = TrackPopupMenu(menu, Canvas::menu(TPM_RETURNCMD), at.x, at.y, 0, g_window, nullptr);
     DestroyMenu(menu);
     if (command != 1) return;
     if (pinned == g_pins.end()) g_pins.push_back(path);
@@ -319,7 +331,7 @@ void power_menu(HWND owner, POINT at) {
     HMENU menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING, 1, ui::word(ui::Word::ShutDown));
     AppendMenuW(menu, MF_STRING, 2, ui::word(ui::Word::Restart));
-    UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_BOTTOMALIGN | TPM_RIGHTALIGN, at.x, at.y, 0, owner, nullptr);
+    UINT command = TrackPopupMenu(menu, Canvas::menu(TPM_RETURNCMD | TPM_BOTTOMALIGN | TPM_RIGHTALIGN), at.x, at.y, 0, owner, nullptr);
     DestroyMenu(menu);
     if (!command) return;
     hide();
@@ -327,7 +339,8 @@ void power_menu(HWND owner, POINT at) {
 }
 
 static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
-    const int x = GET_X_LPARAM(lp), y = GET_Y_LPARAM(lp);
+    const POINT pointer = Canvas::pointer(w, lp);
+    const int x = pointer.x, y = pointer.y;
     switch (msg) {
         case kFound: {
             auto *all = reinterpret_cast<std::vector<Program> *>(lp);
@@ -348,7 +361,15 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_ACTIVATE:
-            if (LOWORD(wp) == WA_INACTIVE) hide();
+            if (LOWORD(wp) != WA_INACTIVE) return 0;
+            // The desktop takes the keyboard when its icons are there, some seconds after the taskbar: a menu that was opened
+            // meanwhile stays, unless a tap on the desktop closes it.
+            if (g_shown && GetTickCount64() - g_begun < 30000 && reinterpret_cast<HWND>(lp) == taskbar::desktop() && GetAsyncKeyState(VK_LBUTTON) >= 0)
+                PostMessageW(w, kBack, 0, 0);
+            else hide();
+            return 0;
+        case kBack:
+            if (g_shown) SetForegroundWindow(w), SetFocus(w);
             return 0;
         case WM_KILLFOCUS: caret(false); return 0;
         case WM_LBUTTONDOWN:
@@ -376,9 +397,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             POINT p{x, y};
             caret(PtInRect(&search, p));
             if (PtInRect(&power, p)) {
-                POINT at{power.right, power.top};
-                ClientToScreen(w, &at);
-                power_menu(w, at);
+                power_menu(w, Canvas::on_screen(w, {power.right, power.top}));
             } else if (int item = item_at(x, y); item >= 0) {
                 launch(item);
             }
@@ -386,10 +405,8 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_RBUTTONUP:
             if (int item = item_at(x, y); item >= 0) {
-                POINT at{x, y};
-                ClientToScreen(w, &at);
                 select(item);
-                item_menu(item, at);
+                item_menu(item, Canvas::on_screen(w, pointer));
             }
             return 0;
         case WM_MOUSEWHEEL: scroll_to(g_scroll - GET_WHEEL_DELTA_WPARAM(wp) * px(60) / WHEEL_DELTA); return 0;
@@ -400,8 +417,8 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                     else g_typed.clear(), typed_changed();
                     return 0;
                 case VK_RETURN: launch(g_selected); return 0;
-                case VK_LEFT: move(-1, 0); return 0;
-                case VK_RIGHT: move(1, 0); return 0;
+                case VK_LEFT: move(Canvas::from_right ? 1 : -1, 0); return 0;
+                case VK_RIGHT: move(Canvas::from_right ? -1 : 1, 0); return 0;
                 case VK_UP: move(0, -1); return 0;
                 case VK_DOWN: move(0, 1); return 0;
             }
@@ -422,6 +439,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 void init() {
+    g_begun = GetTickCount64();
     g_window = ui::popup(L"PntStart", proc);
     g_pins = programs::pins();
     look();

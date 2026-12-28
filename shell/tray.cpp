@@ -140,7 +140,8 @@ static LRESULT CALLBACK toast_proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONUP: {
             RECT r;
             GetClientRect(w, &r);
-            bool closed = GET_X_LPARAM(lp) > r.right - px(40) && GET_Y_LPARAM(lp) < px(40);
+            const POINT p = Canvas::pointer(w, lp);
+            bool closed = p.x > r.right - px(40) && p.y < px(40);
             end_toast();
             if (!g_notes.empty()) tell_about(g_notes.back(), closed ? NIN_BALLOONTIMEOUT : NIN_BALLOONUSERCLICK);
             if (!closed) g_unread = 0, taskbar::changed();
@@ -217,7 +218,8 @@ static LRESULT CALLBACK list_proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONUP: {
             RECT r;
             GetClientRect(w, &r);
-            if (GET_X_LPARAM(lp) > r.right - px(52) && GET_Y_LPARAM(lp) < px(46)) {
+            const POINT p = Canvas::pointer(w, lp);
+            if (p.x > r.right - px(52) && p.y < px(46)) {
                 for (Note &n : g_notes) DestroyIcon(n.icon);
                 g_notes.clear();
                 draw_list();

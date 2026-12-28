@@ -21,7 +21,7 @@ Rect place(const Caret& k) {  // on the screen, whether shown or not
     Window* w = window(k.hwnd);
     if (!w || !really_visible(w) || (w->top()->style() & WS_MINIMIZE)) return Rect{};
     Rect cl = w->client();
-    return intersect(cl, Rect{cl.left + k.x, cl.top + k.y, cl.left + k.x + k.width, cl.top + k.y + k.height});
+    return intersect(cl, from_client(w, Rect{k.x, k.y, k.x + k.width, k.y + k.height}));
 }
 
 void changed(const Rect& before) {
@@ -43,7 +43,7 @@ void draw_caret(u32* pixels, i32 width, i32 height, const Rect& part) {
     if (!k.hwnd || k.hidden > 0) return;
     Window* w = window(k.hwnd);
     if (!w) return;
-    Rect at = offset(Rect{0, 0, k.width, k.height}, w->client().left + k.x, w->client().top + k.y);
+    const Rect at = from_client(w, Rect{k.x, k.y, k.x + k.width, k.y + k.height});
     // Only where its window shows.
     Rect r = intersect(intersect(place(k), part), Rect{0, 0, width, height});
     if (r.empty() || !in_front_view(w) || window_from_point(r.left, r.top, true) == nullptr || window_from_point(r.left, r.top, true)->top() != w->top())

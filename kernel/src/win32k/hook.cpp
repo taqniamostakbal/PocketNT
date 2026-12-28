@@ -70,6 +70,90 @@ struct AnsiCreate {
     }
 };
 
+// The same structures as a 32-bit program has them, where it can reach them.
+struct CreateStruct32 {
+    u32 lpCreateParams, hInstance, hMenu, hwndParent;
+    i32 cy, cx, y, x, style;
+    u32 lpszName, lpszClass, dwExStyle;
+};
+struct AnsiCreate32 {
+    HeapBlock text[2], room{8 + sizeof(CreateStruct32)};
+    explicit AnsiCreate32(u64 lp) {
+        auto* cs = gp<CreateStruct32>(room.p + 8);
+        *cs = *gp<CreateStruct32>(*gp<u32>(lp));
+        gp<u32>(room.p)[0] = static_cast<u32>(room.p + 8);
+        gp<u32>(room.p)[1] = gp<u32>(lp)[1];
+        u32* names[2] = {&cs->lpszName, &cs->lpszClass};
+        for (int i = 0; i < 2; ++i) {
+            if (*names[i] < 0x10000 || *gp<u16>(*names[i]) == 0xFFFF) continue;
+            const std::string s = cp_from_utf16(g_config.acp, std::u16string(gp<char16_t>(*names[i])));
+            text[i].alloc(s.size() + 1);
+            std::memcpy(gp<void>(text[i].p), s.c_str(), s.size() + 1);
+            *names[i] = static_cast<u32>(text[i].p);
+        }
+    }
+};
+
+class Narrow {
+    HeapBlock room{64}, text[2];
+    enum { None, Create, Message } kind = None;
+    u64 wide = 0;
+
+public:
+    u64 lp;
+    Narrow(i32 type, u32 code, u64 from) : wide(from), lp(from) {
+        if (!from) return;
+        u32* to = gp<u32>(room.p);
+        if (type == WH_CBT && code == HCBT_CREATEWND) {
+            kind = Create;
+            const CreateStruct& cs = *gp<CreateStruct>(*gp<u64>(from));
+            to[0] = static_cast<u32>(room.p + 8);
+            to[1] = *gp<u32>(from + 8);
+            u32 names[2];
+            const u64 given[2] = {cs.lpszName, cs.lpszClass};
+            for (int i = 0; i < 2; ++i) {
+                names[i] = static_cast<u32>(given[i]);
+                if (given[i] < 0x10000) continue;
+                const char16_t* s = gp<char16_t>(given[i]);
+                const u64 bytes = *s == 0xFFFF ? 4 : (std::char_traits<char16_t>::length(s) + 1) * 2;
+                text[i].alloc(bytes);
+                std::memcpy(gp<void>(text[i].p), s, bytes);
+                names[i] = static_cast<u32>(text[i].p);
+            }
+            *gp<CreateStruct32>(room.p + 8) = {static_cast<u32>(cs.lpCreateParams), static_cast<u32>(cs.hInstance), static_cast<u32>(cs.hMenu),
+                                               static_cast<u32>(cs.hwndParent), cs.cy, cs.cx, cs.y, cs.x, cs.style, names[0], names[1], cs.dwExStyle};
+        } else if (type == WH_CBT && code == HCBT_ACTIVATE) {
+            to[0] = *gp<u32>(from), to[1] = *gp<u32>(from + 8);
+        } else if (type == WH_MOUSE) {  // MOUSEHOOKSTRUCTEX: the place, the window, what was hit, more, the wheel
+            to[0] = *gp<u32>(from), to[1] = *gp<u32>(from + 4), to[2] = *gp<u32>(from + 8), to[3] = *gp<u32>(from + 16);
+            to[4] = *gp<u32>(from + 24), to[5] = *gp<u32>(from + 32);
+        } else if (type == WH_GETMESSAGE || type == WH_MSGFILTER || type == WH_SYSMSGFILTER) {
+            kind = Message;
+            to[0] = *gp<u32>(from), to[1] = *gp<u32>(from + 8), to[2] = *gp<u32>(from + 0x10), to[3] = *gp<u32>(from + 0x18);
+            to[4] = *gp<u32>(from + 0x20), to[5] = *gp<u32>(from + 0x24), to[6] = *gp<u32>(from + 0x28);
+        } else {
+            return;
+        }
+        lp = room.p;
+    }
+    // What the hook may change.
+    void back() const {
+        const u32* in = gp<u32>(room.p);
+        if (kind == Create) {
+            CreateStruct& cs = *gp<CreateStruct>(*gp<u64>(wide));
+            const CreateStruct32& now = *gp<CreateStruct32>(room.p + 8);
+            cs.x = now.x, cs.y = now.y, cs.cx = now.cx, cs.cy = now.cy;
+        } else if (kind == Message) {
+            // Only what is new: a handle or a parameter may have had more bits.
+            auto put = [&](u64 at, u32 v) { if (*gp<u32>(wide + at) != v) *gp<u64>(wide + at) = v; };
+            put(0, in[0]);
+            *gp<u32>(wide + 8) = in[1];
+            put(0x10, in[2]);
+            put(0x18, in[3]);
+        }
+    }
+};
+
 // What a hook is called with; for the two about window procedures, a message.
 struct HookCall {
     u32 code = 0;
@@ -90,7 +174,11 @@ u64 call_one(Call& c, const WindowHook& h, const HookCall& a) {
     else
         in = {(a.code & 0xFFFF) | u32(type) << 16, static_cast<u32>(a.wp), 0, a.lp, h.proc, 0, client_pfn(c, PFN_DispatchHook, h.ansi)};
     std::unique_ptr<AnsiCreate> ansi;
-    if (type == WH_CBT && a.code == HCBT_CREATEWND && h.ansi) {
+    std::unique_ptr<AnsiCreate32> ansi32;
+    if (g_wow && type == WH_CBT && a.code == HCBT_CREATEWND && h.ansi) {
+        ansi32 = std::make_unique<AnsiCreate32>(a.lp);
+        in.third = ansi32->room.p;
+    } else if (type == WH_CBT && a.code == HCBT_CREATEWND && h.ansi) {
         ansi = std::make_unique<AnsiCreate>(a.lp);
         in.third = ansi->at;
     }
@@ -98,11 +186,26 @@ u64 call_one(Call& c, const WindowHook& h, const HookCall& a) {
     const u32 before = t.hook;
     const u64 before_lp = t.hook_lp, current = *gp<u64>(info + ci::phkCurrent), result = *gp<u64>(info + ci::hookResult);
     t.hook = h.id;
-    t.hook_lp = ansi ? a.lp : 0;
+    t.hook_lp = ansi || ansi32 ? a.lp : 0;
     *gp<u64>(info + ci::phkCurrent) = info;  // CallNextHookEx only looks whether there is one
     if (type == WH_CALLWNDPROCRET) *gp<u64>(info + ci::hookResult) = a.result;
     std::vector<u8> out;
-    NTSTATUS s = user_callback(c, CB_fnDWORD, &in, sizeof in, &out);
+    NTSTATUS s;
+    if (g_wow && type != WH_CALLWNDPROC && type != WH_CALLWNDPROCRET) {
+        // The first of fnDWORD's is a pointer to a window, which 32-bit programs have in 64 bits, too: the rest would be off by one.
+        const struct { u32 code, pad; u64 wp, proc, pfn, none, lp; } narrow{static_cast<u32>(in.first), 0, in.second, in.fourth, in.pfn, 0, in.third};
+        s = user_callback(c, CB_fnHkINDWORD, &narrow, sizeof narrow, &out);
+    } else {
+        s = user_callback(c, CB_fnDWORD, &in, sizeof in, &out);
+    }
+    // Where the window goes may be changed by the hook.
+    if (ansi) {
+        auto& cs = *gp<CreateStruct>(*gp<u64>(a.lp));
+        cs.x = ansi->cs.x, cs.y = ansi->cs.y, cs.cx = ansi->cs.cx, cs.cy = ansi->cs.cy;
+    } else if (ansi32) {
+        auto &cs = *gp<CreateStruct32>(*gp<u32>(a.lp)), &now = *gp<CreateStruct32>(ansi32->room.p + 8);
+        cs.x = now.x, cs.y = now.y, cs.cx = now.cx, cs.cy = now.cy;
+    }
     t.hook = before;
     t.hook_lp = before_lp;
     *gp<u64>(info + ci::phkCurrent) = current;
@@ -128,6 +231,14 @@ u64 first_hook(Call& c, i32 type, const HookCall& a) {
     const WindowHook* n = next_in_chain(w32(c).tid, type, 0);
     if (!n) return 0;
     WindowHook h = *n;  // the hook may be gone when it returns
+    if (g_wow && type != WH_CALLWNDPROC && type != WH_CALLWNDPROCRET) {
+        const Narrow narrow(type, a.code, a.lp);
+        HookCall b = a;
+        b.lp = narrow.lp;
+        const u64 r = call_one(c, h, b);
+        narrow.back();
+        return r;
+    }
     return call_one(c, h, a);
 }
 

@@ -1,0 +1,25 @@
+made: 1
+j: attributes 410, listed as 410 a0000003, to \??\C:\t\links\real, relative 0, ends at \\?\C:\t\links\real
+read through it: in the real one
+written: written through it
+j\deep: attributes 10, listed as 10 0, no link: 4390, ends at \\?\C:\t\links\real\Deep
+not empty: 0 145
+renamed: 1, in the real one
+to nothing: 1
+gone: attributes 410, listed as 410 a0000003, to \??\C:\t\links\not there, relative 0, ends at nowhere
+removed: 1 1
+what it led to stays: in the real one
+symbolic: 1 1 1
+s.txt: attributes 420, listed as 420 a000000c, to real\a.txt, relative 1, ends at \\?\C:\t\links\real\a.txt
+d: attributes 410, listed as 410 a000000c, to \??\C:\t\links\real, relative 0, ends at \\?\C:\t\links\real
+d\up: attributes 410, listed as 410 a000000c, to ..\real\Deep, relative 1, ends at \\?\C:\t\links\real\Deep
+through it: in the real one
+removed: 1 1 1
+replaced: 1, new, new.txt nothing
+and kept: 1, newer, kept.txt new
+stream ::$DATA, 5 bytes, another: 0 38
+all gone: 1 1
+Junction created for C:\t\two <<===>> C:\t\one
+hello
+hello
+[exit 0]

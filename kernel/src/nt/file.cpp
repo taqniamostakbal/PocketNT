@@ -27,6 +27,7 @@
 #include "../vm.hpp"
 #include "../win32k/session.hpp"
 #include "../win32k/win32k.hpp"
+#include "disc.hpp"
 #include "afd.hpp"
 #include "alpc.hpp"
 #include "condrv.hpp"
@@ -37,6 +38,7 @@
 #include "mmcss.hpp"
 #include "sound.hpp"
 #include "token.hpp"
+#include "volume.hpp"
 
 namespace pn {
 
@@ -48,10 +50,12 @@ NTSTATUS pipe_fsctl(Call& c, const std::shared_ptr<File>& f, u32 code, u64 in, u
 
 File::~File() {
     if (sock) afd_closed(*this);
-    if (directory && state) notify_cancel(*this, 0, nullptr, true);
+    if (directory && state && !whole) notify_cancel(*this, 0, nullptr, true);
+    if (changed && !delete_on_close) journal(host_path, kDataChanged);
     if (fd >= 0 && owns_fd) ::close(fd);
     if (delete_on_close && !host_path.empty()) {
-        if ((directory ? rmdir(host_path.c_str()) : unlink(host_path.c_str())) != 0)
+        journal(host_path, kDeleted);
+        if ((directory && !link ? rmdir(host_path.c_str()) : unlink(host_path.c_str())) != 0)
             PN_TRACE("    %s stays: %s", host_path.c_str(), std::strerror(errno));
     }
 }
@@ -67,17 +71,30 @@ std::shared_ptr<File> make_fd_file(int fd, bool owns, Device dev) {
 
 std::u16string file_nt_path(Object* o) { return static_cast<File*>(o)->nt_path; }
 
+// Where the file really is, if a link led to it.
+static std::string final_path(const File& f) {
+    if (f.link || f.fd < 0) return f.host_path;
+    char at[32], real[4096];
+    snprintf(at, sizeof at, "/proc/self/fd/%d", f.fd);
+    const ssize_t n = readlink(at, real, sizeof real);
+    // The way to the drive may have links of the host's.
+    const Volume* v = volume_of(f.host_path);
+    const size_t skip = v ? v->host.size() : 0, rest = f.host_path.size() - skip;
+    if (n >= static_cast<ssize_t>(rest) && f.host_path.compare(skip, rest, real + n - rest, rest) == 0) return f.host_path;
+    return follow_links(f.host_path);
+}
+
 // \Device\HarddiskVolume3\Windows\... form, as ObjectNameInformation reports it.
 std::u16string file_device_path(Object* o) {
     auto* f = static_cast<File*>(o);
     if (f->host_path.empty()) return f->dev == Device::Null ? u"\\Device\\Null" : u"";
-    return device_path(host_to_dos(f->host_path));
+    return device_path(host_to_dos(final_path(*f)));
 }
 
 // ---- time and attributes --------------------------------------------------------------------
 
 constexpr u32 FILE_ATTRIBUTE_READONLY = 0x1, FILE_ATTRIBUTE_HIDDEN = 0x2, FILE_ATTRIBUTE_SYSTEM = 0x4, FILE_ATTRIBUTE_DIRECTORY = 0x10,
-              FILE_ATTRIBUTE_ARCHIVE = 0x20, FILE_ATTRIBUTE_NORMAL = 0x80;
+              FILE_ATTRIBUTE_ARCHIVE = 0x20, FILE_ATTRIBUTE_NORMAL = 0x80, FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
 
 static u64 nt_time(const timespec& ts) {
     return static_cast<u64>(ts.tv_sec) * 10000000ull + ts.tv_nsec / 100 + 116444736000000000ull;
@@ -93,6 +110,7 @@ constexpr char kAttributes[] = "user.nt.attributes";
 constexpr u32 kKeptAttributes = 0x1 | 0x2 | 0x4 | 0x20 | 0x100 | 0x2000;  // read-only, hidden, system, archive, temporary, not indexed
 
 static u32 attributes_of(const struct stat& sb, const std::string& path) {
+    if (Link link; S_ISLNK(sb.st_mode) && read_link(path, link)) return FILE_ATTRIBUTE_REPARSE_POINT | (link.directory ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_ARCHIVE);
     const u32 type = S_ISDIR(sb.st_mode) ? FILE_ATTRIBUTE_DIRECTORY : 0;
     u32 a = 0;
     if (getxattr(path.c_str(), kAttributes, &a, sizeof a) == sizeof a) a |= type;
@@ -107,6 +125,11 @@ static u32 attributes_of(const struct stat& sb, const std::string& path) {
     }
     if (!(sb.st_mode & S_IWUSR)) a |= FILE_ATTRIBUTE_READONLY;
     return a ? a : FILE_ATTRIBUTE_NORMAL;
+}
+
+static u32 tag_of(const struct stat& sb, const std::string& path) {
+    Link link;
+    return S_ISLNK(sb.st_mode) && read_link(path, link) ? link.tag : 0;
 }
 
 static bool set_attributes(const std::string& path, u32 a) {
@@ -167,15 +190,22 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
     if (!nt_success(s)) return s;
     if (is_console_path(upcase(path))) {
         std::shared_ptr<File> f;
-        s = console_enabled() || !g_config.console_windows ? console_open(path, access, options, f)
-                                                           : condrv_open(path, attrs, access, options, ea, ea_len, f);
+        // A console that a program makes for itself, a pseudoconsole, has its host also where the others are the terminal's.
+        bool hosted = g_config.console_windows && !console_enabled();
+        if (!hosted) {
+            const std::u16string up = upcase(path);
+            auto root = handles().get(gp<ObjectAttributes>(attrs)->RootDirectory);
+            hosted = root && root->type == ObjType::File ? static_cast<File&>(*root).dev == Device::ConDrv : up.ends_with(u"\\SERVER");
+        }
+        s = hosted ? condrv_open(path, attrs, access, options, ea, ea_len, f) : console_open(path, access, options, f);
         if (!nt_success(s)) return s;
-        *gp<u64>(handle_out) = handles().insert(f, access, handle_attributes(attrs));
+        put_word(handle_out, handles().insert(f, access, handle_attributes(attrs)));
         put_iosb(iosb, st::SUCCESS, FILE_OPENED);
         return st::SUCCESS;
     }
     ResolvedPath rp;
-    s = resolve_nt_path(path, rp);
+    struct stat sb;
+    s = resolve_nt_path(path, rp, &sb);
     if (!nt_success(s)) {
         PN_TRACE("    open %s: 0x%x", narrow(path).c_str(), s);
         return s;
@@ -186,7 +216,7 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
         u64 opened = FILE_OPENED;
         if (d == u"NULL" || d == u"NUL") f = make_fd_file(::open("/dev/null", O_RDWR | O_CLOEXEC), true, Device::Null);
         // The Plug and Play manager, which cfgmgr32 connects to when it loads: there are no
-        // devices to report, and every request fails.
+        // devices to report.
         else if (d == u"DEVICEAPI\\CMAPI") f = make_fd_file(-1, false, Device::Null);
         // Where it asks to hear of devices that come and go.
         else if (d == u"DEVICEAPI\\CMNOTIFY") attach_endpoint(*(f = make_fd_file(-1, false, Device::CmNotify)), -1);
@@ -202,6 +232,8 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
             s = condrv_open(d == u"CONIN$" ? u"\\CurrentIn" : d == u"CON" ? u"\\Console" : u"\\CurrentOut", 0, access, options, 0, 0, f);
             if (!nt_success(s)) return s;
         }
+        // A program with windows and no console: Anki, for one, tries whether there is one to write to.
+        else if (g_config.console_windows && (d == u"CONIN$" || d == u"CONOUT$" || d == u"CONERR$" || d == u"CON")) return st::INVALID_HANDLE;
         else if (d == u"CONOUT$" || d == u"CONERR$") f = make_fd_file(d == u"CONOUT$" ? 1 : 2, false, Device::Pipe);
         else if (d == u"CONIN$") f = make_fd_file(0, false, Device::Pipe);
         else if (d == u"NAMEDPIPE" || d.compare(0, 10, u"NAMEDPIPE\\") == 0) {
@@ -230,25 +262,33 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
         }
         f->nt_path = path;
         f->options = options;
-        *gp<u64>(handle_out) = handles().insert(f, access, handle_attributes(attrs));
+        put_word(handle_out, handles().insert(f, access, handle_attributes(attrs)));
         put_iosb(iosb, st::SUCCESS, opened);
         return st::SUCCESS;
     }
     if (!rp.parent_exists) return st::OBJECT_PATH_NOT_FOUND;
 
-    struct stat sb;
-    bool exists = rp.exists && stat(rp.host.c_str(), &sb) == 0;
+    Link link;
+    const bool as_link = rp.link && (options & FILE_OPEN_REPARSE_POINT) && lstat(rp.host.c_str(), &sb) == 0 && read_link(rp.host, link);
+    bool exists = rp.exists || as_link;
+    const bool to_dir = as_link ? link.directory : exists && S_ISDIR(sb.st_mode);
     u32 info = FILE_OPENED;
+    const bool drive = exists && !path.empty() && (rp.disk || path.back() == u':' || path.back() == u'}') &&
+                       volume_of(rp.host) && volume_of(rp.host)->host == rp.host;  // \\.\C:, a drive as a whole
+    // Write or append data, write attributes, delete, generic write, everything; or to make or empty a file.
+    if (on_disc(rp.host) && !drive && ((access & 0x50010106) || (exists ? disposition != FILE_OPEN && disposition != FILE_OPEN_IF && disposition != FILE_CREATE
+                                                               : disposition != FILE_OPEN && disposition != FILE_OVERWRITE)))
+        return 0xC00000A2;  // STATUS_MEDIA_WRITE_PROTECTED
     if (exists) {
         if (disposition == FILE_CREATE) return st::OBJECT_NAME_COLLISION;
-        if (S_ISDIR(sb.st_mode) && (options & FILE_NON_DIRECTORY_FILE)) {
+        if (to_dir && (options & FILE_NON_DIRECTORY_FILE) && !drive) {
             PN_TRACE("    open %s: a directory", narrow(path).c_str());
             return st::FILE_IS_A_DIRECTORY;
         }
-        if (!S_ISDIR(sb.st_mode) && (options & FILE_DIRECTORY_FILE)) return st::NOT_A_DIRECTORY;
+        if (!to_dir && (options & FILE_DIRECTORY_FILE)) return st::NOT_A_DIRECTORY;
         bool replaces = disposition == FILE_SUPERSEDE || disposition == FILE_OVERWRITE || disposition == FILE_OVERWRITE_IF;
         // WRITE_DATA, APPEND_DATA, GENERIC_WRITE, GENERIC_ALL
-        if (!S_ISDIR(sb.st_mode) && ((access & 0x50000006) || replaces) && (attributes_of(sb, rp.host) & FILE_ATTRIBUTE_READONLY))
+        if (!to_dir && !as_link && ((access & 0x50000006) || replaces) && (attributes_of(sb, rp.host) & FILE_ATTRIBUTE_READONLY))
             return st::ACCESS_DENIED;
     } else {
         if (disposition == FILE_OPEN || disposition == FILE_OVERWRITE) return st::OBJECT_NAME_NOT_FOUND;
@@ -264,20 +304,23 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
             set_attributes(rp.host, attributes | (options & FILE_DIRECTORY_FILE ? 0 : FILE_ATTRIBUTE_ARCHIVE));
         if (u64 sd = gp<ObjectAttributes>(attrs)->SecurityDescriptor) set_file_security(rp.host, sd, 7);  // owner, group, DACL
         stat(rp.host.c_str(), &sb);
+        journal(rp.host, kCreated);
     }
 
     int fd;
-    bool dir = S_ISDIR(sb.st_mode);
-    if (dir) {
+    bool dir = as_link ? link.directory : S_ISDIR(sb.st_mode);
+    if (as_link) {
+        fd = ::open(rp.host.c_str(), O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    } else if (dir) {
         fd = ::open(rp.host.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     } else {
         fd = wants_write(access) ? ::open(rp.host.c_str(), O_RDWR | O_CLOEXEC) : -1;
         if (fd < 0) fd = ::open(rp.host.c_str(), O_RDONLY | O_CLOEXEC);
     }
     if (fd < 0) return errno_status(errno);
-    bool replaces = exists && !dir &&
+    bool replaces = exists && !dir && !as_link &&
                     (disposition == FILE_SUPERSEDE || disposition == FILE_OVERWRITE || disposition == FILE_OVERWRITE_IF);
-    s = share_open(fd, access | (replaces ? 0x2u : 0u), share);
+    s = as_link ? st::SUCCESS : share_open(fd, access | (replaces ? 0x2u : 0u), share);
     if (!nt_success(s)) {
         PN_TRACE("    open %s: in use (access %x, share %x)", narrow(path).c_str(), access, share);
         ::close(fd);
@@ -295,10 +338,13 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
     f->host_path = rp.host;
     f->nt_path = path;
     f->directory = dir;
+    f->link = as_link;
+    f->whole = drive;
+    f->disk = rp.disk;
     f->access = access;
     f->options = options;
     f->delete_on_close = options & FILE_DELETE_ON_CLOSE;
-    *gp<u64>(handle_out) = handles().insert(f, access, attrs ? gp<ObjectAttributes>(attrs)->Attributes : 0);
+    put_word(handle_out, handles().insert(f, access, attrs ? gp<ObjectAttributes>(attrs)->Attributes : 0));
     put_iosb(iosb, st::SUCCESS, info);
     (void)c;
     return st::SUCCESS;
@@ -339,6 +385,7 @@ NTSYS(NtReadFile) {
     u64 off_ptr = c.arg(7);
     ssize_t n;
     if (f->dev == Device::Afd) return afd_read_write(c, f, false);
+    about_to_write(buf, len);
     if (f->dev == Device::Pipe && f->sock) return pipe_read(c, f, buf, len);
     if (f->dev == Device::ConDrv) {
         u64 done = 0;
@@ -359,7 +406,7 @@ NTSYS(NtReadFile) {
         int64_t off = off_ptr ? *gp<int64_t>(off_ptr) : -2;
         // -2 (FILE_USE_FILE_POINTER_POSITION) or no offset: the current position.
         u64 at = (off == -2 || !off_ptr) ? f->pos() : static_cast<u64>(off);
-        n = pread(f->fd, gp<void>(buf), len, at);
+        if (!disc_read(*f, gp<void>(buf), len, at, n)) n = pread(f->fd, gp<void>(buf), len, at);
         if (n > 0) f->set_pos(at + n);
     }
     if (n < 0) return errno_status(errno);
@@ -408,7 +455,7 @@ NTSYS(NtWriteFile) {
             at = (off == -2 || !off_ptr) ? f->pos() : static_cast<u64>(off);
         }
         n = pwrite(f->fd, gp<void>(buf), len, at);
-        if (n > 0) f->set_pos(at + n);
+        if (n > 0) f->set_pos(at + n), f->changed = true;
     }
     if (n < 0) return errno_status(errno);
     complete_io(c, c.arg(1), c.arg(4), st::SUCCESS, n);
@@ -433,10 +480,12 @@ static NTSTATUS scattered(Call& c, bool write) {
     u64 done = 0;
     for (size_t i = 0; i < parts.size(); i += 512) {
         int count = static_cast<int>(std::min<size_t>(512, parts.size() - i));
+        if (!write && !disc_fill(f->host_path)) return st::UNSUCCESSFUL;
         ssize_t n = write ? pwritev(f->fd, &parts[i], count, at) : preadv(f->fd, &parts[i], count, at);
         if (n < 0) return errno_status(errno);
         done += static_cast<u64>(n);
         at += n;
+        if (write) f->changed = true;
         if (n < count * 4096) break;
     }
     if (!write && !done && c.arg32(6)) return st::END_OF_FILE;
@@ -450,7 +499,10 @@ NTSYS(NtFlushBuffersFile) {
     NTSTATUS s;
     auto f = file_of(c.arg(0), s);
     if (!f) return s;
-    if (f->dev == Device::Disk) fsync(f->fd);
+    if (f->dev == Device::Disk) {
+        PN_TRACE("    flush of %s", f->host_path.c_str());
+        fsync(f->fd);
+    }
     put_iosb(c.arg(1), st::SUCCESS, 0);
     return st::SUCCESS;
 }
@@ -485,9 +537,8 @@ NTSYS(NtCancelIoFileEx) {
 static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written) {
     struct stat sb {};
     bool have = f->fd >= 0 && fstat(f->fd, &sb) == 0;
+    if (f->link) sb.st_size = 0;
     auto need = [&](u32 n) { written = n; return len >= n; };
-    std::u16string dos = f->host_path.empty() ? u"" : host_to_dos(f->host_path);
-    std::u16string name_no_drive = dos.size() > 2 ? dos.substr(2) : u"\\";
     if (f->dev == Device::Pipe) {
         NTSTATUS s;
         if (pipe_file_info(f, cls, buf, len, written, s)) return s;
@@ -507,7 +558,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
                 *gp<u64>(buf) = align_up(sb.st_size, 4096);
                 *gp<u64>(buf + 8) = sb.st_size;
                 *gp<u32>(buf + 16) = static_cast<u32>(sb.st_nlink);
-                gp<u8>(buf)[21] = S_ISDIR(sb.st_mode);
+                gp<u8>(buf)[21] = S_ISDIR(sb.st_mode) || (f->link && f->directory);
             } else {
                 *gp<u32>(buf + 16) = 1;
             }
@@ -524,6 +575,8 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
         case 9:   // FileNameInformation
         case 48:  // FileNormalizedNameInformation (host paths are already canonical)
         {
+            const std::u16string dos = f->host_path.empty() ? u"" : host_to_dos(final_path(*f));
+            const std::u16string name_no_drive = dos.size() > 2 ? dos.substr(2) : u"\\";
             u32 n = static_cast<u32>(name_no_drive.size() * 2);
             written = 4 + n;
             if (len < 4) return st::INFO_LENGTH_MISMATCH;
@@ -561,6 +614,19 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
             written = 0x60 + w;
             return s;
         }
+        case 22: {  // FileStreamInformation {next, name's bytes, size, allocated, name}: a file has the one without a name, a directory none
+            if (!have || S_ISDIR(sb.st_mode) || f->link) return written = 0, st::SUCCESS;
+            constexpr char16_t name[] = u"::$DATA";
+            constexpr u32 bytes = sizeof name - 2;
+            if (len < 24) return st::INFO_LENGTH_MISMATCH;
+            if (!need(24 + bytes)) return st::BUFFER_OVERFLOW;
+            *gp<u32>(buf) = 0;
+            *gp<u32>(buf + 4) = bytes;
+            *gp<u64>(buf + 8) = sb.st_size;
+            *gp<u64>(buf + 16) = align_up(sb.st_size, 4096);
+            std::memcpy(gp<void>(buf + 24), name, bytes);
+            return st::SUCCESS;
+        }
         case 34: {  // FileNetworkOpenInformation
             if (!need(0x38)) return st::INFO_LENGTH_MISMATCH;
             std::memset(gp<void>(buf), 0, 0x38);
@@ -576,7 +642,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
         case 35: {  // FileAttributeTagInformation
             if (!need(8)) return st::INFO_LENGTH_MISMATCH;
             *gp<u32>(buf) = have ? attributes_of(sb, f->host_path) : FILE_ATTRIBUTE_NORMAL;
-            *gp<u32>(buf + 4) = 0;
+            *gp<u32>(buf + 4) = have ? tag_of(sb, f->host_path) : 0;
             return st::SUCCESS;
         }
         case 43: if (!need(4)) return st::INFO_LENGTH_MISMATCH; *gp<u32>(buf) = 2; return st::SUCCESS;  // FileIoPriorityHintInformation
@@ -598,6 +664,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
                 *gp<u64>(buf + 40) = align_up(sb.st_size, 4096);
                 *gp<u64>(buf + 48) = sb.st_size;
                 *gp<u32>(buf + 56) = bi.FileAttributes;
+                *gp<u32>(buf + 60) = tag_of(sb, f->host_path);
                 *gp<u32>(buf + 64) = static_cast<u32>(sb.st_nlink);
                 *gp<u32>(buf + 68) = file_rights(f->access);
             }
@@ -621,6 +688,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
                 *gp<u64>(buf + 40) = align_up(sb.st_size, 4096);
                 *gp<u64>(buf + 48) = sb.st_size;
                 *gp<u32>(buf + 56) = bi.FileAttributes;
+                *gp<u32>(buf + 60) = tag_of(sb, f->host_path);
                 *gp<u32>(buf + 64) = static_cast<u32>(sb.st_nlink);
                 *gp<u32>(buf + 68) = 7;     // FILE_DEVICE_DISK
                 *gp<u32>(buf + 72) = 0x20;  // FILE_DEVICE_IS_MOUNTED
@@ -687,7 +755,7 @@ NTSYS(NtSetInformationFile) {
     u32 cls = c.arg32(4);
     switch (cls) {
         case 4: {  // FileBasicInformation: 0 leaves a time or the attributes alone
-            if (f->host_path.empty()) break;
+            if (f->host_path.empty() || f->link) break;
             auto& b = *gp<BasicInfo>(buf);
             timespec t[2] = {{0, UTIME_OMIT}, {0, UTIME_OMIT}};
             auto set = [](timespec& to, u64 v) {
@@ -707,11 +775,11 @@ NTSYS(NtSetInformationFile) {
             u32 fl = cls == 13 ? gp<u8>(buf)[0] != 0 : *gp<u32>(buf);
             struct stat sb;
             std::error_code ec;
-            if ((fl & 0x11) == 1 && !f->directory && !f->host_path.empty() && stat(f->host_path.c_str(), &sb) == 0 &&
+            if ((fl & 0x11) == 1 && !f->directory && !f->link && !f->host_path.empty() && stat(f->host_path.c_str(), &sb) == 0 &&
                 (attributes_of(sb, f->host_path) & FILE_ATTRIBUTE_READONLY))
                 return st::CANNOT_DELETE;
             if ((fl & 1) && !f->directory && f->fd >= 0 && file_has_section(f->fd)) return st::CANNOT_DELETE;
-            if ((fl & 1) && f->directory && !std::filesystem::is_empty(f->host_path, ec) && !ec) return st::DIRECTORY_NOT_EMPTY;
+            if ((fl & 1) && f->directory && !f->link && !std::filesystem::is_empty(f->host_path, ec) && !ec) return st::DIRECTORY_NOT_EMPTY;
             f->delete_on_close = (fl & 1) != 0;
             break;
         }
@@ -748,6 +816,7 @@ NTSYS(NtSetInformationFile) {
         case 20:   // FileEndOfFileInformation
             PN_TRACE("    %s: end at %lld", f->host_path.c_str(), (long long)*gp<int64_t>(buf));
             if (ftruncate(f->fd, *gp<int64_t>(buf)) != 0) return errno_status(errno);
+            f->changed = true;
             break;
         case 10:
         case 65:    // FileRenameInformation(Ex)
@@ -767,14 +836,17 @@ NTSYS(NtSetInformationFile) {
             ResolvedPath rp;
             s = resolve_nt_path(name, rp);
             if (!nt_success(s)) return s;
-            if (rp.exists && !replace) return st::OBJECT_NAME_COLLISION;
-            if (rp.exists && rp.host != f->host_path && !file_can_be_replaced(rp.host)) return st::ACCESS_DENIED;
+            if ((rp.exists || rp.link) && !replace) return st::OBJECT_NAME_COLLISION;
+            if (rp.exists && !rp.link && rp.host != f->host_path && !file_can_be_replaced(rp.host)) return st::ACCESS_DENIED;
             if (link) {
                 s = rp.exists && rp.host == f->host_path ? st::SUCCESS : another_name(f->host_path, rp.host);
                 if (!nt_success(s)) return s;
+                journal(rp.host, kCreated);
                 break;
             }
+            journal(f->host_path, kOldName);
             if (rename(f->host_path.c_str(), rp.host.c_str()) != 0) return errno_status(errno);
+            journal(rp.host, kNewName);
             f->host_path = rp.host;
             f->nt_path = name;
             break;
@@ -793,12 +865,16 @@ static NTSTATUS query_attributes(u64 attrs, bool full, u64 out) {
     NTSTATUS s = object_path(attrs, path);
     if (!nt_success(s)) return s;
     ResolvedPath rp;
-    s = resolve_nt_path(path, rp);
+    struct stat sb;
+    s = resolve_nt_path(path, rp, &sb);
     PN_TRACE("    attributes of %s", narrow(path).c_str());
     if (!nt_success(s)) return s;
     if (!rp.device.empty()) return st::OBJECT_NAME_NOT_FOUND;
-    struct stat sb;
-    if (!rp.exists || stat(rp.host.c_str(), &sb) != 0) return st::OBJECT_NAME_NOT_FOUND;
+    if (rp.link) {  // the link's own
+        lstat(rp.host.c_str(), &sb);
+        sb.st_size = 0;
+    }
+    if (!rp.exists && !rp.link) return st::OBJECT_NAME_NOT_FOUND;
     BasicInfo bi = basic_of(sb, rp.host);
     if (!full) {
         std::memcpy(gp<void>(out), &bi, sizeof(bi));
@@ -826,9 +902,10 @@ NTSYS(NtQueryInformationByName) {
     s = resolve_nt_path(path, rp);
     PN_TRACE("    class %u of %s", cls, narrow(path).c_str());
     if (!nt_success(s)) return s;
-    if (!rp.device.empty() || !rp.exists) return st::OBJECT_NAME_NOT_FOUND;
+    if (!rp.device.empty() || (!rp.exists && !rp.link)) return st::OBJECT_NAME_NOT_FOUND;
     File f;
-    f.fd = ::open(rp.host.c_str(), O_PATH | O_CLOEXEC);
+    f.link = rp.link;
+    f.fd = ::open(rp.host.c_str(), O_PATH | O_CLOEXEC | (rp.link ? O_NOFOLLOW : 0));
     if (f.fd < 0) return errno_status(errno);
     f.host_path = rp.host;
     f.access = 0x1F01FF;
@@ -848,11 +925,12 @@ NTSYS(NtQueryVolumeInformationFile) {
     switch (cls) {
         case 1: {  // FileFsVolumeInformation
             const Volume* v = volume_of(f->host_path);
-            std::u16string label = v ? v->label : u"";
+            const auto disc = v && v->optical ? disc_info() : std::nullopt;
+            std::u16string label = disc ? disc->label : v ? v->label : u"";
             n = 0x12 + static_cast<u32>(label.size() * 2);
             if (len < 0x12) return st::INFO_LENGTH_MISMATCH;
             std::memset(gp<void>(buf), 0, std::min(len, n));
-            *gp<u32>(buf + 8) = 0x504E5431 + (v && v->letter != u'C' ? v->number : 0);  // VolumeSerialNumber
+            *gp<u32>(buf + 8) = disc ? static_cast<u32>(disc->id >> 20) : 0x504E5431 + (v && v->letter != u'C' ? v->number : 0);  // VolumeSerialNumber
             *gp<u32>(buf + 12) = static_cast<u32>(label.size() * 2);
             u32 copy = std::min<u32>(label.size() * 2, len - 0x12);
             std::memcpy(gp<void>(buf + 0x12), label.data(), copy);
@@ -869,21 +947,23 @@ NTSYS(NtQueryVolumeInformationFile) {
             u64 unit = 4096;
             u64 total = static_cast<u64>(v.f_blocks) * v.f_frsize / unit;
             u64 avail = static_cast<u64>(v.f_bavail) * v.f_frsize / unit;
+            const auto disc = on_disc(f->host_path) ? disc_info() : std::nullopt;
+            if (disc) total = disc->bytes / 2048, avail = 0;  // units of one sector
             if (cls == 3) {
                 n = 0x18;
                 if (len < n) return st::INFO_LENGTH_MISMATCH;
                 *gp<u64>(buf) = total;
                 *gp<u64>(buf + 8) = avail;
-                *gp<u32>(buf + 16) = 8;
-                *gp<u32>(buf + 20) = 512;
+                *gp<u32>(buf + 16) = disc ? 1 : 8;
+                *gp<u32>(buf + 20) = disc ? 2048 : 512;
             } else {
                 n = 0x20;
                 if (len < n) return st::INFO_LENGTH_MISMATCH;
                 *gp<u64>(buf) = total;
                 *gp<u64>(buf + 8) = avail;
                 *gp<u64>(buf + 16) = avail;
-                *gp<u32>(buf + 24) = 8;
-                *gp<u32>(buf + 28) = 512;
+                *gp<u32>(buf + 24) = disc ? 1 : 8;
+                *gp<u32>(buf + 28) = disc ? 2048 : 512;
             }
             break;
         }
@@ -895,13 +975,16 @@ NTSYS(NtQueryVolumeInformationFile) {
             const Volume* v = volume_of(f->host_path);
             // FILE_DEVICE_IS_MOUNTED, FILE_REMOVABLE_MEDIA
             *gp<u32>(buf + 4) = f->dev != Device::Disk ? 0 : v && v->removable ? 0x21 : 0x20;
+            if (f->dev == Device::Disk && v && v->optical) *gp<u32>(buf) = 2, *gp<u32>(buf + 4) = 0x23;  // FILE_DEVICE_CD_ROM, read-only
             break;
         }
         case 5: {  // FileFsAttributeInformation
-            std::u16string fs = u"NTFS";
+            const auto disc = on_disc(f->host_path) ? disc_info() : std::nullopt;
+            std::u16string fs = disc ? widen(disc->system) : u"NTFS";
             n = 12 + static_cast<u32>(fs.size() * 2);
             if (len < 12) return st::INFO_LENGTH_MISMATCH;
             *gp<u32>(buf) = 0x0000000F | 0x00040000;  // case preserving/sensitive search, unicode, ACLs; named streams
+            if (disc) *gp<u32>(buf) = 0x00080006;  // preserves case, Unicode, read-only
             *gp<int32_t>(buf + 4) = 255;
             *gp<u32>(buf + 8) = static_cast<u32>(fs.size() * 2);
             std::memcpy(gp<void>(buf + 12), fs.data(), std::min<u32>(fs.size() * 2, len - 12));
@@ -974,6 +1057,8 @@ static void write_dir_entry(u32 cls, u64 at, const struct stat& sb, const std::s
     *gp<u64>(at + 0x30) = S_ISDIR(sb.st_mode) ? 0 : align_up(sb.st_size, 4096);
     *gp<u32>(at + 0x38) = bi.FileAttributes;
     *gp<u32>(at + 0x3C) = nb;
+    // Where other files have the size of their extended attributes a link has its tag.
+    if (const u32 tag = tag_of(sb, path); tag && cls != 1) *gp<u32>(at + (cls == 60 || cls == 63 ? 0x44 : 0x40)) = tag;
     u32 name_off = 0x40;
     switch (cls) {
         case 2: name_off = 0x44; break;
@@ -1005,8 +1090,8 @@ static NTSTATUS query_directory(Call& c, u64 h, u64 iosb, u64 buf, u32 len, u32 
         while (dirent* e = readdir(d)) f->entries.emplace_back(e->d_name);
         closedir(d);
         std::sort(f->entries.begin(), f->entries.end(), [](const std::string& a, const std::string& b) {
-            if (a == "." || b == "..") return a == "." || (a == ".." && b != ".");
-            if (b == "." || a == "..") return false;
+            auto rank = [](const std::string& n) { return n == "." ? 0 : n == ".." ? 1 : 2; };  // programs count on these coming first
+            if (rank(a) != rank(b)) return rank(a) < rank(b);
             return upcase(widen(a)) < upcase(widen(b));
         });
         f->listed = true;
@@ -1034,8 +1119,12 @@ static NTSTATUS query_directory(Call& c, u64 h, u64 iosb, u64 buf, u32 len, u32 
             break;
         }
         struct stat sb {};
-        stat((f->host_path + "/" + name).c_str(), &sb);
-        write_dir_entry(cls, at, sb, f->host_path + "/" + name, w);
+        const std::string entry = f->host_path + "/" + name;
+        if (lstat(entry.c_str(), &sb) == 0 && S_ISLNK(sb.st_mode)) {
+            if (tag_of(sb, entry)) sb.st_size = 0;
+            else stat(entry.c_str(), &sb);
+        }
+        write_dir_entry(cls, at, sb, entry, w);
         if (prev) *gp<u32>(prev) = static_cast<u32>(at - prev);
         prev = at;
         used = static_cast<u32>(at - buf) + size;
@@ -1071,7 +1160,8 @@ NTSYS(NtDeleteFile) {
     ResolvedPath rp;
     s = resolve_nt_path(path, rp);
     if (!nt_success(s)) return s;
-    if (!rp.exists) return st::OBJECT_NAME_NOT_FOUND;
+    if (!rp.exists && !rp.link) return st::OBJECT_NAME_NOT_FOUND;
+    journal(rp.host, kDeleted);
     if (unlink(rp.host.c_str()) != 0 && rmdir(rp.host.c_str()) != 0) return errno_status(errno);
     return st::SUCCESS;
 }
@@ -1111,6 +1201,14 @@ NTSYS(NtDeviceIoControlFile) {
     if (f->dev == Device::Afd)
         return afd_ioctl(c, f, c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg32(5), c.arg(6), c.arg32(7), c.arg(8), c.arg32(9));
     if (f->dev == Device::Nsi) {
+        // A wait for a table to change (NotifyAddrChange, NotifyRouteChange). To refuse it makes programs ask again and again (Steam).
+        if (c.arg32(5) == 0x12003F) return submit_io(c, f, 0, [](NTSTATUS& rs, u64&, NTSTATUS end) { return end && (rs = end, true); });
+        if (c.arg32(5) == 0x120040 && c.arg32(7) >= (g_wow ? 4 : 8)) {  // no longer: {the waiting request's status block}
+            u64 which = g_wow ? *gp<u32>(c.arg(6)) : *gp<u64>(c.arg(6));
+            s = which && afd_cancel(f, which, nullptr) ? st::SUCCESS : st::NOT_FOUND;
+            if (!s) complete_io(c, c.arg(1), c.arg(4), s, 0);
+            return s;
+        }
         u64 info = 0;
         s = nsi_ioctl(c.arg32(5), c.arg(6), c.arg32(7), c.arg(8), c.arg32(9), info);
         complete_io(c, c.arg(1), c.arg(4), s, info);
@@ -1167,8 +1265,142 @@ NTSYS(NtDeviceIoControlFile) {
         complete_io(c, c.arg(1), c.arg(4), s, fits ? bytes + 2 : 4);
         return s;
     }
+    if (f->dev == Device::Disk && on_disc(f->host_path)) {
+        const u32 code = c.arg32(5);
+        u64 info = 0;
+        if (code == 0x2D4808 || code == 0x74808 || code == 0x24808) s = disc_eject();  // IOCTL_STORAGE_, _DISK_ and _CDROM_EJECT_MEDIA
+        else if (code == 0x2D4800 || code == 0x2D0800 || code == 0x74800 || code == 0x24800) s = st::SUCCESS;  // ..._CHECK_VERIFY
+        else if (code == 0x2D4804 || code == 0x74804) s = st::SUCCESS;                             // IOCTL_STORAGE_MEDIA_REMOVAL: nobody locks it
+        else if (code == 0x70024) s = 0xC00000A2;                               // IOCTL_DISK_IS_WRITABLE
+        else if (code == 0x2D1080) {                                            // IOCTL_STORAGE_GET_DEVICE_NUMBER
+            const u32 number[3] = {2, 0, ~0u};                                  // FILE_DEVICE_CD_ROM, the first, no partition
+            s = c.arg32(9) < sizeof number ? 0xC0000023 : st::SUCCESS;          // STATUS_BUFFER_TOO_SMALL
+            if (nt_success(s)) std::memcpy(gp<void>(c.arg(8)), number, info = sizeof number);
+        } else s = st::INVALID_DEVICE_REQUEST;
+        if (s != st::INVALID_DEVICE_REQUEST) {
+            if (nt_success(s)) complete_io(c, c.arg(1), c.arg(4), s, info);
+            return s;
+        }
+    }
+    if (const Volume* v = whole_volume(*f)) {
+        s = volume_ioctl(c, f, *v);
+        if (s != st::INVALID_DEVICE_REQUEST) return s;
+    }
+    // The Plug and Play manager. The request succeeds; how it went is in the answer: {ULONG; NTSTATUS; ULONG size in bytes; ...}.
+    // There are no devices: the lists of their names (0x470803) and interfaces (0x470807) are empty, that is one zero character.
+    // The classes of devices (0x47080b, by number) are over at once: programs count on until they are, whatever else goes wrong.
+    if (u32 code = c.arg32(5); f->dev == Device::Null && (code == 0x470803 || code == 0x470807 || code == 0x47080B)) {
+        const u32 room = c.arg32(9);
+        if (room < 20 || !c.arg(8)) return st::INVALID_PARAMETER;
+        std::memset(gp<void>(c.arg(8)), 0, room);
+        u32* head = gp<u32>(c.arg(8));
+        if (code == 0x47080B) head[1] = static_cast<u32>(st::NO_MORE_ENTRIES);
+        else head[1] = static_cast<u32>(room < 22 ? st::BUFFER_TOO_SMALL : st::SUCCESS), head[2] = 2;
+        complete_io(c, c.arg(1), c.arg(4), st::SUCCESS, room);
+        return st::SUCCESS;
+    }
     PN_INFO("[file] NtDeviceIoControlFile code 0x%x not supported", c.arg32(5));
     return st::INVALID_DEVICE_REQUEST;
+}
+
+// ---- links --------------------------------------------------------------------------------
+
+// REPARSE_DATA_BUFFER: {tag, u16 bytes that follow, u16 0; u16 where and how long the target is, and its name for people;
+// of a symbolic link: flags, 1 relative; text}.
+
+static bool become(File& f, int flags) {  // the handle stays, for what is there now
+    const int fd = ::open(f.host_path.c_str(), flags | O_CLOEXEC);
+    if (fd < 0) return false;
+    const bool ok = dup3(fd, f.fd, O_CLOEXEC) >= 0;
+    ::close(fd);
+    return ok;
+}
+
+// FSCTL_SET_REPARSE_POINT: an empty directory or file becomes a link.
+static NTSTATUS set_link(Call& c, File& f) {
+    const u64 in = c.arg(6);
+    const u32 len = c.arg32(7);
+    if (len < 16) return 0xC0000278;  // STATUS_IO_REPARSE_DATA_INVALID
+    Link link;
+    link.tag = *gp<u32>(in);
+    if (link.tag != kJunction && link.tag != kSymbolicLink) return st::INVALID_DEVICE_REQUEST;
+    const u32 text = link.tag == kJunction ? 16 : 20, at = text + *gp<u16>(in + 8), bytes = *gp<u16>(in + 10);
+    if (len < text || at + bytes > len || !bytes) return 0xC0000278;
+    if (link.tag == kJunction && !f.directory) return st::NOT_A_DIRECTORY;
+    if (on_disc(f.host_path)) return 0xC00000A2;  // STATUS_MEDIA_WRITE_PROTECTED
+    std::error_code ec;
+    if (f.directory && !f.link && !std::filesystem::is_empty(f.host_path, ec) && !ec) return st::DIRECTORY_NOT_EMPTY;
+    link.relative = link.tag == kSymbolicLink && (*gp<u32>(in + 16) & 1);
+    link.directory = f.directory;
+    std::u16string to(gp<char16_t>(in + at), bytes / 2), as_told = to;
+    const std::string parent = f.host_path.substr(0, f.host_path.rfind('/'));
+    if (link.relative) to = u"\\??\\" + (to[0] == u'\\' ? host_to_dos(parent).substr(0, 2) + to : host_to_dos(parent) + u"\\" + to);
+    ResolvedPath rp;
+    if (const NTSTATUS s = resolve_nt_path(to, rp); !nt_success(s) && rp.host.empty()) return s;
+    if (rp.host.empty()) return st::INVALID_DEVICE_REQUEST;
+    link.target = rp.host;
+    if (link.relative) {  // as it was given, if the host finds it by that
+        for (char16_t& x : as_told)
+            if (x == u'\\') x = u'/';
+        link.target = narrow(as_told);
+        struct stat a, b;
+        if (link.target[0] == '/' || (rp.exists && (stat((parent + "/" + link.target).c_str(), &a) != 0 || stat(rp.host.c_str(), &b) != 0 || a.st_ino != b.st_ino)))
+            link.target = std::filesystem::path(rp.host).lexically_relative(parent).string();
+    }
+    if (!make_link(f.host_path, link)) return errno == EPERM || errno == EOPNOTSUPP ? st::INVALID_DEVICE_REQUEST : errno_status(errno);
+    f.link = true;
+    become(f, O_PATH | O_NOFOLLOW);
+    complete_io(c, c.arg(1), c.arg(4), st::SUCCESS, 0);
+    return st::SUCCESS;
+}
+
+static NTSTATUS get_link(Call& c, File& f) {
+    Link link;
+    if (!f.link || !read_link(f.host_path, link)) return st::NOT_A_REPARSE_POINT;
+    std::u16string shown = link.relative ? widen(link.target) : host_to_dos(link.target);
+    for (char16_t& x : shown)
+        if (x == u'/') x = u'\\';
+    const std::u16string target = link.relative ? shown : dos_to_nt(shown);
+    // A junction's texts end with zeros that are not counted.
+    const u32 text = link.tag == kJunction ? 16 : 20, end = link.tag == kJunction ? 2 : 0;
+    const u32 a = static_cast<u32>(target.size() * 2), b = static_cast<u32>(shown.size() * 2), all = text + a + b + 2 * end;
+    const u64 out = c.arg(8);
+    if (c.arg32(9) < all) {
+        if (c.arg32(9) < 24) return st::BUFFER_TOO_SMALL;
+        std::memset(gp<void>(out), 0, c.arg32(9));
+        *gp<u32>(out) = link.tag;
+        *gp<u16>(out + 4) = static_cast<u16>(all - 8);
+        complete_io(c, c.arg(1), c.arg(4), st::BUFFER_OVERFLOW, c.arg32(9));
+        return st::BUFFER_OVERFLOW;
+    }
+    std::memset(gp<void>(out), 0, all);
+    *gp<u32>(out) = link.tag;
+    *gp<u16>(out + 4) = static_cast<u16>(all - 8);
+    *gp<u16>(out + 10) = static_cast<u16>(a);
+    *gp<u16>(out + 12) = static_cast<u16>(a + end);
+    *gp<u16>(out + 14) = static_cast<u16>(b);
+    if (link.tag == kSymbolicLink) *gp<u32>(out + 16) = link.relative;
+    std::memcpy(gp<void>(out + text), target.data(), a);
+    std::memcpy(gp<void>(out + text + a + end), shown.data(), b);
+    complete_io(c, c.arg(1), c.arg(4), st::SUCCESS, all);
+    return st::SUCCESS;
+}
+
+// FSCTL_DELETE_REPARSE_POINT: an empty directory or file again.
+static NTSTATUS delete_link(Call& c, File& f) {
+    Link link;
+    if (!f.link || !read_link(f.host_path, link)) return st::NOT_A_REPARSE_POINT;
+    if (c.arg32(7) < 8 || *gp<u32>(c.arg(6)) != link.tag) return 0xC0000277;  // STATUS_IO_REPARSE_TAG_MISMATCH
+    if (::unlink(f.host_path.c_str()) != 0) return errno_status(errno);
+    if (link.directory) {
+        if (mkdir(f.host_path.c_str(), 0755) != 0) return errno_status(errno);
+        become(f, O_RDONLY | O_DIRECTORY);
+    } else {
+        become(f, O_RDWR | O_CREAT);
+    }
+    f.link = false;
+    complete_io(c, c.arg(1), c.arg(4), st::SUCCESS, 0);
+    return st::SUCCESS;
 }
 
 NTSYS(NtFsControlFile) {
@@ -1184,10 +1416,19 @@ NTSYS(NtFsControlFile) {
             return s;
         }
     }
+    if (const Volume* v = whole_volume(*f)) {
+        s = volume_fsctl(c, f, *v);
+        if (s != st::INVALID_DEVICE_REQUEST) return s;
+    }
     if (!f->host_path.empty()) {
         switch (c.arg32(5)) {
-        case 0x900A8:  // FSCTL_GET_REPARSE_POINT
-            return st::NOT_A_REPARSE_POINT;
+        case 0x900EB: return file_usn(c, f);  // FSCTL_READ_FILE_USN_DATA
+        case 0x900A4: return set_link(c, *f);
+        case 0x900A8: return get_link(c, *f);
+        case 0x900AC: return delete_link(c, *f);
+        case 0x900A0:  // FSCTL_DELETE_OBJECT_ID: they are made from the file's number, and go with it
+            complete_io(c, c.arg(1), c.arg(4), st::SUCCESS, 0);
+            return st::SUCCESS;
         case 0x9009C:    // FSCTL_GET_OBJECT_ID
         case 0x900C0: {  // FSCTL_CREATE_OR_GET_OBJECT_ID: {id, and where the file was born: volume, id, domain}
             struct stat sb;
@@ -1236,11 +1477,15 @@ NTSYS(NtCopyFileChunk) {
     long long out = c.arg(6) ? *gp<int64_t>(c.arg(6)) : 0;
     u64 done = 0;
     while (done < len) {
-        ssize_t n = copy_range(src->fd, &in, dst->fd, &out, len - done);
-        if (n < 0 && (errno == EXDEV || errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP)) {
-            char buf[65536];  // not on one file system: copy through memory
-            ssize_t r = pread(src->fd, buf, std::min<u64>(sizeof(buf), len - done), in);
-            if (r > 0) r = pwrite(dst->fd, buf, r, out);
+        char piece[65536];
+        ssize_t n = 0;
+        if (disc_read(*src, piece, std::min<u64>(sizeof piece, len - done), in, n)) {
+            if (n > 0) n = pwrite(dst->fd, piece, n, out);
+            if (n > 0) in += n, out += n;
+        } else if ((n = copy_range(src->fd, &in, dst->fd, &out, len - done)) < 0 && (errno == EXDEV || errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP)) {
+            // Not on one file system: copy through memory.
+            ssize_t r = pread(src->fd, piece, std::min<u64>(sizeof piece, len - done), in);
+            if (r > 0) r = pwrite(dst->fd, piece, r, out);
             if (r > 0) {
                 in += r;
                 out += r;
@@ -1255,6 +1500,7 @@ NTSYS(NtCopyFileChunk) {
         complete_plain(c.arg(2), c.arg(3), st::END_OF_FILE, 0);
         return st::END_OF_FILE;
     }
+    dst->changed = true;
     complete_plain(c.arg(2), c.arg(3), st::SUCCESS, done);
     return st::SUCCESS;
 }
@@ -1271,6 +1517,7 @@ static NTSTATUS create_section(Call& c, u64 handle_out, u32 access, u64 attrs, u
         NTSTATUS s;
         auto f = file_of(file_handle, s);
         if (!f) return s;
+        if (!disc_fill(f->host_path)) return 0xC0000006 /* STATUS_IN_PAGE_ERROR */;
         sec = std::make_shared<Section>();
         sec->image = true;
         sec->use_file(reopen_file(f->fd));
@@ -1283,7 +1530,8 @@ static NTSTATUS create_section(Call& c, u64 handle_out, u32 access, u64 attrs, u
         if (upcase(f->nt_path).ends_with(u"\\SYSTEM32\\MSMPEG2VDEC.DLL")) return st::DLL_NOT_FOUND;
         s = read_image_info(sec->fd, sec->img);
         if (!nt_success(s)) return st::INVALID_IMAGE_FORMAT;
-        if (!sec->img.runs()) {
+        // SEC_IMAGE_NO_EXECUTE: only for its resources, so it may be for any processor.
+        if ((alloc_attrs & 0x11000000) != 0x11000000 && !sec->img.runs()) {
             PN_INFO("[section] %s is not ARM64 (machine 0x%x)", narrow(f->nt_path).c_str(), sec->img.machine);
             return st::INVALID_IMAGE_FORMAT;
         }
@@ -1301,6 +1549,7 @@ static NTSTATUS create_section(Call& c, u64 handle_out, u32 access, u64 attrs, u
             NTSTATUS s;
             auto f = file_of(file_handle, s);
             if (!f) return s;
+            if (!disc_fill(f->host_path)) return 0xC0000006 /* STATUS_IN_PAGE_ERROR */;
             struct stat sb;
             fstat(f->fd, &sb);
             if (!size) size = sb.st_size;
@@ -1318,12 +1567,15 @@ static NTSTATUS create_section(Call& c, u64 handle_out, u32 access, u64 attrs, u
         PN_TRACE("    section of 0x%llx bytes, attributes %x, %s", (unsigned long long)size, alloc_attrs, sec->host_path.c_str());
     }
     std::u16string path;
-    NTSTATUS s = object_path(attrs, path);
+    NTSTATUS s = new_object_path(attrs, path);
     if (!nt_success(s)) return s;
     NTSTATUS result = st::SUCCESS;
     std::shared_ptr<Object> obj = sec;
     if (!path.empty()) PN_TRACE("    section %s", narrow(path).c_str());
     if (!path.empty()) {
+        // A section cannot shadow a directory, a namespace link or a local object.
+        if (auto existing = Namespace::get().lookup(path))
+            return existing->type == ObjType::Section ? st::OBJECT_NAME_COLLISION : st::OBJECT_TYPE_MISMATCH;
         ke::Guard g;
         if (ke::Cell* cell = ke::find_name(path)) {
             if (cell->type != ObjType::Section) return st::OBJECT_TYPE_MISMATCH;
@@ -1342,7 +1594,7 @@ static NTSTATUS create_section(Call& c, u64 handle_out, u32 access, u64 attrs, u
     }
     if (u64 sd = attrs ? gp<ObjectAttributes>(attrs)->SecurityDescriptor : 0; sd && nt_success(result))
         obj->grantable = allowed_access(sd, *effective_token(), kSectionRights);
-    *gp<u64>(handle_out) = handles().insert(obj, access, handle_attributes(attrs));
+    put_word(handle_out, handles().insert(obj, access, handle_attributes(attrs)));
     (void)c;
     return result;
 }
@@ -1368,7 +1620,7 @@ NTSYS(NtOpenSection) {
     }
     if (!o) return st::OBJECT_NAME_NOT_FOUND;
     if (o->type != ObjType::Section) return st::OBJECT_TYPE_MISMATCH;
-    *gp<u64>(c.arg(0)) = handles().insert(o, c.arg32(1), handle_attributes(c.arg(2)));
+    put_word(c.arg(0), handles().insert(o, c.arg32(1), handle_attributes(c.arg(2))));
     return st::SUCCESS;
 }
 
@@ -1383,7 +1635,7 @@ static NTSTATUS map_view(Call& c, u64 sh, u64 ph, u64 base_ptr, u64 zero_bits, u
     if (!sec) return s;
     u64 base = base_ptr ? *gp<u64>(base_ptr) : 0;
     if (sec->image) {
-        s = map_image(sec, base);
+        s = map_image(sec, base, zero_bits);
         if (!nt_success(s)) return s;
         *gp<u64>(base_ptr) = base;
         if (size_ptr) *gp<u64>(size_ptr) = sec->img.size_of_image;
@@ -1393,7 +1645,13 @@ static NTSTATUS map_view(Call& c, u64 sh, u64 ph, u64 base_ptr, u64 zero_bits, u
         debug_image_mapped(narrow(sec->nt_path), base);
         {
             std::u16string up = upcase(sec->nt_path);
-            if (up.size() >= 10 && up.compare(up.size() - 10, 10, u"WIN32U.DLL") == 0) win32k::bind(base);
+            const auto is = [&](std::u16string_view n) { return up.size() >= n.size() && up.compare(up.size() - n.size(), n.size(), n) == 0; };
+            if (is(u"\\SYSTEM32\\WIN32U.DLL")) win32k::bind(base);
+            if (g_wow && is(u"\\WOW64WIN.DLL")) {  // it makes the calls itself; their numbers are in the 64-bit win32u.dll
+                u64 at = 0;
+                auto w = open_image_section(u"\\??\\C:\\Windows\\System32\\win32u.dll", s);
+                if (w && nt_success(map_image(w, at))) win32k::bind(at);
+            }
         }
         return st::SUCCESS;  // wherever it is: it has been relocated, and its header says so
     }
@@ -1425,7 +1683,10 @@ NTSYS(NtMapViewOfSection) {
 }
 
 NTSYS(NtMapViewOfSectionEx) {
-    return map_view(c, c.arg(0), c.arg(1), c.arg(2), 0, c.arg(3), c.arg(4), c.arg32(5), c.arg32(6));
+    u64 highest = 0;
+    for (u32 i = 0; c.arg(7) && i < c.arg32(8); ++i)  // MEM_EXTENDED_PARAMETER, as for NtAllocateVirtualMemoryEx
+        if (const u64 at = c.arg(7) + 16 * i, val = *gp<u64>(at + 8); (*gp<u64>(at) & 0xFF) == 1 && val) highest = *gp<u64>(val + 8);
+    return map_view(c, c.arg(0), c.arg(1), c.arg(2), highest, c.arg(3), c.arg(4), c.arg32(5), c.arg32(6));
 }
 
 NTSYS(NtExtendSection) {  // handle, size (in and out)

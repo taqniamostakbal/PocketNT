@@ -11,6 +11,7 @@ struct Window;
 namespace dca {
 constexpr u64 mxWorldToDevice = 0x20;  // {f32 11, 12, 21, 22, dx, dy; i32 dx, dy; u32 accel}, in sixteenths
 constexpr u64 iMapMode = 0x68;
+constexpr u64 dwLayout = 0x6c;  // LAYOUT_*, for GetLayout
 constexpr u64 dpiScale = 0x88;  // how much larger the device is than the program knows
 constexpr u64 ulDirty = 0x98;
 constexpr u64 hbrush = 0xa0;
@@ -55,12 +56,24 @@ inline u32 to_pixel(u32 cr) { return ((cr & 0xFF) << 16) | (cr & 0xFF00) | ((cr 
 inline u32 to_colorref(u32 px) { return ((px & 0xFF) << 16) | (px & 0xFF00) | ((px >> 16) & 0xFF); }
 
 struct Point { i32 x, y; };
+
+// The program's coordinates to the surface's; a rectangle also back. The same for both where x counts from the right.
+inline Rect on_surface(const Dc& d, const Rect& r) {
+    if (!d.mirrored()) return offset(r, d.org_x, d.org_y);
+    return Rect{d.axis() - r.right, r.top + d.org_y, d.axis() - r.left, r.bottom + d.org_y};
+}
+inline Rect from_surface(const Dc& d, const Rect& r) {
+    if (!d.mirrored()) return offset(r, -d.org_x, -d.org_y);
+    return Rect{d.axis() - r.right, r.top - d.org_y, d.axis() - r.left, r.bottom - d.org_y};
+}
+inline i32 pixel_x(const Dc& d, i32 x) { return d.mirrored() ? d.axis() - 1 - x : d.org_x + x; }
 // A closed polygon, and an ellipse or rounded rectangle as one.
 Rects polygon_rects(const std::vector<Point>& v);
 std::vector<Point> ellipse_points(const Rect& r, i32 round_w, i32 round_h);
 
 // Works out the matrix gdi32 maps points with, from the DC's origins and world transform.
 void update_matrix(Dc& d);
+void set_layout(Dc& d, u32 layout);  // LAYOUT_*
 std::shared_ptr<Dc> new_dc(std::shared_ptr<Bitmap> surface, bool memory);
 // The bounds of what a DC may draw in, in surface coordinates.
 Rect dc_bounds(Dc& d);
@@ -89,16 +102,28 @@ i32 draw_text(Dc& d, FontInstance& f, i32 x, i32 baseline, const char16_t* s, si
 void world_scale(const Dc& d, float& x, float& y);
 std::shared_ptr<FontInstance> dc_font(Dc& d, float scale = 1);
 i32 text_width(FontInstance& f, const char16_t* s, size_t n, bool glyphs = false);
+// bidi.cpp: a line of text as it is drawn from the left, in a window that is laid out from the right or not; from: where each
+// character was.
+std::u16string as_drawn(const std::u16string& s, bool rtl, std::vector<i32>* from = nullptr);
+i32 line_width(FontInstance& f, const std::u16string& s);
+// Left and right of one character, from the side where the line begins.
+Rect letter_at(FontInstance& f, const std::u16string& s, i32 mark, bool rtl);
 
 // A painter draws on the surface of a window's top-level window, in screen coordinates,
 // where the window shows.
+// In a window that is laid out from the right (WS_EX_LAYOUTRTL) they are mirrored in its rectangle.
 struct Painter {
     explicit Painter(Window* w, bool whole = true);
+    void mirror(const Rect& in) { flip = true, axis = in.left + in.right; }
+    bool flip = false;
+    i32 axis = 0;
+    Rect place(const Rect& r) const { return flip ? Rect{axis - r.right, r.top, axis - r.left, r.bottom} : r; }
     Painter(u32* pixels, i32 width, i32 height, const Rect& clip);  // any picture, such as the screen
     Dc d;
     void fill(const Rect& r, u32 pixel);
     void fill(const Rect& r, u32 pixel, const Rect& clip);
     void text(const Rect& clip, i32 x, i32 y, const std::u16string& s, u32 pixel, bool bold = false);
+    Rect letter(const std::u16string& s, i32 mark, bool bold);  // left and right of one, from where text() was told to begin
     void line(i32 x0, i32 y0, i32 x1, i32 y1, u32 pixel);  // 45 degrees or straight, end included
 };
 

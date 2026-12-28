@@ -158,8 +158,8 @@ NTSYS(NtPowerInformation) {
         return request_action(a);
     }
     if ((level == PowerRequestCreate || level == PlmPowerRequestCreate) && len >= 8)
-        *gp<u64>(c.arg(3)) = handles().insert(std::make_shared<PowerRequest>(), 0x1F0003);
-    if (level == 0x3A && len >= 8) *gp<u64>(c.arg(3)) = handles().insert(std::make_shared<Event>(true, false), 0x1F0003);
+        put_word(c.arg(3), handles().insert(std::make_shared<PowerRequest>(), 0x1F0003));
+    if (level == 0x3A && len >= 8) put_word(c.arg(3), handles().insert(std::make_shared<Event>(true, false), 0x1F0003));
     if (level == ProcessorInformation || level == ProcessorInformationEx) {  // {number, MHz at most, now, allowed, deepest idle state, the one now} of each
         const auto cpus = cpu_times();
         for (u32 i = 0; i < cpus.size() && (i + 1) * 24 <= len; ++i) {

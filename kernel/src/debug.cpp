@@ -61,6 +61,13 @@ u32* slot_for(u32 insn) {
     __builtin___clear_cache(reinterpret_cast<char*>(at), reinterpret_cast<char*>(at + 2));
     return at;
 }
+// Makes code writable. Android lets nobody run a page of a file that was changed, so it becomes memory of its own.
+bool own_pages(u64 at, size_t len) {
+    std::string was(gp<char>(at), len);
+    if (mmap(gp<void>(at), len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) return false;
+    std::memcpy(gp<void>(at), was.data(), len);
+    return true;
+}
 }  // namespace
 
 void debug_image_mapped(const std::string& path, u64 base) {
@@ -84,7 +91,7 @@ void debug_image_mapped(const std::string& path, u64 base) {
         u64 at = base + rva, page = at & ~4095ull;
         u32 insn = *gp<u32>(at);
         bool ok = conditional(insn) || (insn & 0xFC000000) == 0x94000000 || (insn & 0xFFE0FFE0) == 0xAA0003E0 || insn == kPacibsp || relocatable(insn);
-        if (!ok || mprotect(gp<void>(page), 4096, PROT_READ | PROT_WRITE) != 0) {
+        if (!ok || !own_pages(page, 4096)) {
             logf("[trace] cannot break at %s (%08x)", one.c_str(), insn);
             continue;
         }
@@ -111,7 +118,7 @@ void debug_image_mapped(const std::string& path, u64 base) {
         u32 size = *gp<u32>(h + 8), rva = *gp<u32>(h + 12), flags = *gp<u32>(h + 36);
         if (!(flags & 0x20000000)) continue;
         u64 at = base + rva, end = at + ((size + 4095) & ~4095u);
-        if (mprotect(gp<void>(at), end - at, PROT_READ | PROT_WRITE) != 0) continue;
+        if (!own_pages(at, end - at)) continue;
         // Constants among the code can look like such an instruction: leave alone what is loaded.
         std::unordered_set<u64> data;
         for (u64 p = at; p + 4 <= at + size; p += 4) {

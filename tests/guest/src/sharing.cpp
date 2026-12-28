@@ -2,6 +2,7 @@
 #include <windows.h>
 
 #include <cstdio>
+#include <initializer_list>
 
 static const wchar_t kFile[] = L"c:\\t\\sharing.txt", kOther[] = L"c:\\t\\sharing2.txt";
 static const DWORD R = GENERIC_READ, W = GENERIC_WRITE, SR = FILE_SHARE_READ, SW = FILE_SHARE_WRITE, SD = FILE_SHARE_DELETE;
@@ -46,6 +47,13 @@ int main(int argc, char **) {
     if (argc > 1) return open(R, SR | SW | SD) == INVALID_HANDLE_VALUE ? static_cast<int>(GetLastError()) : 0;
     setvbuf(stdout, nullptr, _IONBF, 0);
     make(kFile);
+    for (const wchar_t *path : {L"c:\\t\\SHARING.TXT", L"c:\\T\\Sharing.txt", L"c:\\t\\sharing.txt.missing", L"c:\\t\\sharing.missing\\file"}) {
+        WIN32_FILE_ATTRIBUTE_DATA data{};
+        if (GetFileAttributesExW(path, GetFileExInfoStandard, &data))
+            printf("size: %lu\n", data.nFileSizeLow);
+        else
+            printf("lookup error: %lu\n", GetLastError());
+    }
     second("read, both share reading", R, SR, R, SR);
     second("read, the first shares nothing", R, 0, R, SR | SW | SD);
     second("read, the second shares nothing", R, SR, R, 0);
@@ -107,6 +115,18 @@ int main(int argc, char **) {
     DWORD n;
     ReadFile(h, text, 10, &n, nullptr);
     printf("the file has '%s'\n", text);
+
+    // What is written to a page that has become one to copy stays in this view.
+    char *q = static_cast<char *>(MapViewOfFile(map, FILE_MAP_READ, 0, 0, 0));
+    DWORD was = 0;
+    const BOOL copies = VirtualProtect(q, 1, PAGE_WRITECOPY, &was);
+    q[0] = 'X';
+    printf("a page to copy: %d, was %lx, this view has '%c', the other '%c'", copies, was, q[0], p[0]);
+    UnmapViewOfFile(q);
+    text[0] = 0;
+    SetFilePointer(h, 0, nullptr, FILE_BEGIN);
+    ReadFile(h, text, 1, &n, nullptr);
+    printf(", the file '%c'\n", text[0]);
     UnmapViewOfFile(p);
     CloseHandle(map);
     CloseHandle(h);

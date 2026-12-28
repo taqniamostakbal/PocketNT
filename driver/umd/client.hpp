@@ -44,6 +44,11 @@ public:
     u32 flush();                            // returns the number of the submission it has ended
     bool done(u32 serial) const { return int(header_->completed - serial) >= 0; }
     bool wait(u32 serial);                  // flushes if it has to
+    bool known(u32 allocation) {  // to the kernel: Escape::Known
+        u32 b = 0;
+        u64 p = 0;
+        return escape(gpu::Escape::Known, allocation, b, p) && b;
+    }
     bool lost() const { return header_->lost; }
 
     Slice take(u32 size, gpu::ArenaKind kind);

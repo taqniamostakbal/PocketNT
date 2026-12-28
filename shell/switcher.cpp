@@ -84,8 +84,7 @@ static void draw() {
         if (!g_held) c.symbol(0xE711, close_button(i), ui::kFaint, 10);
         int top = r.top + px(38), room = r.bottom - px(12) - top;
         if (e.picture)
-            BitBlt(c.dc, r.left + (tile_width() - e.picture->width) / 2, top + (room - e.picture->height) / 2, e.picture->width,
-                   e.picture->height, e.picture->dc, 0, 0, SRCCOPY);
+            c.picture(*e.picture, r.left + (tile_width() - e.picture->width) / 2, top + (room - e.picture->height) / 2);
         else
             c.icon(e.icon, r.left + (tile_width() - px(32)) / 2, top + (room - px(32)) / 2, px(32));
     }
@@ -146,7 +145,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             if (LOWORD(wp) == WA_INACTIVE && g_shown && !g_held) hide();
             return 0;
         case WM_LBUTTONUP: {
-            POINT p{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+            const POINT p = Canvas::pointer(w, lp);
             for (int i = 0; i < static_cast<int>(g_all.size()); i++) {
                 RECT r = tile(i), x = close_button(i);
                 if (!PtInRect(&r, p)) continue;
@@ -168,8 +167,9 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             int n = static_cast<int>(g_all.size()), by = 0;
             if (wp == VK_ESCAPE) return hide(), 0;
             if (wp == VK_RETURN || wp == VK_SPACE) return choose(g_selected), 0;
-            if (wp == VK_LEFT) by = -1;
-            if (wp == VK_RIGHT || wp == VK_TAB) by = 1;
+            if (wp == VK_LEFT) by = Canvas::from_right ? 1 : -1;
+            if (wp == VK_RIGHT) by = Canvas::from_right ? -1 : 1;
+            if (wp == VK_TAB) by = 1;
             if (wp == VK_UP) by = -g_columns;
             if (wp == VK_DOWN) by = g_columns;
             if (by && n) {

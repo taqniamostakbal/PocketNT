@@ -271,10 +271,15 @@ bool UdfReader::read_dir(u32 icb_lbn, std::vector<UdfEntry>& out) {
             e.icb_lbn = child_icb;
             e.is_dir = (chars & 0x02) != 0;
             bool child_dir = e.is_dir;
+            u64 child_size = 0;
             std::vector<UdfExtent> unused_ext;
             std::vector<u8> unused_inline;
-            read_fe(child_icb, child_dir, e.size, unused_ext, unused_inline);
-            e.is_dir = child_dir;
+            if (read_fe(child_icb, child_dir, child_size, unused_ext, unused_inline)) {
+                e.is_dir = child_dir;
+                e.size = child_size;
+            } else {
+                continue;  // skip unreadable or malformed child descriptor
+            }
             if (!e.name.empty()) out.push_back(std::move(e));
         }
         pos += rec_len;
@@ -286,9 +291,11 @@ bool UdfReader::find_entry(const std::string& path, UdfEntry& out) {
     if (!mounted_) return false;
     UdfEntry cur{"", root_icb_lbn_, 0, true};
     size_t i = 0;
+    size_t depth = 0;
     while (i < path.size()) {
         while (i < path.size() && (path[i] == '/' || path[i] == '\\')) ++i;
         if (i >= path.size()) break;
+        if (++depth > 64) return false;  // guard against cyclic directory images
         size_t j = path.find_first_of("/\\", i);
         const std::string part = upper_copy(path.substr(i, j == std::string::npos ? path.size() - i : j - i));
         i = j == std::string::npos ? path.size() : j + 1;
@@ -313,6 +320,22 @@ bool UdfReader::list_dir(const std::string& path, std::vector<UdfEntry>& out) {
     UdfEntry dir;
     if (!find_entry(path, dir) || !dir.is_dir) return false;
     return read_dir(dir.icb_lbn, out);
+}
+
+bool UdfReader::where(const UdfEntry& entry, std::vector<DiscExtent>& out, std::vector<u8>& contents) {
+    bool is_dir = false;
+    u64 left = 0;
+    std::vector<UdfExtent> extents;
+    if (!read_fe(entry.icb_lbn, is_dir, left, extents, contents) || is_dir) return false;
+    out.clear();
+    for (const UdfExtent& e : extents) {
+        const u64 n = std::min<u64>(e.length, left);
+        if (!n) break;
+        const u64 at = u64(partition_start_) * dev_.block_size() + u64(e.lbn) * sector_size_;
+        out.push_back({e.recorded ? at : kZeros, n});
+        left -= n;
+    }
+    return true;
 }
 
 bool UdfReader::read_file(const UdfEntry& entry, u64 offset, u32 len, void* out, u32& out_read) {

@@ -127,7 +127,8 @@ std::string collect(Query& q) {
                 out.resize(at + 0x10);
                 out.append(reinterpret_cast<const char*>(p.name.c_str()), (p.name.size() + 1) * 2);
                 align();
-                put(at + 4, id - 1);
+                // The group's number in the upper half. Task Manager finds the sum of all by its number, not by its name.
+                put(at + 4, p.name == u"_Total" ? 0xFFFFFFFF : p.name == u"0,_Total" ? 0xFFFF : id - 1);
                 put(at + 8, static_cast<u32>(out.size() - at));
                 u32 counters = 0;
                 for (u32 k = 0; k <= 34; ++k) {
@@ -174,7 +175,7 @@ NTSTATUS pcw_ioctl(Call& c, const std::shared_ptr<File>& f, u32 code, u64 in, u3
             auto object = make_fd_file(-1, false, Device::Pcw);
             attach_endpoint(*object, -1);
             if (code == 0x224003) object->state = std::make_shared<Query>();
-            *gp<u64>(out) = handles().insert(object, 0x1F0003);
+            put_word(out, handles().insert(object, 0x1F0003));
             info = 8;
             break;
         }

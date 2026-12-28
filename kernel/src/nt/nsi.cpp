@@ -252,38 +252,30 @@ void route_row(const Interface& i, bool v6, const void* prefix, u8 len, const vo
 
 enum : u32 { MOD_IPV4 = 0xEB004A00, MOD_IPV6 = 0xEB004A01, MOD_UDP = 0xEB004A02, MOD_TCP = 0xEB004A03, MOD_NDIS = 0xEB004A11 };
 
-// Linux' tables of sockets, as TCP's and UDP's.
-void socket_rows(const char* file, bool tcp, bool v6, std::vector<Row>& rows) {
-    FILE* f = std::fopen(file, "re");  // apps may not read these: then there are none
-    if (!f) return;
-    char line[512];
-    (void)std::fgets(line, sizeof line, f);
-    while (std::fgets(line, sizeof line, f)) {
-        char la[40], ra[40];
-        unsigned lp, rp, state;
-        if (std::sscanf(line, " %*d: %39[0-9A-F]:%X %39[0-9A-F]:%X %X", la, &lp, ra, &rp, &state) != 5) continue;
-        auto address = [&](const char* t, unsigned port) {
-            std::string a(28, '\0');
-            put<u16>(a, 0, v6 ? 23 : 2);
-            put<u16>(a, 2, htons(static_cast<u16>(port)));
-            for (int w = 0; w < (v6 ? 4 : 1); ++w) {
-                unsigned v = 0;
-                std::sscanf(t + 8 * w, "%8X", &v);
-                put<u32>(a, (v6 ? 8 : 4) + 4 * static_cast<size_t>(w), v);
-            }
-            return a;
+// TCP's and UDP's sockets. Of TCP's there are three tables: of all, of the connections, and of those that listen.
+void socket_rows(bool tcp, u32 table, std::vector<Row>& rows) {
+    for (const ListedSocket& l : listed_sockets()) {
+        if (l.tcp != tcp || (tcp && table == (l.listening ? 4 : 5))) continue;
+        auto address = [](const sockaddr_in6& a) {
+            std::string k(28, '\0');
+            const bool v6 = a.sin6_family == AF_INET6;
+            put<u16>(k, 0, v6 ? 23 : 2);
+            put<u16>(k, 2, a.sin6_port);
+            if (v6) put_bytes(k, 8, &a.sin6_addr, 16), put<u32>(k, 24, a.sin6_scope_id);
+            else put_bytes(k, 4, &reinterpret_cast<const sockaddr_in&>(a).sin_addr, 4);
+            return k;
         };
-        static const u8 states[] = {0, 5, 3, 4, 6, 7, 11, 1, 8, 9, 2, 10, 4};  // TCP_* -> MIB_TCP_STATE_*
         Row r;
-        r.part[0] = address(la, lp);
+        r.part[0] = address(l.local);
         if (tcp) {
-            r.part[0] += address(ra, rp);
+            r.part[0] += address(l.remote);
             r.part[2].resize(0x10);
-            put<u32>(r.part[2], 0, state < 13 ? states[state] : 1);
+            put<u32>(r.part[2], 0, l.listening ? 2 : 5);  // MIB_TCP_STATE_LISTEN, _ESTAB
         }
+        r.part[3].resize(0x20);
+        put<u32>(r.part[3], 12, static_cast<u32>(l.pid));
         rows.push_back(std::move(r));
     }
-    std::fclose(f);
 }
 
 bool table_rows(u32 module, u32 table, std::vector<Row>& rows) {
@@ -311,9 +303,7 @@ bool table_rows(u32 module, u32 table, std::vector<Row>& rows) {
     if (module == MOD_TCP || module == MOD_UDP) {
         bool tcp = module == MOD_TCP;
         if (table != (tcp ? 3u : 1u) && table != 4 && table != 5) return false;
-        if (tcp && table != 3) return true;
-        socket_rows(tcp ? "/proc/net/tcp" : "/proc/net/udp", tcp, false, rows);
-        socket_rows(tcp ? "/proc/net/tcp6" : "/proc/net/udp6", tcp, true, rows);
+        socket_rows(tcp, table, rows);
         return true;
     }
     auto all = interfaces();
@@ -345,6 +335,8 @@ bool table_rows(u32 module, u32 table, std::vector<Row>& rows) {
                 put<u32>(r.part[1], 0x1C, i.type == 24 ? 75 : i.gateway ? 25 : 50);  // metric
                 put<u32>(r.part[1], 0x20, 30000);                                      // reachable for, ms
                 put<u32>(r.part[1], 0x24, 1000);
+                // The zone it is in of each scope: interface, link and subnet have the interface's number, wider ones are all one.
+                for (u32 scope = 1; scope < 16; ++scope) put<u32>(r.part[1], 0x38 + 4 * scope, scope < 4 ? i.index : 1);
                 put<u32>(r.part[1], 0x78, i.mtu);
                 put<u32>(r.part[1], 0x7C, v6 ? 64 : 0);
                 put<u32>(r.part[2], 0x00, i.up);
@@ -433,6 +425,17 @@ bool best_route(bool v6, u64 key, u32 key_size, Row& out) {
     return true;
 }
 
+// What a request says. A 32-bit program's has pointers and sizes of 32 bits: {two, module, table, two numbers}, then what is asked
+// for, as pairs of an address and a size.
+struct Asked {
+    u64 in;
+    u32 len;
+    static u32 off(u32 o) { return o >= 0x28 ? 0x18 + (o - 0x28) / 2 : o == 0x24 ? 0x14 : o / 2; }
+    u32 number(u32 o) const { return *gp<u32>(in + (g_wow ? off(o) : o)); }
+    u64 word(u32 o) const { return g_wow ? number(o) : *gp<u64>(in + o); }
+    bool has(u32 n) const { return len >= (g_wow ? off(n) : n); }
+};
+
 void copy_part(const std::string& s, u64 to, u32 n) {
     std::memset(gp<void>(to), 0, n);
     std::memcpy(gp<void>(to), s.data(), std::min<size_t>(n, s.size()));
@@ -442,36 +445,37 @@ void copy_part(const std::string& s, u64 to, u32 n) {
 
 NTSTATUS nsi_ioctl(u32 code, u64 in, u32 in_len, u64 out, u32 out_len, u64& info) {
     info = 0;
-    if (code == 0x12001F && in_len >= 0x48) {  // register for changes: {.., +0x40: where a handle goes}
+    const Asked q{in, in_len};
+    if (code == 0x12001F && q.has(0x48)) {  // register for changes: {.., +0x40: where a handle goes}
         static std::atomic<u64> next{1};
-        if (u64 to = *gp<u64>(in + 0x40)) *gp<u64>(to) = next++;
+        if (u64 to = q.word(0x40)) put_word(to, next++);
         alpc_nsi_service();
         return st::SUCCESS;
     }
     if (code == 0x120023) return st::SUCCESS;  // the end of that
     // Set a row {.., +0x24 action, +0x28 key, size, +0x38 data, size}. For the table of echo requests
     // that sends one (6), and forgets it (7).
-    if (code == 0x120013 && in_len >= 0x48 && *gp<u64>(in + 0x10) && *gp<u32>(in + 0x18) == 4) {
-        u32 module = *gp<u32>(*gp<u64>(in + 0x10) + 8), action = *gp<u32>(in + 0x24);
+    if (code == 0x120013 && q.has(0x48) && q.word(0x10) && q.number(0x18) == 4) {
+        u32 module = *gp<u32>(q.word(0x10) + 8), action = q.number(0x24);
         bool v6 = module == MOD_IPV6;
         if ((v6 || module == MOD_IPV4) && action == 7) return st::SUCCESS;
-        if ((v6 || module == MOD_IPV4) && action == 6 && *gp<u32>(in + 0x30) >= 0x20 && *gp<u32>(in + 0x40) >= (v6 ? 0x58 : 0x48))
-            return icmp_echo(v6, *gp<u64>(in + 0x28), *gp<u64>(in + 0x38));
+        if ((v6 || module == MOD_IPV4) && action == 6 && q.number(0x30) >= 0x20 && q.number(0x40) >= (v6 ? 0x58 : 0x48))
+            return icmp_echo(v6, q.word(0x28), q.word(0x38));
     }
     if (code != 0x120007 && code != 0x12000F && code != 0x12001B) {
         PN_INFO("[nsi] request %x (%u bytes) not supported", code, in_len);
         for (u32 i = 0; i + 8 <= in_len; i += 8) PN_TRACE("    +%02x: %016llx", i, (unsigned long long)*gp<u64>(in + i));
         return st::NOT_SUPPORTED;
     }
-    if (in_len < 0x50) return st::INVALID_PARAMETER;
-    u64 id = *gp<u64>(in + 0x10);
+    if (!q.has(0x48)) return st::INVALID_PARAMETER;
+    u64 id = q.word(0x10);
     if (!id) return st::INVALID_PARAMETER;
-    u32 module = *gp<u32>(id + 8), table = *gp<u32>(in + 0x18);
+    u32 module = *gp<u32>(id + 8), table = q.number(0x18);
     std::vector<Row> rows;
     if (table == 0 && (module == MOD_IPV4 || module == MOD_IPV6) && (code == 0x120007 || code == 0x12000F)) {
         Row r;
-        u64 key = *gp<u64>(in + 0x28);
-        u32 size = *gp<u32>(in + 0x30);
+        u64 key = q.word(0x28);
+        u32 size = q.number(0x30);
         if (!key || !best_route(module == MOD_IPV6, key, size, r)) return 0xC000023C;  // STATUS_NETWORK_UNREACHABLE
         r.part[0].assign(gp<char>(key), size);  // so that it is found below
         rows.push_back(std::move(r));
@@ -485,15 +489,15 @@ NTSTATUS nsi_ioctl(u32 code, u64 in, u32 in_len, u64 out, u32 out_len, u64& info
             if (!size || (r.part[0].size() >= size && std::memcmp(r.part[0].data(), gp<void>(key), size) == 0)) return &r;
         return nullptr;
     };
-    u64 key = *gp<u64>(in + 0x28);
-    u32 key_size = *gp<u32>(in + 0x30);
+    u64 key = q.word(0x28);
+    u32 key_size = q.number(0x30);
     switch (code) {
         case 0x120007: {  // one field: {..., kind of part, data, size, offset}
             Row* r = find(key, key ? key_size : 0);
             if (!r) return st::NOT_FOUND;
-            const std::string& p = r->part[1 + std::min<u32>(*gp<u32>(in + 0x38), 2)];
-            u64 to = *gp<u64>(in + 0x40);
-            u32 n = *gp<u32>(in + 0x48), at = *gp<u32>(in + 0x4C);
+            const std::string& p = r->part[1 + std::min<u32>(q.number(0x38), 2)];
+            u64 to = q.word(0x40);
+            u32 n = q.number(0x48), at = *gp<u32>(in + (g_wow ? 0x2C : 0x4C));
             copy_part(at < p.size() ? p.substr(at) : std::string(), to, n);
             info = out_len;
             return st::SUCCESS;
@@ -502,22 +506,22 @@ NTSTATUS nsi_ioctl(u32 code, u64 in, u32 in_len, u64 out, u32 out_len, u64& info
             Row* r = find(key, key ? key_size : 0);
             if (!r) return st::NOT_FOUND;
             for (int k = 1; k < 4; ++k)
-                if (u64 to = *gp<u64>(in + 0x28 + 16ull * k)) copy_part(r->part[k], to, *gp<u32>(in + 0x30 + 16ull * k));
+                if (u64 to = q.word(0x28 + 16 * k)) copy_part(r->part[k], to, q.number(0x30 + 16 * k));
             info = out_len;
             return st::SUCCESS;
         }
         case 0x12001B: {  // the whole table
-            if (in_len < 0x70) return st::INVALID_PARAMETER;
-            u64 room = *gp<u64>(in + 0x68);
+            if (!q.has(0x70)) return st::INVALID_PARAMETER;
+            u64 room = q.word(0x68);
             bool any = false;
             for (int k = 0; k < 4; ++k) {
-                u64 to = *gp<u64>(in + 0x28 + 16ull * k);
-                u32 n = *gp<u32>(in + 0x30 + 16ull * k);
+                u64 to = q.word(0x28 + 16 * k);
+                u32 n = q.number(0x30 + 16 * k);
                 if (!to || !n) continue;
                 any = true;
                 for (u64 i = 0; i < rows.size() && i < room; ++i) copy_part(rows[i].part[k], to + n * i, n);
             }
-            *gp<u64>(in + 0x68) = any ? std::min<u64>(room, rows.size()) : rows.size();
+            put_word(in + (g_wow ? 0x38 : 0x68), any ? std::min<u64>(room, rows.size()) : rows.size());
             info = out_len;
             return any && rows.size() > room ? 0x80000005 : st::SUCCESS;
         }

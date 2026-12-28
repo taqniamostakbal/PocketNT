@@ -101,7 +101,7 @@ if command -v zig >/dev/null; then
     result "keyboard for a drawn caret" "$r"
 fi
 
-# The app says what is wrong with a 32-bit program.
+# A 32-bit program runs, or where Windows' part for it is missing, the app says what is wrong.
 if command -v zig >/dev/null; then
     echo 'int main() { return 0; }' > build/guest/x86.c
     zig cc -target x86-windows-gnu -s -o build/guest/x86.exe build/guest/x86.c
@@ -111,9 +111,10 @@ if command -v zig >/dev/null; then
     more "--es run 'pntshell.exe	run	C:\Windows\Temp\x86.exe'"
     for ((i = 0; i < 20; i++)); do
         adb logcat -d -s PocketNT:I | grep 'to Android: x86' >/dev/null && break
+        adb shell "run-as $ID grep -aE '\[boot\] C:.Windows.Temp.x86.exe' files/pocketnt.log" 2>/dev/null | grep . >/dev/null && break
         sleep 1
     done
-    [ $i -lt 20 ] && r= || r="nothing said"
+    [ $i -lt 20 ] && r= || r="does not run, and nothing said"
     result "a 32-bit program" "$r"
 fi
 

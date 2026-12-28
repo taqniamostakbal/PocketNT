@@ -67,8 +67,9 @@ public:
         std::function<void(u64 at, const u8* data, size_t n)> write;
     };
     // Unpacks them with several threads; write() is called from any of them. progress(n) gets the bytes done since
-    // the last call and returns whether to go on.
-    void extract(std::vector<Wanted> wanted, int threads, const std::function<bool(u64)>& progress) const;
+    // the last call and returns whether to go on. packed(n), before the first, says how much of the image it takes.
+    void extract(std::vector<Wanted> wanted, int threads, const std::function<bool(u64)>& progress,
+                 const std::function<void(u64)>& packed = {}) const;
 
 private:
     enum Format { None, Xpress, Lzx, Lzms };

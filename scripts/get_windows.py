@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Downloads the Windows image the app uses from Microsoft and checks it.
 
-    scripts/get_windows.py en|zh|ar FILE
+    scripts/get_windows.py LANGUAGE FILE    (en, zh, de, ...: those in WindowsImage.java)
 
 The address and the hash are read from WindowsImage.java, so there is one list only.
 """
@@ -17,9 +17,8 @@ language, out = sys.argv[1:]
 text = SOURCE.read_text(encoding="utf-8")
 server = re.search(r'SERVER = "([^"]+)"', text)[1]
 builds = dict(re.findall(r'(BUILD_\w+) = "([^"]+)"', text))
-text = text[text.index("static final WindowsImage[] ALL"):text.index("};", text.index("static final WindowsImage[] ALL"))]
 for build, lang, ident, culture, size, sha in re.findall(
-        r'new WindowsImage\(\w+, (BUILD_\w+), "(\w+)",\s*"([^"]+)",\s*"([^"]+)",\s*(\d+)L,\s*"(\w{64})"', text):
+        r'new WindowsImage\(\w+, (BUILD_\w+), "([\w-]+)", "[^"]+", "[^"]+",\s*"([^"]+)",\s*"([^"]+)",\s*(\d+)L,\s*"(\w{64})"', text):
     if lang == language:
         break
 else:

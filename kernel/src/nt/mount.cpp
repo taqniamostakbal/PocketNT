@@ -7,6 +7,7 @@
 #include "../fs.hpp"
 #include "../log.hpp"
 #include "../syscall.hpp"
+#include "disc.hpp"
 #include "mount.hpp"
 
 namespace pn {
@@ -56,7 +57,7 @@ NTSTATUS mount_ioctl(u32 code, u64 in, u32 in_len, u64 out, u32 out_len, u64& in
         struct Point { const Volume* v; std::u16string link; };
         std::vector<Point> points;
         for (auto& v : volumes())
-            for (const std::u16string& l : {letter_link(v), name_link(v)})
+            if (present(v)) for (const std::u16string& l : {letter_link(v), name_link(v)})
                 if ((link.empty() || find(link) == &v) && (device.empty() || device == v.device())) points.push_back({&v, l});
         if (points.empty()) return st::OBJECT_NAME_NOT_FOUND;
         u32 need = 8 + 24 * static_cast<u32>(points.size());

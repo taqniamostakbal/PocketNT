@@ -1,5 +1,5 @@
 config: 0, 1 path, 2 modes
-query: the display in use, or not supported (26H2, so far)
+query: the display in use
 output: \\.\DISPLAY1, as big as the screen: yes, the primary monitor: yes
 60 pictures: 0, a second: yes
 [exit 0]

@@ -1,7 +1,7 @@
 // pntvk: Android-side Vulkan daemon for Windows Vulkan programs (driver/vulkan).
 // Mirrors pntgpu (driver/gpu/server.cpp):
-//   descriptor 0: SOCK_SEQPACKET control socket to the kernel (queries + memory FD passing)
-//   descriptor 1: shared memfd containing pntvk::Header + pntvk::kRingSize command ring
+//   descriptor 3: SOCK_SEQPACKET control socket to the kernel (queries + memory FD passing)
+//   descriptor 4: shared memfd containing pntvk::Header + pntvk::kRingSize command ring
 //
 // Supports `pntvk --probe` to check Vulkan availability and print basic device info.
 #include <fcntl.h>
@@ -50,6 +50,56 @@ struct LogicalDeviceState {
     u32 queue_family = 0;
 };
 
+struct ShaderModuleState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkShaderModule module = VK_NULL_HANDLE;
+};
+
+struct BufferState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkBuffer buffer = VK_NULL_HANDLE;
+    u64 size = 0;
+};
+
+struct MemoryState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkDeviceMemory memory = VK_NULL_HANDLE;
+    u64 size = 0;
+};
+
+struct ImageState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkImage image = VK_NULL_HANDLE;
+};
+
+struct ImageViewState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkImageView view = VK_NULL_HANDLE;
+};
+
+struct FenceState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkFence fence = VK_NULL_HANDLE;
+};
+
+struct SemaphoreState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkSemaphore semaphore = VK_NULL_HANDLE;
+};
+
+struct CommandPoolState {
+    u64 owner_device = 0;
+    VkDevice device = VK_NULL_HANDLE;
+    VkCommandPool pool = VK_NULL_HANDLE;
+};
+
 struct VulkanDaemon final : ControlHandler, Backend {
     Header* header = nullptr;
     VkInstance instance = VK_NULL_HANDLE;
@@ -58,6 +108,14 @@ struct VulkanDaemon final : ControlHandler, Backend {
     std::vector<u64> physical_handles;
     HandleTable<PhysicalDeviceState> physicals;
     HandleTable<LogicalDeviceState> devices;
+    HandleTable<ShaderModuleState> shaders;
+    HandleTable<BufferState> buffers;
+    HandleTable<MemoryState> memories;
+    HandleTable<ImageState> images;
+    HandleTable<ImageViewState> image_views;
+    HandleTable<FenceState> fences;
+    HandleTable<SemaphoreState> semaphores;
+    HandleTable<CommandPoolState> command_pools;
     u32 next_mem_id = 1;
 
     bool init(bool probe) {
@@ -279,9 +337,422 @@ struct VulkanDaemon final : ControlHandler, Backend {
             devices.erase(dh);
             if (st->device != VK_NULL_HANDLE) {
                 vkDeviceWaitIdle(st->device);
+                auto owned = [dh](const auto& o) { return o.owner_device == dh; };
+                for (auto& p : command_pools.take_if(owned)) vkDestroyCommandPool(p->device, p->pool, nullptr);
+                for (auto& iv : image_views.take_if(owned)) vkDestroyImageView(iv->device, iv->view, nullptr);
+                for (auto& im : images.take_if(owned)) vkDestroyImage(im->device, im->image, nullptr);
+                for (auto& b : buffers.take_if(owned)) vkDestroyBuffer(b->device, b->buffer, nullptr);
+                for (auto& sh : shaders.take_if(owned)) vkDestroyShaderModule(sh->device, sh->module, nullptr);
+                for (auto& f : fences.take_if(owned)) vkDestroyFence(f->device, f->fence, nullptr);
+                for (auto& s : semaphores.take_if(owned)) vkDestroySemaphore(s->device, s->semaphore, nullptr);
+                for (auto& m : memories.take_if(owned)) vkFreeMemory(m->device, m->memory, nullptr);
                 vkDestroyDevice(st->device, nullptr);
             }
             return 0;
+        }
+        case Op::DeviceWaitIdle: {
+            auto st = devices.get(read_handle(in, in_size));
+            if (!st || st->device == VK_NULL_HANDLE) return -1;
+            return vkDeviceWaitIdle(st->device) == VK_SUCCESS ? 0 : -1;
+        }
+        case Op::QueueWaitIdle: {
+            auto st = devices.get(read_handle(in, in_size));
+            if (!st || st->queue == VK_NULL_HANDLE) return -1;
+            return vkQueueWaitIdle(st->queue) == VK_SUCCESS ? 0 : -1;
+        }
+        case Op::RunTriangleTest: {
+            const u64 ph = in_size >= sizeof(u64) ? read_handle(in, in_size)
+                                                  : (physical_handles.empty() ? 0 : physical_handles[0]);
+            auto pd = physicals.get(ph);
+            if (!pd) return -1;
+            TriangleTestPayload res{};
+            (void)run_triangle_test(pd->device, &res);
+            out.resize(sizeof(res));
+            std::memcpy(out.data(), &res, sizeof(res));
+            return 0;
+        }
+        case Op::CreateShaderModule: {
+            if (in_size < sizeof(CreateShaderModuleReq)) return -1;
+            CreateShaderModuleReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto dev = devices.get(req.device);
+            if (!dev || req.code_size < 20 || (req.code_size & 3u) != 0) return -1;
+            if (sizeof(req) + req.code_size > in_size) return -1;
+            u32 magic = 0;
+            std::memcpy(&magic, in + sizeof(req), sizeof(magic));
+            if (magic != 0x07230203u) return -1;
+            VkShaderModuleCreateInfo smci{};
+            smci.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+            smci.codeSize = req.code_size;
+            smci.pCode = reinterpret_cast<const uint32_t*>(in + sizeof(req));
+            VkShaderModule mod = VK_NULL_HANDLE;
+            if (vkCreateShaderModule(dev->device, &smci, nullptr, &mod) != VK_SUCCESS || mod == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<ShaderModuleState>();
+            st->owner_device = req.device;
+            st->device = dev->device;
+            st->module = mod;
+            const u64 h = shaders.insert(std::move(st));
+            if (!h) {
+                vkDestroyShaderModule(dev->device, mod, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::DestroyShaderModule: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = shaders.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            shaders.erase(req.handle);
+            if (st->module != VK_NULL_HANDLE) vkDestroyShaderModule(st->device, st->module, nullptr);
+            return 0;
+        }
+        case Op::CreateBuffer: {
+            if (in_size < sizeof(CreateBufferReq)) return -1;
+            CreateBufferReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto dev = devices.get(req.device);
+            if (!dev || !req.size) return -1;
+            VkBufferCreateInfo bci{};
+            bci.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+            bci.size = req.size;
+            bci.usage = req.usage;
+            bci.sharingMode = static_cast<VkSharingMode>(req.sharing_mode);
+            VkBuffer buf = VK_NULL_HANDLE;
+            if (vkCreateBuffer(dev->device, &bci, nullptr, &buf) != VK_SUCCESS || buf == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<BufferState>();
+            st->owner_device = req.device;
+            st->device = dev->device;
+            st->buffer = buf;
+            st->size = req.size;
+            const u64 h = buffers.insert(std::move(st));
+            if (!h) {
+                vkDestroyBuffer(dev->device, buf, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::DestroyBuffer: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = buffers.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            buffers.erase(req.handle);
+            if (st->buffer != VK_NULL_HANDLE) vkDestroyBuffer(st->device, st->buffer, nullptr);
+            return 0;
+        }
+        case Op::GetBufferMemoryRequirements: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = buffers.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            VkMemoryRequirements mr{};
+            vkGetBufferMemoryRequirements(st->device, st->buffer, &mr);
+            MemoryRequirementsPayload p{};
+            p.size = mr.size;
+            p.alignment = mr.alignment;
+            p.memory_type_bits = mr.memoryTypeBits;
+            out.resize(sizeof(p));
+            std::memcpy(out.data(), &p, sizeof(p));
+            return 0;
+        }
+        case Op::AllocateMemory: {
+            if (in_size < sizeof(AllocateMemoryReq)) return -1;
+            AllocateMemoryReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto dev = devices.get(req.device);
+            if (!dev || !req.size || req.size > kMaxMemoryMapBytes) return -1;
+            VkMemoryAllocateInfo mai{};
+            mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+            mai.allocationSize = req.size;
+            mai.memoryTypeIndex = req.memory_type_index;
+            VkDeviceMemory mem = VK_NULL_HANDLE;
+            if (vkAllocateMemory(dev->device, &mai, nullptr, &mem) != VK_SUCCESS || mem == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<MemoryState>();
+            st->owner_device = req.device;
+            st->device = dev->device;
+            st->memory = mem;
+            st->size = req.size;
+            const u64 h = memories.insert(std::move(st));
+            if (!h) {
+                vkFreeMemory(dev->device, mem, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::FreeMemory: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = memories.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            memories.erase(req.handle);
+            if (st->memory != VK_NULL_HANDLE) vkFreeMemory(st->device, st->memory, nullptr);
+            return 0;
+        }
+        case Op::BindBufferMemory: {
+            if (in_size < sizeof(BindBufferMemoryReq)) return -1;
+            BindBufferMemoryReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto bst = buffers.get(req.buffer);
+            auto mst = memories.get(req.memory);
+            if (!bst || !mst || bst->owner_device != req.device || mst->owner_device != req.device) return -1;
+            if (req.offset > mst->size) return -1;
+            return vkBindBufferMemory(bst->device, bst->buffer, mst->memory, req.offset) == VK_SUCCESS ? 0 : -1;
+        }
+        case Op::CreateImage: {
+            if (in_size < sizeof(CreateImageReq)) return -1;
+            CreateImageReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto dev = devices.get(req.device);
+            if (!dev || !req.width || !req.height || !req.depth || !req.mip_levels || !req.array_layers) return -1;
+            VkImageCreateInfo ici{};
+            ici.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+            ici.imageType = static_cast<VkImageType>(req.image_type);
+            ici.format = static_cast<VkFormat>(req.format);
+            ici.extent = {req.width, req.height, req.depth};
+            ici.mipLevels = req.mip_levels;
+            ici.arrayLayers = req.array_layers;
+            ici.samples = static_cast<VkSampleCountFlagBits>(req.samples ? req.samples : 1);
+            ici.tiling = static_cast<VkImageTiling>(req.tiling);
+            ici.usage = req.usage;
+            ici.sharingMode = static_cast<VkSharingMode>(req.sharing_mode);
+            ici.initialLayout = static_cast<VkImageLayout>(req.initial_layout);
+            VkImage img = VK_NULL_HANDLE;
+            if (vkCreateImage(dev->device, &ici, nullptr, &img) != VK_SUCCESS || img == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<ImageState>();
+            st->owner_device = req.device;
+            st->device = dev->device;
+            st->image = img;
+            const u64 h = images.insert(std::move(st));
+            if (!h) {
+                vkDestroyImage(dev->device, img, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::DestroyImage: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = images.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            images.erase(req.handle);
+            if (st->image != VK_NULL_HANDLE) vkDestroyImage(st->device, st->image, nullptr);
+            return 0;
+        }
+        case Op::GetImageMemoryRequirements: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = images.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            VkMemoryRequirements mr{};
+            vkGetImageMemoryRequirements(st->device, st->image, &mr);
+            MemoryRequirementsPayload p{};
+            p.size = mr.size;
+            p.alignment = mr.alignment;
+            p.memory_type_bits = mr.memoryTypeBits;
+            out.resize(sizeof(p));
+            std::memcpy(out.data(), &p, sizeof(p));
+            return 0;
+        }
+        case Op::BindImageMemory: {
+            if (in_size < sizeof(BindImageMemoryReq)) return -1;
+            BindImageMemoryReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto ist = images.get(req.image);
+            auto mst = memories.get(req.memory);
+            if (!ist || !mst || ist->owner_device != req.device || mst->owner_device != req.device) return -1;
+            if (req.offset > mst->size) return -1;
+            return vkBindImageMemory(ist->device, ist->image, mst->memory, req.offset) == VK_SUCCESS ? 0 : -1;
+        }
+        case Op::CreateImageView: {
+            if (in_size < sizeof(CreateImageViewReq)) return -1;
+            CreateImageViewReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto ist = images.get(req.image);
+            if (!ist || ist->owner_device != req.device) return -1;
+            VkImageViewCreateInfo ivci{};
+            ivci.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+            ivci.image = ist->image;
+            ivci.viewType = static_cast<VkImageViewType>(req.view_type);
+            ivci.format = static_cast<VkFormat>(req.format);
+            ivci.subresourceRange = {req.aspect_mask, req.base_mip_level, req.level_count,
+                                     req.base_array_layer, req.layer_count};
+            VkImageView view = VK_NULL_HANDLE;
+            if (vkCreateImageView(ist->device, &ivci, nullptr, &view) != VK_SUCCESS || view == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<ImageViewState>();
+            st->owner_device = req.device;
+            st->device = ist->device;
+            st->view = view;
+            const u64 h = image_views.insert(std::move(st));
+            if (!h) {
+                vkDestroyImageView(ist->device, view, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::DestroyImageView: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = image_views.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            image_views.erase(req.handle);
+            if (st->view != VK_NULL_HANDLE) vkDestroyImageView(st->device, st->view, nullptr);
+            return 0;
+        }
+        case Op::CreateFence: {
+            if (in_size < sizeof(CreateFenceReq)) return -1;
+            CreateFenceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto dev = devices.get(req.device);
+            if (!dev) return -1;
+            VkFenceCreateInfo fci{};
+            fci.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+            fci.flags = req.flags;
+            VkFence f = VK_NULL_HANDLE;
+            if (vkCreateFence(dev->device, &fci, nullptr, &f) != VK_SUCCESS || f == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<FenceState>();
+            st->owner_device = req.device;
+            st->device = dev->device;
+            st->fence = f;
+            const u64 h = fences.insert(std::move(st));
+            if (!h) {
+                vkDestroyFence(dev->device, f, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::DestroyFence: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = fences.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            fences.erase(req.handle);
+            if (st->fence != VK_NULL_HANDLE) vkDestroyFence(st->device, st->fence, nullptr);
+            return 0;
+        }
+        case Op::GetFenceStatus: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = fences.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            const i32 status = static_cast<i32>(vkGetFenceStatus(st->device, st->fence));
+            out.resize(sizeof(i32));
+            std::memcpy(out.data(), &status, sizeof(status));
+            return 0;
+        }
+        case Op::WaitForFences: {
+            if (in_size < sizeof(WaitFenceReq)) return -1;
+            WaitFenceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = fences.get(req.fence);
+            if (!st || st->owner_device != req.device) return -1;
+            const i32 res = static_cast<i32>(vkWaitForFences(st->device, 1, &st->fence, VK_TRUE, req.timeout_ns));
+            out.resize(sizeof(i32));
+            std::memcpy(out.data(), &res, sizeof(res));
+            return 0;
+        }
+        case Op::ResetFences: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = fences.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            return vkResetFences(st->device, 1, &st->fence) == VK_SUCCESS ? 0 : -1;
+        }
+        case Op::CreateSemaphore: {
+            const u64 dh = read_handle(in, in_size);
+            auto dev = devices.get(dh);
+            if (!dev) return -1;
+            VkSemaphoreCreateInfo sci{};
+            sci.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+            VkSemaphore sem = VK_NULL_HANDLE;
+            if (vkCreateSemaphore(dev->device, &sci, nullptr, &sem) != VK_SUCCESS || sem == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<SemaphoreState>();
+            st->owner_device = dh;
+            st->device = dev->device;
+            st->semaphore = sem;
+            const u64 h = semaphores.insert(std::move(st));
+            if (!h) {
+                vkDestroySemaphore(dev->device, sem, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::DestroySemaphore: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = semaphores.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            semaphores.erase(req.handle);
+            if (st->semaphore != VK_NULL_HANDLE) vkDestroySemaphore(st->device, st->semaphore, nullptr);
+            return 0;
+        }
+        case Op::CreateCommandPool: {
+            if (in_size < sizeof(CreateCommandPoolReq)) return -1;
+            CreateCommandPoolReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto dev = devices.get(req.device);
+            if (!dev) return -1;
+            VkCommandPoolCreateInfo cpci{};
+            cpci.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+            cpci.queueFamilyIndex = req.queue_family_index;
+            cpci.flags = req.flags;
+            VkCommandPool pool = VK_NULL_HANDLE;
+            if (vkCreateCommandPool(dev->device, &cpci, nullptr, &pool) != VK_SUCCESS || pool == VK_NULL_HANDLE) return -1;
+            auto st = std::make_shared<CommandPoolState>();
+            st->owner_device = req.device;
+            st->device = dev->device;
+            st->pool = pool;
+            const u64 h = command_pools.insert(std::move(st));
+            if (!h) {
+                vkDestroyCommandPool(dev->device, pool, nullptr);
+                return -1;
+            }
+            out.resize(sizeof(u64));
+            std::memcpy(out.data(), &h, sizeof(u64));
+            return 0;
+        }
+        case Op::DestroyCommandPool: {
+            if (in_size < sizeof(DestroyResourceReq)) return -1;
+            DestroyResourceReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = command_pools.get(req.handle);
+            if (!st || st->owner_device != req.device) return -1;
+            command_pools.erase(req.handle);
+            if (st->pool != VK_NULL_HANDLE) vkDestroyCommandPool(st->device, st->pool, nullptr);
+            return 0;
+        }
+        case Op::ResetCommandPool: {
+            if (in_size < sizeof(ResetCommandPoolReq)) return -1;
+            ResetCommandPoolReq req{};
+            std::memcpy(&req, in, sizeof(req));
+            auto st = command_pools.get(req.pool);
+            if (!st || st->owner_device != req.device) return -1;
+            return vkResetCommandPool(st->device, st->pool, req.flags) == VK_SUCCESS ? 0 : -1;
         }
         default:
             return -1;
@@ -329,8 +800,6 @@ int main(int argc, char** argv) {
         return first && run_triangle_test(first->device) ? 0 : 1;
     }
 
-    constexpr int kCtlFd = 0;
-    constexpr int kRingFd = 1;
     const size_t map_size = static_cast<size_t>(kHeaderBytes) + kRingSize;
     void* map = mmap(nullptr, map_size, PROT_READ | PROT_WRITE, MAP_SHARED, kRingFd, 0);
     if (map == MAP_FAILED) return 1;
@@ -352,12 +821,12 @@ int main(int argc, char** argv) {
 
     RingView ring{reinterpret_cast<u8*>(map) + kHeaderBytes, kRingSize, &header->head, &header->tail};
     for (;;) {
-        const int cr = serve_control_once(kCtlFd, daemon);
+        const int cr = serve_control_once(kSocketFd, daemon);
         if (cr < 0) break;
         const DispatchStatus rs = serve_ring_once(*header, ring, daemon, 64);
         if (rs == DispatchStatus::Malformed || rs == DispatchStatus::HandlerError) break;
         if (cr == 0 && rs == DispatchStatus::Empty) {
-            pollfd p{kCtlFd, POLLIN, 0};
+            pollfd p{kSocketFd, POLLIN, 0};
             (void)poll(&p, 1, 2);
             if (p.revents & (POLLHUP | POLLERR | POLLNVAL)) break;
         }

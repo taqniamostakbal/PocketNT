@@ -260,7 +260,7 @@ u64 shm_alloc(u64 size) {
     HeapGuard g;
     Root* r = root();
     u64 total;
-    int bin = bin_of(size + sizeof(Block), total);
+    int bin = bin_of(std::max<u64>(size, 8) + sizeof(Block), total);  // room for the link of a free block, whatever is asked
     if (bin >= kBins) fatal("session: a block of %llu bytes", (unsigned long long)size);
     u64 b = r->bins[bin];
     const bool reused = b != 0;
@@ -369,7 +369,20 @@ static void launch(pid_t host, int liveness_write) {
 
 static void map_session() {
     void* p = map_at(kSessionBase, kSessionSize, PROT_READ | PROT_WRITE, MAP_SHARED, kSessionFd);
-    if (p != reinterpret_cast<void*>(kSessionBase)) fatal("cannot map the session: %s", strerror(errno));
+    if (p == reinterpret_cast<void*>(kSessionBase)) return;
+    const int why = errno;
+    // Some Android has put something of its own there: say what, or nobody can tell from a log.
+    if (FILE* f = fopen("/proc/self/maps", "re")) {
+        char line[512];
+        while (fgets(line, sizeof line, f)) {
+            unsigned long long from = 0, to = 0;
+            if (sscanf(line, "%llx-%llx", &from, &to) != 2 || from >= kSessionBase + kSessionSize || to <= kSessionBase) continue;
+            line[strcspn(line, "\n")] = 0;
+            fprintf(stderr, "in the session's place: %s\n", line);
+        }
+        fclose(f);
+    }
+    fatal("cannot map the session: %s", strerror(why));
 }
 
 static void keep_as(int fd, int want) {

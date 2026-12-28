@@ -32,6 +32,8 @@ public:
 
     bool list_dir(const std::string& path, std::vector<UdfEntry>& out);
     bool find_entry(const std::string& path, UdfEntry& out);
+    // Where the contents are, or the contents themselves when they are within the file's entry.
+    bool where(const UdfEntry& entry, std::vector<DiscExtent>& out, std::vector<u8>& contents);
     bool read_file(const UdfEntry& entry, u64 offset, u32 len, void* out, u32& out_read);
 
 private:

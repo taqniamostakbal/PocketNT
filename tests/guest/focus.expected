@@ -1,0 +1,20 @@
+  the window: focus
+its own child
+  the window: focus lost
+  its own child: focus
+  its own child: a
+the other thread takes it
+  its own child: focus lost
+  the other thread's: focus
+  its thread has: the other thread's
+  here: the other thread's
+  the other thread's: b
+taken back
+  the other thread's: focus lost
+  its own child: focus
+  its own child: c
+given to the other thread
+  its own child: focus lost
+  the other thread's: focus
+  the other thread's: d
+[exit 0]

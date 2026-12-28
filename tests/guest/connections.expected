@@ -1,0 +1,13 @@
+AcceptEx waits: 1
+accepted: 1, here 16 1, there 16 1
+all of TCP: 0, listening 1, connected 2, of others 0
+connections: 0, listening 0, connected 2, of others 0
+listeners: 0, listening 1, connected 0, of others 0
+after the end: 0, listening 0, connected 0, of others 0
+told of new addresses: 997, by now 258
+no longer: 1, 0
+adapters: 0, zones 1
+list of devices: 0, 1
+devices for input: 1, first: 0, 259
+classes of devices end with 25
+[exit 0]

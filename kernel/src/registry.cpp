@@ -5,6 +5,7 @@
 
 #include "roots.hpp"
 
+#include <asm/hwcap.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -16,10 +17,13 @@
 #include <filesystem>
 #include <map>
 #include <set>
+#include <string_view>
 #include <unordered_map>
 
 #include "boot.hpp"
 #include "log.hpp"
+#include "oldcpu.hpp"
+#include "../../shell/texts.hpp"
 #include "win32k/session.hpp"
 
 namespace pn {
@@ -195,12 +199,23 @@ std::vector<std::unique_ptr<Hive>> g_hives;
 int g_journal = -1;
 bool g_replaying = false;
 
-bool name_less(const std::shared_ptr<RegNode>& a, const std::u16string& upname) { return upcase(a->name) < upname; }
+// Names in the order of their upcased form. Some keys have tens of thousands below them, which every process sorts and
+// searches: no upcased copies are made for it.
+int compare_names(std::u16string_view a, std::u16string_view b) {
+    auto up = [](char16_t c) { return c >= u'a' && c <= u'z' ? c - 32 : c + 0; };
+    const size_t n = std::min(a.size(), b.size());
+    for (size_t i = 0; i < n; ++i)
+        if (a[i] != b[i] && up(a[i]) != up(b[i])) return up(a[i]) - up(b[i]);
+    return a.size() == b.size() ? 0 : a.size() < b.size() ? -1 : 1;
+}
+
+bool same_name(std::u16string_view a, std::u16string_view b) { return a.size() == b.size() && !compare_names(a, b); }
+
+bool name_less(const std::shared_ptr<RegNode>& a, std::u16string_view name) { return compare_names(a->name, name) < 0; }
 
 void insert_kid(RegNode& parent, std::shared_ptr<RegNode> kid) {
     kid->parent = &parent;
-    std::u16string up = upcase(kid->name);
-    auto it = std::lower_bound(parent.kids.begin(), parent.kids.end(), up, name_less);
+    auto it = std::lower_bound(parent.kids.begin(), parent.kids.end(), std::u16string_view(kid->name), name_less);
     parent.kids.insert(it, std::move(kid));
 }
 
@@ -590,6 +605,41 @@ RegNode& ensure(RegNode& parent, const std::u16string& name, bool is_volatile) {
     return ref;
 }
 
+// Which processor this is (MIDR_EL1), from /proc/cpuinfo.
+u64 processor_id(u32 cpu) {
+    u64 id = 0;
+    if (FILE* f = fopen("/proc/cpuinfo", "re")) {
+        char line[256];
+        u32 at = 0, v = 0;
+        // A processor that is off is not in the list: the last one before it stands for it, as its like come together.
+        while (fgets(line, sizeof line, f)) {
+            if (sscanf(line, "processor : %u", &at) == 1 && at > cpu) break;
+            if (sscanf(line, "CPU implementer : %x", &v) == 1) id = u64(v & 0xFF) << 24 | 0xF << 16;  // the architecture: see its features
+            else if (sscanf(line, "CPU variant : %x", &v) == 1) id |= (v & 0xF) << 20;
+            else if (sscanf(line, "CPU part : %x", &v) == 1) id |= (v & 0xFFF) << 4;
+            else if (sscanf(line, "CPU revision : %u", &v) == 1) id |= v & 0xF;
+        }
+        fclose(f);
+    }
+    return id ? id : 0x410FD034;  // a Cortex-A53
+}
+
+// Linux before 4.11 does not let a program read the processor's identification registers: it would end with an illegal
+// instruction. This is what they hold as far as it says otherwise; the rest are features such a processor hardly has.
+u64 id_register(std::string_view reg, u32 cpu) {
+    const unsigned long has = processor_features();
+    auto put = [&](unsigned long feature, u64 bits) { return has & feature ? bits : 0; };
+    if (reg == "S3_0_C0_C0_0") return processor_id(cpu);
+    if (reg == "S3_0_C0_C0_5") return 0x80000000;  // MPIDR_EL1
+    if (reg == "S3_0_C0_C4_0") return 0x11;        // ID_AA64PFR0_EL1: 64-bit programs, floating point and vectors
+    if (reg == "S3_0_C0_C5_0") return 6;           // ID_AA64DFR0_EL1
+    if (reg == "S3_0_C0_C6_0")                     // ID_AA64ISAR0_EL1
+        return (has & HWCAP_PMULL ? 0x20 : put(HWCAP_AES, 0x10)) | put(HWCAP_SHA1, 0x100) | put(HWCAP_SHA2, 0x1000) | put(HWCAP_CRC32, 0x10000) |
+               put(HWCAP_ATOMICS, 0x200000);
+    if (reg == "S3_0_C0_C7_0") return 0xFF000000;  // ID_AA64MMFR0_EL1, as Linux shows it: no page sizes
+    return 0;
+}
+
 void build_hardware(RegNode& machine) {
     RegNode& hw = ensure(machine, u"HARDWARE", true);
     RegNode& desc = ensure(hw, u"DESCRIPTION", true);
@@ -599,17 +649,21 @@ void build_hardware(RegNode& machine) {
     set_sz(bios, u"SystemManufacturer", u"PocketNT");
     set_sz(bios, u"SystemProductName", u"Android device");
     RegNode& cp = ensure(sys, u"CentralProcessor", true);
+    const bool readable = processor_features() & HWCAP_CPUID;
     for (u32 i = 0; i < g_config.cpus; ++i) {
         RegNode& c = ensure(cp, widen(std::to_string(i)), true);
         set_sz(c, u"ProcessorNameString", u"ARMv8 (64-bit) Processor");
         set_sz(c, u"Identifier", u"ARMv8 (64-bit) Family 8 Model D4B Revision 0");
         set_sz(c, u"VendorIdentifier", u"ARM Limited");
         set_dword(c, u"~MHz", 2000);
-        // The processor's identification registers, as "CP" and the register's encoding. Linux answers for them.
+        // The processor's identification registers, as "CP" and the register's encoding. Linux answers for them, from 4.11 on.
+        // Before that, those of a program (S3_3) can be read, and for the others stands what Linux says that the processor has.
+        const unsigned long has = processor_features();
 #define PN_ID(name, reg)                                                       \
     {                                                                          \
         u64 v = 0;                                                             \
-        __asm__("mrs %0, " reg : "=r"(v));                                     \
+        if (readable || reg[3] == '3') __asm__("mrs %0, " reg : "=r"(v));      \
+        else v = id_register(reg, i);                                          \
         set_qword(c, name, v);                                                 \
     }
         PN_ID(u"CP 4000", "S3_0_C0_C0_0") PN_ID(u"CP 4005", "S3_0_C0_C0_5") PN_ID(u"CP 4006", "S3_0_C0_C0_6")
@@ -759,7 +813,7 @@ static void fix_service(RegNode& n) {
     // The kernel does the work of these drivers itself; the service manager cannot see them run.
     static const std::unordered_set<std::u16string> built_in = {u"NSI", u"AFD", u"TDX", u"TCPIP", u"NETBT", u"NETBIOS", u"BFE",
                                                                 u"MUP", u"RDBSS", u"MRXSMB20", u"BOWSER", u"NSIPROXY", u"NPFS", u"KSECDD", u"CNG", u"HTTP",
-                                                                u"SYSTEMEVENTSBROKER"};  // disabled below; the task scheduler does without
+                                                                u"SYSTEMEVENTSBROKER"};  // disabled below
     for (auto& v : n.values) {
         if (upcase(v.name) != u"DEPENDONSERVICE") continue;
         std::u16string all(reinterpret_cast<const char16_t*>(v.data.data()), v.data.size() / 2), kept;
@@ -829,8 +883,9 @@ void reg_load(RegNode& n) {
             kid->parent = &n;
             n.kids.push_back(std::move(kid));
         }
-        std::sort(n.kids.begin(), n.kids.end(),
-                  [](const auto& a, const auto& b) { return upcase(a->name) < upcase(b->name); });
+        // Windows keeps them sorted, too, but by its own table of capital letters.
+        auto less = [](const auto& a, const auto& b) { return compare_names(a->name, b->name) < 0; };
+        if (!std::is_sorted(n.kids.begin(), n.kids.end(), less)) std::sort(n.kids.begin(), n.kids.end(), less);
     }
     // Values.
     u32 vcount = rd<u32>(p, nk::ValueCount);
@@ -876,8 +931,7 @@ std::u16string reg_path(const RegNode& n) {
 
 RegNode* reg_child(RegNode& n, const std::u16string& name) {
     reg_load(n);
-    std::u16string up = upcase(name);
-    if (up.find(u'\\') != std::u16string::npos) {  // a relative path, for internal callers
+    if (name.find(u'\\') != std::u16string::npos) {  // a relative path, for internal callers
         RegNode* cur = &n;
         for (auto& part : split(name)) {
             cur = reg_child(*cur, part);
@@ -885,16 +939,54 @@ RegNode* reg_child(RegNode& n, const std::u16string& name) {
         }
         return cur;
     }
-    auto it = std::lower_bound(n.kids.begin(), n.kids.end(), up, name_less);
-    if (it != n.kids.end() && upcase((*it)->name) == up) return it->get();
+    auto it = std::lower_bound(n.kids.begin(), n.kids.end(), std::u16string_view(name), name_less);
+    if (it != n.kids.end() && same_name((*it)->name, name)) return it->get();
     return nullptr;
 }
 
 static std::shared_ptr<RegNode> shared_of(RegNode* n) {
     if (!n->parent) return g_root;
-    for (auto& k : n->parent->kids)
-        if (k.get() == n) return k;
+    auto& kids = n->parent->kids;
+    for (auto it = std::lower_bound(kids.begin(), kids.end(), std::u16string_view(n->name), name_less);
+         it != kids.end() && same_name((*it)->name, n->name); ++it)
+        if (it->get() == n) return *it;
     return nullptr;
+}
+
+// Whether parts[at..], a path below SOFTWARE\WOW6432Node, is one that 32-bit programs share with the others: the list is
+// Microsoft's, "Registry Keys Affected by WOW64".
+static bool shared_with_wow(const std::vector<std::u16string>& parts, size_t at, size_t count) {
+    static const std::vector<std::vector<std::u16string>> keys = [] {
+        std::vector<std::vector<std::u16string>> k;
+        for (const char16_t* p : {u"COM3", u"Cryptography\\Calais\\Current", u"Cryptography\\Calais\\Readers", u"Cryptography\\Services",
+                                  u"CTF\\SystemShared", u"CTF\\TIP", u"DFS", u"Driver Signing", u"EnterpriseCertificates", u"EventSystem",
+                                  u"MSMQ", u"Non-Driver Signing", u"Notepad\\DefaultFonts", u"OLE", u"RAS", u"RPC",
+                                  u"Shared Tools\\MSInfo", u"SystemCertificates", u"TermServLicensing", u"Transaction Server",
+                                  u"Windows\\CurrentVersion\\Control Panel\\Cursors\\Schemes",
+                                  u"Windows\\CurrentVersion\\Explorer\\AutoplayHandlers", u"Windows\\CurrentVersion\\Explorer\\DriveIcons",
+                                  u"Windows\\CurrentVersion\\Explorer\\KindMap", u"Windows\\CurrentVersion\\Group Policy",
+                                  u"Windows\\CurrentVersion\\Policies", u"Windows\\CurrentVersion\\PreviewHandlers",
+                                  u"Windows\\CurrentVersion\\Setup", u"Windows\\CurrentVersion\\Telephony\\Locations",
+                                  u"Windows NT\\CurrentVersion\\Console", u"Windows NT\\CurrentVersion\\FontDpi",
+                                  u"Windows NT\\CurrentVersion\\FontLink", u"Windows NT\\CurrentVersion\\FontMapper",
+                                  u"Windows NT\\CurrentVersion\\Fonts", u"Windows NT\\CurrentVersion\\FontSubstitutes",
+                                  u"Windows NT\\CurrentVersion\\Gre_Initialize", u"Windows NT\\CurrentVersion\\ICM",
+                                  u"Windows NT\\CurrentVersion\\Image File Execution Options", u"Windows NT\\CurrentVersion\\LanguagePack",
+                                  u"Windows NT\\CurrentVersion\\NetworkCards", u"Windows NT\\CurrentVersion\\Perflib",
+                                  u"Windows NT\\CurrentVersion\\Ports", u"Windows NT\\CurrentVersion\\Print",
+                                  u"Windows NT\\CurrentVersion\\ProfileList", u"Windows NT\\CurrentVersion\\Time Zones"})
+            k.push_back(split(upcase(u"Microsoft\\" + std::u16string(p))));
+        k.push_back({u"POLICIES"});
+        k.push_back({u"REGISTEREDAPPLICATIONS"});
+        return k;
+    }();
+    for (auto& k : keys) {
+        if (k.size() > count - at) continue;
+        size_t i = 0;
+        while (i < k.size() && upcase(parts[at + i]) == k[i]) ++i;
+        if (i == k.size()) return true;
+    }
+    return false;
 }
 
 // Walks parts[0..count) from the root. Links are followed except, when open_link, at the end.
@@ -913,6 +1005,9 @@ static NTSTATUS walk(const std::vector<std::u16string>& parts, size_t count, boo
             NTSTATUS s = walk(target, target.size(), false, next, depth + 1);
             if (!nt_success(s)) return s;
         }
+        if (i == 3 && upcase(parts[3]) == u"WOW6432NODE" && upcase(parts[2]) == u"SOFTWARE" && upcase(parts[1]) == u"MACHINE" &&
+            shared_with_wow(parts, 4, parts.size()))
+            continue;  // stays at SOFTWARE
         cur = next;
     }
     out = cur;
@@ -924,6 +1019,7 @@ static void load_roots(const std::u16string& path) {
     static bool done = false;
     if (done || g_replaying || path.size() < 60) return;
     std::u16string up = upcase(path);
+    if (size_t wow = up.find(u"\\SOFTWARE\\WOW6432NODE\\"); wow != std::u16string::npos) up.erase(wow + 9, 12);  // shared
     size_t at = up.find(u"\\SOFTWARE\\MICROSOFT\\SYSTEMCERTIFICATES\\AUTHROOT");
     if (at == std::u16string::npos || up.find(u"\\MACHINE") != at - 8) return;
     done = true;
@@ -1013,9 +1109,8 @@ NTSTATUS reg_rename(RegNode& n, const std::u16string& name) {
 
 const RegValue* reg_value(RegNode& n, const std::u16string& name) {
     reg_load(n);
-    std::u16string up = upcase(name);
     for (auto& v : n.values)
-        if (upcase(v.name) == up) return &v;
+        if (same_name(v.name, name)) return &v;
     return nullptr;
 }
 
@@ -1043,9 +1138,8 @@ NTSTATUS reg_delete_value(RegNode& n, const std::u16string& name) {
     RegistryLock lk;
     reg_load(n);
     if (n.deleted) return reg::KEY_DELETED;
-    std::u16string up = upcase(name);
     for (auto it = n.values.begin(); it != n.values.end(); ++it) {
-        if (upcase(it->name) == up) {
+        if (same_name(it->name, name)) {
             journal(kDeleteValue, n, name, 0, nullptr, 0);
             n.values.erase(it);
             n.last_write = system_time_100ns();
@@ -1202,13 +1296,16 @@ void registry_init(const std::string& root, const std::u16string& user_sid) {
     ensure(ensure(ensure(*installer, u"UserData", false), u"S-1-5-18", false), u"Patches", false);
 
     // Sound: our own driver (driver/audio) instead of the one that needs a sound card's.
-    RegNode* drivers = &machine;
-    for (const char16_t* k : {u"SOFTWARE", u"Microsoft", u"Windows NT", u"CurrentVersion", u"Drivers32"}) drivers = &ensure(*drivers, k, false);
-    set_sz(*drivers, u"wave", u"pntaudio.dll");
-    std::erase_if(drivers->values, [](auto& v) {
-        std::u16string name = upcase(v.name);
-        return name == u"AUX" || name == u"MIDI" || name == u"MIXER";
-    });
+    for (const bool narrow : {false, true}) {  // the second for 32-bit programs
+        RegNode* drivers = &ensure(machine, u"SOFTWARE", false);
+        if (narrow) drivers = &ensure(*drivers, u"WOW6432Node", false);
+        for (const char16_t* k : {u"Microsoft", u"Windows NT", u"CurrentVersion", u"Drivers32"}) drivers = &ensure(*drivers, k, false);
+        set_sz(*drivers, u"wave", u"pntaudio.dll");
+        std::erase_if(drivers->values, [](auto& v) {
+            std::u16string name = upcase(v.name);
+            return name == u"AUX" || name == u"MIDI" || name == u"MIXER";
+        });
+    }
     // Windows would send who reads the drivers' names in system.ini to the registry.
     const std::string ini = root + "/Windows/system.ini";
     if (access(ini.c_str(), F_OK) != 0) {
@@ -1230,15 +1327,18 @@ void registry_init(const std::string& root, const std::u16string& user_sid) {
     RegNode& text = ensure(*classes, u"txtfilelegacy", false);
     set_sz(text, u"", u"Text Document");
     set_sz(text, u"FriendlyTypeName", u"@%SystemRoot%\\system32\\notepad.exe,-469", reg::REG_EXPAND_SZ);
+    set_sz(ensure(text, u"DefaultIcon", false), u"", u"%SystemRoot%\\system32\\imageres.dll,-102", reg::REG_EXPAND_SZ);
+    set_sz(ensure(ensure(ensure(text, u"shell", false), u"open", false), u"command", false), u"", u"%SystemRoot%\\system32\\notepad.exe \"%1\"",
+           reg::REG_EXPAND_SZ);
 
-    // Many packages have the dialogs of the WiX Toolset. The check of the folder in them is a library for 32-bit programs, also in
-    // packages for x64 and ARM64. Those do not run here, so no folder would be right. The property is WiX's own way to do without.
+    // Many packages for x64 and ARM64 have parts for 32-bit programs. Without Windows' 32-bit part
+    // our shell finds a way around them (shell/packages.cpp).
     if (RegNode* package = reg_child(*classes, u"Msi.Package"))
         set_sz(ensure(ensure(ensure(*package, u"shell", false), u"Open", false), u"command", false), u"",
-               u"\"%SystemRoot%\\System32\\msiexec.exe\" /i \"%1\" WIXUI_DONTVALIDATEPATH=1 %*", reg::REG_EXPAND_SZ);
+               u"\"%SystemRoot%\\System32\\pntshell.exe\" msi \"%1\" %*", reg::REG_EXPAND_SZ);
 
     // Every file can go to Android's programs, from its menu. What no program here opens goes there right away.
-    const bool chinese = g_config.lcid == 0x804;
+    auto text_of = [](Text t) { return text_in(g_config.lcid, t); };
     auto to_android = [&](RegNode& type, const char16_t* key, const char16_t* verb, const char16_t* title) -> RegNode& {
         RegNode& shell = ensure(type, u"shell", false);
         RegNode& v = ensure(shell, key, false);
@@ -1248,20 +1348,27 @@ void registry_init(const std::string& root, const std::u16string& user_sid) {
         return shell;
     };
     RegNode& all = ensure(*classes, u"*", false);
-    to_android(all, u"PocketNT.Open", u"open", chinese ? u"用 Android 应用打开" : u"Open in Android");
-    to_android(all, u"PocketNT.Share", u"share", chinese ? u"用 Android 分享" : u"Share with Android");
+    to_android(all, u"PocketNT.Open", u"open", text_of(Text::OpenAndroid));
+    to_android(all, u"PocketNT.Share", u"share", text_of(Text::ShareAndroid));
     const std::u16string ours = u"\"C:\\Windows\\System32\\pntshell.exe\" ";
     auto command = [&](RegNode& verb, const char16_t* does) {
         RegNode& c = ensure(verb, u"command", false);
         drop_value(c, u"DelegateExecute");
         set_sz(c, u"", ours + does + u" \"%1\"");
     };
+    // The account is an administrator, and so is all that it starts. Some programs refuse to run as one.
+    RegNode& less = ensure(ensure(ensure(*classes, u"exefile", false), u"shell", false), u"PocketNT.User", false);
+    set_sz(less, u"MUIVerb", text_of(Text::NoAdmin));
+    command(less, u"user");
     // What no program of the image opens, our shell finds one for (shell/files.cpp), or Android has it.
     RegNode& unknown = ensure(ensure(*classes, u"Unknown", false), u"shell", false);
     RegNode& open = ensure(unknown, u"PocketNT.File", false);
-    set_sz(open, u"MUIVerb", chinese ? u"打开" : u"Open");
+    set_sz(open, u"MUIVerb", text_of(Text::Open));
     command(open, u"open");
     set_sz(unknown, u"", u"PocketNT.File");
+    command(ensure(unknown, u"Open", false), u"open");
+    // Links, too: Windows asks which program is to open them when more than one has registered for them since the last choice.
+    command(ensure(ensure(ensure(*classes, u"AllProtocols", false), u"shell", false), u"openas", false), u"open");
     // "Open with": Windows' own is made of XAML, and ends at once.
     RegNode& every = ensure(all, u"shell", false);
     for (RegNode* shell : {&unknown, &every}) {
@@ -1309,6 +1416,13 @@ void registry_init(const std::string& root, const std::u16string& user_sid) {
         for (const char16_t* v : {u"Play", u"Enqueue"}) drop_key(shell, v);
         set_sz(shell, u"", u"open");
     }
+    // Disc images: opening one puts it into the drive (nt/disc.cpp). Windows' own verb asks a driver that is not here.
+    if (RegNode* disc = reg_child(*classes, u"Windows.IsoFile")) {
+        RegNode& shell = ensure(*disc, u"shell", false);
+        command(ensure(shell, u"mount", false), u"mount");
+        set_sz(shell, u"", u"mount");
+        drop_key(shell, u"burn");
+    }
     RegNode& kinds = ensure(*classes, u"SystemFileAssociations", false);
     if (!program_there(u"\"%ProgramFiles%\\Windows Media Player\\wmplayer.exe\"") && !program_there(u"\"%ProgramFiles(x86)%\\Windows Media Player\\wmplayer.exe\""))
     {
@@ -1348,6 +1462,9 @@ void registry_init(const std::string& root, const std::u16string& user_sid) {
         const std::u16string now = sz_of(ensure(verb, u"command", false), u"");
         if (now.empty() || !program_there(now)) command(verb, u"open");
     }
+    // A program that opens one does not come to these: for as long as nobody chose a browser, Windows takes the type of
+    // all protocols, where its own "Open with" is, made of XAML.
+    command(ensure(ensure(ensure(*classes, u"AllProtocols", false), u"shell", false), u"openas", false), u"open");
 
     // The image's own name is the one of the machine it was made on.
     for (const char16_t* k : {u"ComputerName", u"ActiveComputerName"}) {
@@ -1375,6 +1492,41 @@ void registry_init(const std::string& root, const std::u16string& user_sid) {
     set_dword(*edge, u"BackgroundModeEnabled", 0);
     set_dword(*edge, u"StartupBoostEnabled", 0);
     set_sz(ensure(ensure(*edge, u"WebView2", false), u"AdditionalBrowserArguments", false), u"*", u"--disable-features=RendererAppContainer");
+    // The image has WebView2, with which programs show pages, in a folder of its own, with the same files as Edge. We install
+    // Edge's only (setup/main.cpp), and WebView2 does not start from there: it gets a folder of links to them. One link for
+    // the whole folder would have WebView2's updates clear Edge's away. Without either, a program's setup is to bring it.
+    {
+        namespace fs = std::filesystem;
+        const fs::path of = root + "/Program Files (x86)/Microsoft", ours = of / "EdgeWebView/Application";
+        RegNode* updates = &machine;
+        for (const char16_t* k : {u"SOFTWARE", u"WOW6432Node", u"Microsoft", u"EdgeUpdate"}) updates = &ensure(*updates, k, false);
+        const std::u16string view = u"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+        RegNode &states = ensure(*updates, u"ClientState", false), &clients = ensure(*updates, u"Clients", false);
+        const std::string version = narrow(sz_of(ensure(clients, view, false), u"pv"));
+        std::error_code e;
+        if (const fs::path edges = of / "Edge/Application" / version; !version.empty() && !fs::exists(ours, e) && fs::exists(edges / "msedgewebview2.exe", e)) {
+            // Under another name until it is whole: this may be the last thing the process does.
+            const fs::path making = of / ("EdgeWebView." + std::to_string(getpid())), to = making / "Application" / version;
+            fs::create_directories(to, e);
+            for (auto i = fs::recursive_directory_iterator(edges, e); !e && i != fs::recursive_directory_iterator(); i.increment(e)) {
+                const fs::path name = i->path().lexically_relative(edges);
+                if (i->is_directory(e)) fs::create_directory(to / name, e);
+                else fs::create_symlink((of / "Edge/Application" / version / name).lexically_relative((of / "EdgeWebView/Application" / version / name).parent_path()), to / name, e);
+                if (e) break;
+            }
+            if (!e) fs::rename(making, of / "EdgeWebView", e);
+            if (e) fs::remove_all(making, e);
+        }
+        bool there = false;
+        for (auto i = fs::directory_iterator(ours, e); !e && i != fs::directory_iterator(); i.increment(e)) {
+            std::error_code none;
+            there |= fs::exists(i->path() / "msedgewebview2.exe", none);
+        }
+        if (!there) {
+            drop_key(states, view);
+            drop_key(clients, view);
+        }
+    }
     RegNode* chrome = &machine;
     for (const char16_t* k : {u"SOFTWARE", u"Policies", u"Google", u"Chrome"}) chrome = &ensure(*chrome, k, false);
     // It asks to be the default browser, and then for the Settings app. It has the pages as it is (shell/files.cpp).

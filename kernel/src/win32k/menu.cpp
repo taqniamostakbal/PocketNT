@@ -30,7 +30,7 @@ Menus& menus() { return shared_state<Menus>(SLOT_MENUS); }
 
 i32 text_cx(const std::u16string& s, bool bold = false) {
     auto f = font_instance(u"Segoe UI", dp(-12), bold ? 700 : 400, false, false, false, 1);
-    return f ? text_width(*f, s.data(), s.size()) : static_cast<i32>(s.size()) * 7;
+    return f ? line_width(*f, s) : static_cast<i32>(s.size()) * 7;
 }
 
 }  // namespace
@@ -213,8 +213,8 @@ void menu_bar_paint(Painter& p, Window* w, const Rect& bar) {
         u32 px = (x.state & MFS_GRAYED) || !w->nc_active ? 0x6D6D6D : 0;
         p.text(intersect(r, bar), r.left + dp(7), r.top + dp(2), s, px);
         if (m->hot >= 0 && mark >= 0) {  // underlined while the menu is in use
-            i32 a = text_cx(s.substr(0, static_cast<size_t>(mark))), b = text_cx(s.substr(0, static_cast<size_t>(mark) + 1));
-            p.fill(Rect{r.left + dp(7) + a, r.top + dp(16), r.left + dp(7) + b, r.top + dp(17)}, px, bar);
+            const Rect u = p.letter(s, mark, false);
+            p.fill(Rect{r.left + dp(7) + u.left, r.top + dp(16), r.left + dp(7) + u.right, r.top + dp(17)}, px, bar);
         }
     }
 }
@@ -404,7 +404,7 @@ NTSYS(NtUserGetSystemMenu) {
         w->sysmenu = 0;
         return 0;
     }
-    return (w->style() & WS_SYSMENU) ? system_menu(c, w) : 0;
+    return w->has_sysmenu || (w->style() & WS_SYSMENU) ? system_menu(c, w) : 0;
 }
 
 // NtUserSetSystemMenu(hwnd, hmenu)
@@ -489,7 +489,7 @@ NTSYS(NtUserGetMenuBarInfo) {
     Rect bar = menu_bar_rect(w);
     lay_out(m, bar.left - w->rect().left, bar.top - w->rect().top, bar.right - w->rect().left);
     if (item > m->items.size()) return 0;
-    *gp<Rect>(p + 4) = item ? offset(m->items[item - 1].rc, w->rect().left, w->rect().top) : bar;
+    *gp<Rect>(p + 4) = item ? in_frame(w, offset(m->items[item - 1].rc, w->rect().left, w->rect().top)) : bar;
     *gp<u64>(p + 0x18) = w->menu;
     *gp<u32>(p + 0x28) = (m->hot >= 0 ? 1 : 0) | (item && m->hot == static_cast<i32>(item) - 1 ? 2 : 0);
     return 1;
@@ -505,7 +505,7 @@ NTSYS(NtUserGetMenuItemRect) {
         lay_out(m, bar.left - w->rect().left, bar.top - w->rect().top, bar.right - w->rect().left);
     }
     if (!w) return 0;
-    *gp<Rect>(c.arg(3)) = offset(m->items[c.arg32(2)].rc, w->rect().left, w->rect().top);
+    *gp<Rect>(c.arg(3)) = in_frame(w, offset(m->items[c.arg32(2)].rc, w->rect().left, w->rect().top));
     return 1;
 }
 
@@ -514,7 +514,8 @@ NTSYS(NtUserMenuItemFromPoint) {
     Window* w = window(c.arg(0));
     Menu* m = menu_of(c.arg(1));
     if (!m || !w) return static_cast<u64>(-1);
-    i32 x = static_cast<i32>(c.arg32(2)) - w->rect().left, y = static_cast<i32>(c.arg32(3)) - w->rect().top;
+    i32 x = static_cast<i32>(c.arg32(2)), y = static_cast<i32>(c.arg32(3)) - w->rect().top;
+    x = mirrored(w) ? w->rect().right - 1 - x : x - w->rect().left;
     for (size_t i = 0; i < m->items.size(); ++i) {
         const Rect& r = m->items[i].rc;
         if (x >= r.left && x < r.right && y >= r.top && y < r.bottom) return i;

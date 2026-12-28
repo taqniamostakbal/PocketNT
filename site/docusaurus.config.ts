@@ -8,7 +8,7 @@ const github = 'https://github.com/everettjf/PocketNT';
 
 const config: Config = {
   title: 'PocketNT',
-  tagline: 'Windows on Arm programs, natively on Android',
+  tagline: 'Windows programs on Android, without a virtual machine',
   favicon: 'icon.svg',
   url: 'https://pocketnt.com',
   baseUrl: '/',

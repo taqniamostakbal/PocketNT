@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.LocaleList;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
@@ -81,7 +82,7 @@ final class Language {
         List<String> names = new ArrayList<>(all.keySet());
         int now = 0;
         for (int i = 0; i < names.size() && !chosen.isEmpty(); i++)
-            if (all.get(names.get(i)).getLanguage().equals(chosen.get(0).getLanguage())) now = i + 1;
+            if (same(all.get(names.get(i)), chosen.get(0))) now = i + 1;
         names.add(0, a.getString(R.string.language_phone));
         new AlertDialog.Builder(a).setTitle(a.getString(R.string.language_sign, a.getString(R.string.language_app)))
                 .setSingleChoiceItems(names.toArray(new String[0]), now, (d, i) -> {
@@ -91,6 +92,18 @@ final class Language {
                     m.setApplicationLocales(i == 0 ? LocaleList.getEmptyLocaleList() : new LocaleList(all.get(names.get(i))));
                 })
                 .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    /** Chinese is two of our languages, one for each way to write it; of the others the country does not matter. */
+    private static boolean same(Locale ours, Locale chosen) {
+        return ours.getLanguage().equals(chosen.getLanguage())
+                && (ours.getScript().isEmpty() || ours.getScript().equals(script(chosen)));
+    }
+
+    /** Hant or Hans for Chinese, also where only the country says so. */
+    static String script(Locale l) {
+        if (!l.getScript().isEmpty() || !l.getLanguage().equals("zh")) return l.getScript();
+        return Arrays.asList("TW", "HK", "MO").contains(l.getCountry()) ? "Hant" : "Hans";
     }
 
     /** What a notification that is there says does not change by itself. */

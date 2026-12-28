@@ -78,7 +78,7 @@ static void processes() {
     printf("extended basic information: %lx, %lu bytes, size %llu, id %s\n", s, n, v[0], v[5] == GetCurrentProcessId() ? "right" : "wrong");
     s = process(GetCurrentProcess(), 0, v, 0x30, &n);
     printf("basic information: %lx, %lu bytes, id %s\n", s, n, v[4] == GetCurrentProcessId() ? "right" : "wrong");
-    HANDLE t = CreateThread(0, 0, [](void*) -> DWORD { return 0; }, 0, CREATE_SUSPENDED, 0);
+    HANDLE t = CreateThread(0, 0, [](void*) WINAPI -> DWORD { return 0; }, 0, CREATE_SUSPENDED, 0);
     SuspendThread(t);
     ULONG count = 9;
     s = thread(t, 0x23, &count, 4, &n);
@@ -94,6 +94,32 @@ static void processes() {
     sub = 99;
     s = thread(GetCurrentThread(), 0x2D, &sub, 4, &n);
     printf("thread subsystem: %lx, %lu bytes, %lu\n", s, n, sub);
+}
+
+// Whether somebody debugs a program, as those ask that do not want it: with wrong lengths and bad addresses, too.
+static void debuggers() {
+    HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    Query process = (Query)GetProcAddress(nt, "NtQueryInformationProcess"), thread = (Query)GetProcAddress(nt, "NtQueryInformationThread");
+    typedef NTSTATUS(NTAPI * Set)(HANDLE, ULONG, void*, ULONG);
+    Set set = (Set)GetProcAddress(nt, "NtSetInformationThread");
+    HANDLE me = GetCurrentProcess(), here = GetCurrentThread();
+    ULONG *nowhere = (ULONG*)1, n = 0;
+    ULONG64 v[2] = {99};
+    NTSTATUS port = process(me, 7, v, 8, &n);
+    printf("debug port: %lx, %llu, %lu bytes", port, v[0], n);
+    NTSTATUS object = process(me, 0x1E, v, 8, (ULONG*)v);  // one address for the handle and the length
+    printf("; object: %lx, %llu", object, v[0]);
+    v[0] = 0;
+    NTSTATUS flags = process(me, 0x1F, v, 4, &n);
+    printf("; flags: %lx, %llu, %lu bytes\n", flags, v[0], n);
+    printf("wrong: length %lx, handle %lx, address %lx, alignment %lx, address of the length %lx, without a length %lx\n",
+           process(me, 0x1E, v, 9, 0), process((HANDLE)0x9998, 0x1E, v, 8, 0), process(me, 0x1E, 0, 8, 0),
+           process(me, 0x1E, (char*)v + 1, 8, 0), process(me, 0x1E, v, 8, nowhere), process(me, 0x1E, v, 0, nowhere));
+    BYTE before = 9, after = 9;
+    thread(here, 0x11, &before, 1, 0);
+    NTSTATUS wrong = set(here, 0x11, &n, 4), right = set(here, 0x11, 0, 0);
+    thread(here, 0x11, &after, 1, 0);
+    printf("hidden: %d, set with a length %lx, without %lx, then %d\n", before, wrong, right, after);
 }
 
 static void memory() {
@@ -187,14 +213,97 @@ static void trace() {
     printf(", after: %lu\n", ControlTraceW(0, L"PocketNT test", &t.p, EVENT_TRACE_CONTROL_QUERY));
 }
 
+// The processors' caches, both ways to ask, and the groups the process runs in. Java does not start without the length of a line.
+static void processors() {
+    USHORT groups = 0, group[4] = {9};
+    BOOL none = GetProcessGroupAffinity(GetCurrentProcess(), &groups, nullptr);
+    DWORD e = GetLastError();
+    printf("groups: %d error %lu", none, e);
+    BOOL some = GetProcessGroupAffinity(GetCurrentProcess(), &groups, group);
+    printf(", then %d: %u, the first %u\n", some, groups, group[0]);
+
+    DWORD n = 0;
+    GetLogicalProcessorInformation(nullptr, &n);
+    auto* p = (SYSTEM_LOGICAL_PROCESSOR_INFORMATION*)malloc(n);
+    int lines = 0, odd = 0, levels = 0;
+    if (GetLogicalProcessorInformation(p, &n))
+        for (DWORD i = 0; i < n / sizeof *p; ++i)
+            if (p[i].Relationship == RelationCache) {
+                const WORD line = p[i].Cache.LineSize;
+                ++lines;
+                levels |= 1 << p[i].Cache.Level;
+                if (line < 16 || line & (line - 1) || !p[i].Cache.Size || !p[i].ProcessorMask) ++odd;
+            }
+    free(p);
+    n = 0;
+    GetLogicalProcessorInformationEx(RelationCache, nullptr, &n);
+    char* x = (char*)malloc(n);
+    int ex = 0;
+    if (GetLogicalProcessorInformationEx(RelationCache, (SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*)x, &n))
+        for (DWORD at = 0; at < n;) {
+            auto* r = (SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*)(x + at);
+            if (r->Relationship != RelationCache || r->Cache.LineSize < 16 || !r->Cache.GroupMask.Mask) ++odd;
+            ++ex;
+            at += r->Size;
+        }
+    free(x);
+    printf("caches: levels %x, %s, odd %d\n", levels, lines && lines == ex ? "the same both ways" : "NOT the same", odd);
+    // CPU sets: one for each processor, in order
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    ULONG need = 0;
+    using Sets = BOOL(WINAPI*)(void*, ULONG, ULONG*, HANDLE, ULONG);
+    auto sets = (Sets)(void*)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetSystemCpuSetInformation");
+    BOOL ok = sets && !sets(nullptr, 0, &need, GetCurrentProcess(), 0) && GetLastError() == ERROR_INSUFFICIENT_BUFFER;
+    BYTE* c = (BYTE*)calloc(1, need + 1);
+    ok = ok && sets(c, need, &need, GetCurrentProcess(), 0);
+    int good = 0;
+    for (ULONG i = 0; ok && (i + 1) * 32 <= need; ++i) good += *(DWORD*)(c + 32 * i) == 32 && *(DWORD*)(c + 32 * i + 8) == 256 + i && c[32 * i + 14] == i;
+    free(c);
+    printf("cpu sets: %d, one for each processor: %d\n", ok, good == (int)si.dwNumberOfProcessors);
+    ULONG highest = 9;
+    BOOL numa = GetNumaHighestNodeNumber(&highest);
+    printf("highest NUMA node: %d, %lu\n", numa, highest);
+    IO_COUNTERS io{};
+    SIZE_T least = 0, most = 0;
+    BOOL counted = GetProcessIoCounters(GetCurrentProcess(), &io), sizes = GetProcessWorkingSetSize(GetCurrentProcess(), &least, &most);
+    DWORD quota = 0, used = 0;
+    BOOL grows = GetSystemRegistryQuota(&quota, &used);
+    printf("registry: %d, room for more: %d\n", grows, quota - used > 1u << 30);
+    printf("reads and writes: %d, some %d, working set: %d, from %zu to %zu KB\n", counted, io.ReadOperationCount && io.WriteTransferCount, sizes, least >> 10, most >> 10);
+}
+
+// Who is at the two ends of a pipe, and which processors' programs run.
+void ends() {
+    HANDLE s = CreateNamedPipeW(L"\\\\.\\pipe\\answers", PIPE_ACCESS_DUPLEX, 0, 1, 4096, 4096, 0, nullptr);
+    HANDLE c = CreateFileW(L"\\\\.\\pipe\\answers", GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    for (HANDLE h : {s, c}) {
+        ULONG server = 0, client = 0, there = 0, here = 0;
+        GetNamedPipeServerProcessId(h, &server), GetNamedPipeClientProcessId(h, &client);
+        GetNamedPipeServerSessionId(h, &there), GetNamedPipeClientSessionId(h, &here);
+        printf("ends of a pipe: %d %d, sessions %lu %lu\n", server == GetCurrentProcessId(), client == GetCurrentProcessId(), there, here);
+    }
+    CloseHandle(c), CloseHandle(s);
+    using Attributes = HRESULT(WINAPI*)(USHORT, int*);
+    auto of = (Attributes)(void*)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetMachineTypeAttributes");
+    for (USHORT m : {0x14c, 0x8664, 0xaa64}) {
+        int what = 0;
+        if (of) of(m, &what);
+        printf("programs for %x: %s\n", m, what & 1 ? "run" : "do not run");
+    }
+}
+
 int main() {
     setvbuf(stdout, 0, _IONBF, 0);
     sockets();
     job();
     processes();
+    debuggers();
     memory();
     classes();
     numbers();
     trace();
+    processors();
+    ends();
     return 0;
 }

@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone">Телефон</string>
+
+    <!-- Buttons in many places -->
+    <string name="cancel">Отмена</string>
+    <string name="close">Закрыть</string>
+    <string name="later">Позже</string>
+    <string name="next">Продолжить</string>
+    <string name="back">Назад</string>
+
+    <!-- The language of the app itself -->
+    <string name="language_name">Русский</string>
+    <string name="language_app">Язык приложения</string>
+    <string name="language_phone">Как на телефоне</string>
+
+    <!-- Setup: the language -->
+    <string name="language_title">Добро пожаловать в PocketNT</string>
+    <string name="language_about">Запускайте программы Windows для Arm на телефоне. На каком языке должна быть Windows?</string>
+    <string name="language_note">Чтобы сменить язык позже, Windows придётся переустановить.</string>
+    <string name="again_title">Переустановить Windows</string>
+    <string name="again_about">Windows будет установлена с нуля. Всё, что лежит на рабочем столе и в папках «Документы», «Загрузки», «Изображения», «Музыка» и «Видео», сохранится. Установленные программы и настройки будут удалены.</string>
+    <string name="again_back">Вернуться в Windows</string>
+
+    <!-- Setup: the license -->
+    <string name="agree_title">Прежде чем начать</string>
+    <string name="agree_windows">Для работы PocketNT нужна Windows 11 от Microsoft. Она не входит в состав приложения.</string>
+    <string name="agree_space">Для установки нужно %1$s свободного места. У вас есть %2$s.</string>
+    <string name="agree_box">У меня есть лицензия на Windows 11, и я принимаю условия лицензии Microsoft.</string>
+    <string name="agree_first">Чтобы продолжить, примите условия.</string>
+    <string name="agree_read">Прочитать условия</string>
+
+    <!-- Setup: the file -->
+    <string name="get_title">Получение Windows 11</string>
+    <string name="get_about">Windows 11 Pro %1$s для Arm, %2$s. PocketNT рассчитан именно на эту версию.</string>
+    <string name="get_change">Сменить язык</string>
+    <string name="get_download">Скачать с сайта Microsoft</string>
+    <string name="get_download_about">%1$s, лучше через Wi-Fi</string>
+    <string name="get_download_button">Скачать и установить</string>
+    <string name="get_part_about">На телефоне уже есть %1$s из %2$s</string>
+    <string name="get_part_button">Возобновить</string>
+    <string name="get_here">Уже на этом телефоне</string>
+    <string name="get_here_about">%1$s, %2$s</string>
+    <string name="get_here_button">Установить</string>
+    <string name="get_own">У меня есть файл ESD</string>
+    <string name="get_own_about">Например, скачанный на компьютере</string>
+    <string name="get_own_link">Копировать ссылку</string>
+    <string name="get_own_button">Выбрать файл</string>
+    <string name="get_tar">Импортировать rootfs.tar</string>
+    <string name="link_copied">Ссылка на файл Microsoft скопирована.</string>
+    <string name="metered_title">Использовать мобильный интернет?</string>
+    <string name="metered_about">За это подключение может взиматься плата. Будет скачано %1$s.</string>
+    <string name="metered_button">Скачать</string>
+    <string name="other_file_title">Windows 11 %1$s</string>
+    <string name="other_file_about">Вы выбрали %1$s, а этот файл — %2$s. Установить его?</string>
+    <string name="install">Установить</string>
+
+    <!-- Setup: at work -->
+    <string name="work_title">Установка Windows</string>
+    <string name="work_about">Пока можно пользоваться другими приложениями.</string>
+    <string name="work_download">Скачивание</string>
+    <string name="work_check">Проверка файла</string>
+    <string name="work_install">Установка</string>
+    <string name="work_amount">%1$s из %2$s</string>
+    <string name="work_waiting">Ожидание подключения…</string>
+    <string name="work_pause">Пауза</string>
+    <string name="discard_title">Остановить скачивание?</string>
+    <string name="discard_about">Уже скачанное будет удалено. Если нажать «Пауза», оно сохранится.</string>
+    <string name="discard_button">Остановить и удалить</string>
+
+    <!-- Setup: done -->
+    <string name="ready_title">Windows готова</string>
+    <string name="ready_about">Первый запуск займёт чуть больше времени.</string>
+    <string name="ready_tap">Касание — щелчок, удержание — щелчок правой кнопкой</string>
+    <string name="ready_scroll">Один палец прокручивает, два меняют масштаб</string>
+    <string name="ready_bar">Кнопка ☰ на панели задач открывает клавиатуру и другие функции</string>
+    <string name="ready_kept">Установочный файл сохранён на будущее: %1$s, %2$s</string>
+    <string name="ready_delete">Удалить</string>
+    <string name="ready_deleted">Установочный файл удалён.</string>
+    <string name="ready_open">Открыть рабочий стол</string>
+
+    <!-- Setup: what can go wrong -->
+    <string name="error_connection">Нет связи с сервером Microsoft. Уже скачанное сохранено.</string>
+    <string name="error_gone">Microsoft больше не предлагает этот файл. Возможно, более новая версия PocketNT знает, где взять другой. Если у вас есть файл ESD, можно использовать его.</string>
+    <string name="error_space">Недостаточно места: нужно %1$s, свободно %2$s.</string>
+    <string name="error_space_button">Настройки хранилища</string>
+    <string name="error_other_file">PocketNT не может использовать этот файл. Нужен файл ESD с Windows 11 %1$s для Arm на одном из предлагаемых здесь языков; его адрес даёт кнопка «Копировать ссылку».</string>
+    <string name="error_damaged">Файл повреждён. Скачайте его ещё раз.</string>
+    <string name="error_open">Не удалось открыть файл.</string>
+    <string name="error_no_chooser">На этом телефоне нет приложения для выбора файлов.</string>
+    <string name="error_no_browser">Браузер не найден. Адрес страницы: %1$s</string>
+    <string name="error_setup">Установка прервана: %1$s</string>
+
+    <!-- The bar -->
+    <string name="bar_handle">Показать или скрыть меню</string>
+    <string name="bar_hint">Коснитесь здесь, чтобы открыть меню: клавиатура, программы и другое</string>
+    <string name="bar_awake">Не выключать экран</string>
+    <string name="x86_title">32-разрядная программа</string>
+    <string name="x86_about">%1$s — 32-разрядная программа (x86). На этом телефоне пока нет компонентов, которые нужны Windows для таких программ. Их можно добавить.\n\nЧасто 32-разрядный только установщик, а сама программа в нём — нет. PocketNT может также извлечь программу и запустить её.</string>
+    <string name="x86_unpack">Извлечь программу</string>
+    <string name="missing_title">Не хватает файла</string>
+    <string name="missing_about">Не удаётся запустить %1$s: нужен файл %2$s, но он не найден.\n\nЕсли вы скопировали программу на телефон, скопируйте всю её папку. Если файл относится к другому ПО, которое нужно программе, сначала установите его.</string>
+    <string name="awake_on">Экран не будет выключаться, пока открыт PocketNT.</string>
+    <string name="awake_off">Экран выключается согласно настройкам Android, кроме случаев, когда он нужен программе, например видеоплееру.</string>
+    <string name="bar_keyboard">Клавиатура</string>
+    <string name="bar_display">Экран</string>
+    <string name="display_auto">Авто</string>
+    <string name="display_presets">Готовые варианты</string>
+    <string name="display_scale_auto_value">Масштаб: авто (%1$d%% · %2$d DPI)</string>
+    <string name="display_scale_custom_value">Масштаб: %1$d%% (%2$d DPI)</string>
+    <string name="display_smooth_zoom">Сглаживание при увеличении</string>
+    <string name="display_smooth_zoom_about">В масштабе 1:1 изображение всегда чёткое. Выключите, чтобы и при увеличении пиксели оставались резкими, без сглаживания.</string>
+    <string name="display_turn">Поворачивать рабочий стол вместе с телефоном</string>
+    <string name="display_clear">Не занимать область камеры и панели жестов</string>
+    <string name="display_gpu">Direct3D 11 обрабатывает GPU телефона: %1$s</string>
+    <string name="display_no_gpu">Direct3D обрабатывает процессор, без GPU телефона</string>
+    <string name="display_shape">Формат рабочего стола</string>
+    <string name="shape_screen">Как у экрана</string>
+    <string name="display_theme">Тема</string>
+    <string name="theme_android">Как в Android</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="display_apply">Применить</string>
+    <string name="display_restart_about">Новый масштаб начнёт действовать после перезапуска Windows.</string>
+    <string name="bar_mouse">Мышь</string>
+    <string name="bar_capture">Мышь и тачпад только для Windows</string>
+    <string name="capture_on">Жесты тремя и четырьмя пальцами на тачпаде и края экрана теперь работают для Windows. Чтобы вернуть указатель, коснитесь экрана или кнопки меню на панели задач.</string>
+    <string name="capture_off">Мышь снова работает и в Android.</string>
+    <string name="bar_own_window">В отдельном окне</string>
+    <string name="bar_shortcut">Добавить на главный экран</string>
+    <string name="bar_storage">Память телефона</string>
+    <string name="bar_again">Переустановить Windows</string>
+    <string name="bar_log">Журнал</string>
+    <string name="bar_desktop">На рабочий стол</string>
+    <string name="no_window">Сначала откройте программу.</string>
+    <string name="no_shortcuts">Этот главный экран не поддерживает ярлыки.</string>
+
+    <!-- The mouse dock -->
+    <string name="mouse_dock">Кнопки мыши</string>
+    <string name="mouse_dock_off">Касание: левая кнопка. Два пальца: правая кнопка. Удержание: перетаскивание.</string>
+    <string name="mouse_left">Левая</string>
+    <string name="mouse_right">Правая</string>
+
+    <!-- Windows starts and ends -->
+    <string name="starting">Запуск %1$s…</string>
+    <string name="not_started">Не удалось запустить Windows</string>
+    <string name="lost_title">Работа Windows прервана</string>
+    <string name="lost_about">Сеанс неожиданно завершился. Подробности — в отчёте.</string>
+    <string name="lost_killed">Android завершил Windows, чтобы освободить память или потому, что у неё было слишком много процессов. Попробуйте закрыть другие приложения и открывать меньше программ одновременно. Если это случается часто, включите в параметрах разработчика Android пункт «Отключить ограничения для дочерних процессов», если он есть на вашем телефоне.</string>
+    <string name="lost_forbidden">Android на этом телефоне запрещает то, что нужно PocketNT. Сообщите нам об этом, чтобы мы могли это исправить.</string>
+    <string name="lost_crashed">Произошёл сбой PocketNT (сигнал %1$d). Сообщите нам об этом, чтобы мы могли это исправить.</string>
+    <string name="lost_fatal">PocketNT не может продолжить работу: %1$s</string>
+    <string name="lost_space">Память телефона заполнена. Для работы Windows нужно немного свободного места.</string>
+    <string name="unfit_pages">На этом телефоне используются страницы памяти по %1$d КБ. Windows нужны страницы по 4 КБ, поэтому PocketNT здесь работать не может.</string>
+    <string name="slow_title">Это занимает больше времени, чем обычно</string>
+    <string name="slow_about">Windows работает, но рабочий стол ещё не появился. На медленном телефоне первый запуск может занять некоторое время.</string>
+    <string name="slow_wait">Подождать ещё</string>
+    <string name="gpu_title">GPU этого телефона пока не поддерживается</string>
+    <string name="gpu_about">Рабочий стол и обычные программы работают как всегда. Программы, использующие Direct3D, например Edge и игры, работают медленнее, потому что графику для них обрабатывает процессор.\n\nОтчёт поможет нам добавить поддержку этого GPU.</string>
+    <string name="lost_again">Запустить снова</string>
+    <string name="log_title">Журнал PocketNT</string>
+    <string name="running">Windows работает</string>
+    <string name="turn_off">Завершить работу</string>
+    <string name="channel_setup">Установка</string>
+
+    <!-- Files -->
+    <string name="drive_about">Диск D: появится после перезапуска Windows.</string>
+    <string name="drive_restart">Перезапустить сейчас</string>
+    <string name="storage_about">Файлы телефона могут быть доступны в Windows как диск D:, где любая программа сможет читать и изменять их. В Android это называется «Доступ ко всем файлам».</string>
+    <string name="storage_allow">Разрешить</string>
+    <string name="storage_not_now">Не сейчас</string>
+    <string name="text_brought">Текст помещён в буфер обмена Windows.</string>
+    <string name="open_title">Открыть %1$s в Windows?</string>
+    <string name="open_about">Программы могут изменять и отправлять ваши файлы. Открывайте только то, чему доверяете.</string>
+    <string name="open_button">Открыть</string>
+    <string name="file_folder">%1$s — не файл. Папками нельзя поделиться.</string>
+    <string name="file_elsewhere">%1$s не находится на диске Windows.</string>
+    <string name="file_unreadable">Не удалось прочитать файл.</string>
+
+    <!-- Help: pages on the web -->
+    <string name="help">Справка и отзывы</string>
+    <string name="help_report">Сообщить о проблеме</string>
+    <string name="gpu_off">Искажено изображение? Отключить GPU</string>
+    <string name="gpu_on">Снова использовать GPU</string>
+    <string name="gpu_next_start">Начнёт действовать при следующем запуске Windows</string>
+
+    <string name="old_title">Для PocketNT нужен Android 10 или новее</string>
+    <string name="old_about">На этом устройстве установлен Android %1$s. После обновления до Android 10 или новее PocketNT сможет здесь работать.</string>
+
+    <!-- New versions, and the report -->
+    <string name="help_updates">Проверить обновления (сейчас %1$s)</string>
+    <string name="report_title">Проверьте и отправьте</string>
+    <string name="report_github">Сохранить и открыть GitHub</string>
+    <string name="report_share">Поделиться</string>
+    <string name="report_saved">Журнал сохранён</string>
+    <string name="report_attach">Это текстовый файл на вашем телефоне:\n\n%1$s\n\nПрикрепите его к последнему полю формы на GitHub: коснитесь поля, затем «Paste, drop, or click to add files». Имена ваших файлов и веб-адреса удалены; перед отправкой файл можно открыть и посмотреть.</string>
+    <string name="report_open">Открыть GitHub</string>
+    <string name="report_copied">Отчёт скопирован. Вставьте его в последнее поле формы.</string>
+    <string name="update_title">Вышла версия PocketNT %1$s</string>
+    <string name="update_about">У вас версия %1$s. Windows и ваши файлы сохранятся.</string>
+    <string name="update_save">При установке Windows завершит работу, поэтому сначала сохраните в ней всё нужное.</string>
+    <string name="update_no_news">Не удалось загрузить список изменений. Он есть на странице скачивания.</string>
+    <string name="update_now">Обновить</string>
+    <string name="update_loading">Скачивание PocketNT %1$s</string>
+    <string name="update_failed">Не удалось скачать обновление</string>
+    <string name="update_get">Страница скачивания</string>
+    <string name="update_skip">Пропустить эту версию</string>
+    <string name="update_looking">Проверка обновлений…</string>
+    <string name="update_none">У вас последняя версия</string>
+    <string name="update_unknown">Не удаётся связаться с GitHub</string>
+    <string name="update_yours">Это PocketNT %1$s.</string>
+    <string name="update_is_on">PocketNT проверяет обновления раз в день.</string>
+    <string name="update_is_off">PocketNT не проверяет обновления автоматически.</string>
+    <string name="update_turn_off">Выключить</string>
+    <string name="update_turn_on">Включить</string>
+    <string name="bar_programs">Скачать программы</string>
+    <string name="bar_features">Компоненты Windows</string>
+    <string name="program_browser">Просмотр сайтов</string>
+    <string name="program_video">Просмотр видео и музыка</string>
+    <string name="program_text">Создание и правка текстов</string>
+    <string name="program_archives">Открытие ZIP и других архивов</string>
+    <string name="program_there">установлено</string>
+    <string name="program_size">%1$d МБ</string>
+    <string name="program_about">Программа будет скачана с %1$s (около %2$d МБ), а затем установлена в Windows. Для установки нужно до %3$d МБ свободного места; часть его потом освободится.</string>
+    <string name="program_get">Установить</string>
+    <string name="program_again">Установить заново</string>
+    <string name="program_loading">Скачивание…</string>
+    <string name="program_space">На телефоне недостаточно свободного места: нужно около %1$d МБ.</string>
+    <string name="program_failed">Не удалось установить %1$s</string>
+    <string name="program_broken">Файл скачан не полностью. Попробуйте ещё раз.</string>
+    <string name="features_keep">Сохранить</string>
+    <string name="features_usual">Рекомендуемые</string>
+    <string name="features_restart">Изменения вступят в силу после перезапуска Windows. Всё, что открыто в Windows, будет закрыто.</string>
+    <string name="feature_install">Установка и удаление программ</string>
+    <string name="feature_install_about">Для программ в виде пакетов MSI</string>
+    <string name="feature_packages">Современные приложения</string>
+    <string name="feature_packages_about">Для приложений в виде пакетов MSIX или APPX</string>
+    <string name="feature_look">Оформление окон</string>
+    <string name="feature_look_about">Темы и цвета</string>
+    <string name="feature_health">Сведения о системе и журнал событий</string>
+    <string name="feature_health_about">Для программ, которые проверяют Windows или управляют ею</string>
+    <string name="feature_devices">Поиск устройств в сети</string>
+    <string name="feature_devices_about">Телевизоры, медиасерверы и другие устройства поблизости</string>
+    <string name="feature_reports">Отчёты об ошибках</string>
+    <string name="feature_reports_about">Windows собирает сведения о сбоях программ</string>
+    <string name="feature_place">Местоположение и телефон</string>
+    <string name="feature_place_about">Нужно немногим программам; большинство работает и без этого</string>
+    <string name="feature_fingerprint">Вход по отпечатку пальца и лицу</string>
+    <string name="feature_fingerprint_about">Только для Windows; датчик самого телефона не используется</string>
+
+    <!-- The list of Windows' programs in Android -->
+    <string name="no_window_yet">%1$s: окно пока не открыто.</string>
+    <string name="apps_title">Пуск</string>
+    <string name="apps_search">Поиск программ</string>
+    <string name="apps_pinned">Закреплённые</string>
+    <string name="apps_all">Все</string>
+    <string name="apps_desktop">Рабочий стол</string>
+    <string name="apps_off">Завершить работу Windows? Всё, что не сохранено в программах, будет потеряно.</string>
+    <string name="apps_none">Список программ появится после запуска рабочего стола Windows.</string>
+
+    <string name="bar_32">32-разрядные программы</string>
+    <string name="add32_here">Теперь Windows может запускать и 32-разрядные программы. Всё нужное для них есть в файле Windows на этом телефоне и займёт %1$s.</string>
+    <string name="add32_download">Теперь Windows может запускать и 32-разрядные программы. Для этого с сервера Microsoft будет скачано %1$s; на телефоне это займёт %2$s. Windows тем временем можно пользоваться.</string>
+    <string name="add32_add">Добавить</string>
+    <string name="add32_begins">Добавляются компоненты для 32-разрядных программ. Windows можно пользоваться и дальше.</string>
+    <string name="add32_done">Теперь можно запускать 32-разрядные программы.</string>
+    <string name="add32_failed">Не удалось добавить компоненты для 32-разрядных программ: %1$s</string>
+    <string name="add32_working">Выполнено %1$d %%.</string>
+    <string name="add32_stop">Остановить</string>
+    <string name="add32_again">Версия этой Windows отличается от той, которую PocketNT устанавливает сейчас. Чтобы запускать 32-разрядные программы, выберите «Переустановить Windows».</string>
+    <string name="display_res_label">Разрешение: %1$d × %2$d</string>
+    <string name="display_res_native">Родное</string>
+    <string name="display_res_custom">Своё</string>
+</resources>

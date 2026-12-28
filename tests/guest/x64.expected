@@ -10,9 +10,11 @@ caught 42
 made code: 42
 changed code: 82
 hot code that changed: 0 old results
+code that was replaced: 0 old results; data beside code: 1200000, fast enough
 kept while others throw: 6666666666666666 7777777777777777 1515151515151515, through Windows' code 4444444444444444 5555555555555555
 libraries at one place 1: 105 205 105 205
 unaligned: 1
+unaligned, four threads at once: 0 wrong
 registers of a running thread: 20 of 20 in the program, ended 0
 400 threads leave less than 16 MB: 1
 called back: 1

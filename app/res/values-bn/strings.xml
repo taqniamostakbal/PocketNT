@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone">ফোন</string>
+
+    <!-- Buttons in many places -->
+    <string name="cancel">বাতিল করুন</string>
+    <string name="close">বন্ধ করুন</string>
+    <string name="later">পরে</string>
+    <string name="next">চালিয়ে যান</string>
+    <string name="back">ফিরে যান</string>
+
+    <!-- The language of the app itself -->
+    <string name="language_name">বাংলা</string>
+    <string name="language_app">অ্যাপের ভাষা</string>
+    <string name="language_phone">ফোনের ভাষা</string>
+
+    <!-- Setup: the language -->
+    <string name="language_title">PocketNT-এ স্বাগতম</string>
+    <string name="language_about">আপনার ফোনে Arm-এর জন্য তৈরি Windows প্রোগ্রাম চালান। Windows কোন ভাষায় চান?</string>
+    <string name="language_note">পরে ভাষা বদলাতে হলে Windows আবার ইনস্টল করতে হবে।</string>
+    <string name="again_title">Windows আবার ইনস্টল করুন</string>
+    <string name="again_about">Windows একেবারে নতুন করে শুরু হবে। ডেস্কটপ এবং ডকুমেন্ট, ডাউনলোড, ছবি, মিউজিক ও ভিডিও ফোল্ডারে যা আছে তা থেকে যাবে। ইনস্টল করা প্রোগ্রাম ও সেটিংস মুছে যাবে।</string>
+    <string name="again_back">Windows-এ ফিরে যান</string>
+
+    <!-- Setup: the license -->
+    <string name="agree_title">শুরু করার আগে</string>
+    <string name="agree_windows">PocketNT-এর জন্য Microsoft-এর Windows 11 দরকার। এটি এই অ্যাপের অংশ নয়।</string>
+    <string name="agree_space">সেটআপের জন্য %1$s খালি জায়গা দরকার। আপনার আছে %2$s।</string>
+    <string name="agree_box">আমার Windows 11-এর লাইসেন্স আছে এবং আমি Microsoft-এর লাইসেন্সের শর্তাবলী মেনে নিচ্ছি।</string>
+    <string name="agree_first">চালিয়ে যেতে শর্তাবলী মেনে নিন।</string>
+    <string name="agree_read">শর্তাবলী পড়ুন</string>
+
+    <!-- Setup: the file -->
+    <string name="get_title">Windows 11 নিন</string>
+    <string name="get_about">Arm-এর জন্য Windows 11 Pro %1$s, %2$s। PocketNT এই ভার্সনের জন্যই তৈরি।</string>
+    <string name="get_change">ভাষা বদলান</string>
+    <string name="get_download">Microsoft থেকে ডাউনলোড করুন</string>
+    <string name="get_download_about">%1$s, ওয়াই-ফাই ব্যবহার করা ভালো</string>
+    <string name="get_download_button">ডাউনলোড ও ইনস্টল করুন</string>
+    <string name="get_part_about">%2$s-এর মধ্যে %1$s এই ফোনে আছে</string>
+    <string name="get_part_button">ডাউনলোড চালিয়ে যান</string>
+    <string name="get_here">এই ফোনে আগে থেকেই আছে</string>
+    <string name="get_here_about">%1$s, %2$s</string>
+    <string name="get_here_button">ইনস্টল করুন</string>
+    <string name="get_own">আমার কাছে ESD ফাইল আছে</string>
+    <string name="get_own_about">যেমন, কম্পিউটারে ডাউনলোড করা</string>
+    <string name="get_own_link">লিঙ্ক কপি করুন</string>
+    <string name="get_own_button">ফাইল বেছে নিন</string>
+    <string name="get_tar">rootfs.tar ইমপোর্ট করুন</string>
+    <string name="link_copied">Microsoft-এর ফাইলের লিঙ্ক কপি করা হয়েছে।</string>
+    <string name="metered_title">মোবাইল ডেটা ব্যবহার করবেন?</string>
+    <string name="metered_about">এই কানেকশনে খরচ হতে পারে। %1$s ডাউনলোড করা হবে।</string>
+    <string name="metered_button">ডাউনলোড করুন</string>
+    <string name="other_file_title">Windows 11 %1$s</string>
+    <string name="other_file_about">আপনি %1$s বেছে নিয়েছিলেন, কিন্তু এই ফাইলটি %2$s। এটি ইনস্টল করবেন?</string>
+    <string name="install">ইনস্টল করুন</string>
+
+    <!-- Setup: at work -->
+    <string name="work_title">Windows সেট আপ করা হচ্ছে</string>
+    <string name="work_about">এই সময়ে আপনি অন্য অ্যাপ ব্যবহার করতে পারেন।</string>
+    <string name="work_download">ডাউনলোড</string>
+    <string name="work_check">ফাইল যাচাই</string>
+    <string name="work_install">ইনস্টল</string>
+    <string name="work_amount">%2$s-এর মধ্যে %1$s</string>
+    <string name="work_waiting">কানেকশনের জন্য অপেক্ষা করা হচ্ছে…</string>
+    <string name="work_pause">থামিয়ে রাখুন</string>
+    <string name="discard_title">ডাউনলোড বন্ধ করবেন?</string>
+    <string name="discard_about">এ পর্যন্ত যা ডাউনলোড হয়েছে তা মুছে যাবে। “থামিয়ে রাখুন” বেছে নিলে তা থেকে যাবে।</string>
+    <string name="discard_button">বন্ধ করে মুছুন</string>
+
+    <!-- Setup: done -->
+    <string name="ready_title">Windows প্রস্তুত</string>
+    <string name="ready_about">প্রথমবার চালু হতে একটু বেশি সময় লাগে।</string>
+    <string name="ready_tap">ক্লিকের জন্য ট্যাপ করুন, রাইট ক্লিকের জন্য চেপে ধরে রাখুন</string>
+    <string name="ready_scroll">এক আঙুলে স্ক্রল, দুই আঙুলে জুম</string>
+    <string name="ready_bar">টাস্কবারের ☰ বোতাম থেকে কীবোর্ড ও আরও অনেক কিছু খোলে</string>
+    <string name="ready_kept">সেটআপ ফাইলটি পরের বারের জন্য রাখা আছে: %1$s, %2$s</string>
+    <string name="ready_delete">মুছুন</string>
+    <string name="ready_deleted">সেটআপ ফাইলটি মুছে ফেলা হয়েছে।</string>
+    <string name="ready_open">ডেস্কটপ খুলুন</string>
+
+    <!-- Setup: what can go wrong -->
+    <string name="error_connection">Microsoft-এর সার্ভারের সঙ্গে কানেকশন নেই। যতটা ডাউনলোড হয়েছে তা রাখা আছে।</string>
+    <string name="error_gone">Microsoft আর এই ফাইলটি দেয় না। PocketNT-এর নতুন ভার্সন হয়তো অন্য ফাইলের খোঁজ জানে। আপনার কাছে ESD ফাইল থাকলে সেটি ব্যবহার করতে পারেন।</string>
+    <string name="error_space">যথেষ্ট জায়গা নেই: %1$s দরকার, %2$s খালি আছে।</string>
+    <string name="error_space_button">স্টোরেজ সেটিংস</string>
+    <string name="error_other_file">PocketNT এই ফাইলটি ব্যবহার করতে পারে না। এর জন্য Arm-এর Windows 11 %1$s-এর ESD ফাইল দরকার, এখানে দেওয়া ভাষাগুলির কোনো একটিতে। “লিঙ্ক কপি করুন” থেকে সেটির ঠিকানা পাবেন।</string>
+    <string name="error_damaged">ফাইলটি নষ্ট হয়ে গেছে। আবার ডাউনলোড করুন।</string>
+    <string name="error_open">ফাইলটি খোলা যাচ্ছে না।</string>
+    <string name="error_no_chooser">এই ফোনে ফাইল বেছে নেওয়ার কোনো অ্যাপ নেই।</string>
+    <string name="error_no_browser">কোনো ব্রাউজার নেই। পৃষ্ঠাটির ঠিকানা: %1$s</string>
+    <string name="error_setup">সেটআপ থেমে গেছে: %1$s</string>
+
+    <!-- The bar -->
+    <string name="bar_handle">মেনু দেখান বা লুকান</string>
+    <string name="bar_hint">মেনুর জন্য এখানে ট্যাপ করুন: কীবোর্ড, প্রোগ্রাম ও আরও অনেক কিছু</string>
+    <string name="bar_awake">স্ক্রিন চালু রাখুন</string>
+    <string name="x86_title">32-বিট প্রোগ্রাম</string>
+    <string name="x86_about">%1$s একটি 32-বিট প্রোগ্রাম (x86)। এ ধরনের প্রোগ্রামের জন্য Windows-এর যা দরকার, তা এখনও এই ফোনে নেই। সেটি যোগ করা যায়।\n\nঅনেক সময় শুধু ইনস্টলারটি 32-বিট হয়, ভেতরের প্রোগ্রামটি নয়। PocketNT প্রোগ্রামটি বের করে চালুও করতে পারে।</string>
+    <string name="x86_unpack">প্রোগ্রামটি বের করুন</string>
+    <string name="missing_title">একটি ফাইল নেই</string>
+    <string name="missing_about">%1$s চালু হতে পারছে না, কারণ এর %2$s দরকার এবং ফাইলটি পাওয়া যায়নি।\n\nপ্রোগ্রামটি ফোনে কপি করে থাকলে এর পুরো ফোল্ডার কপি করুন। ফাইলটি যদি প্রোগ্রামের দরকারি অন্য কোনো সফ্টওয়্যারের হয়, তাহলে আগে সেটি ইনস্টল করুন।</string>
+    <string name="awake_on">PocketNT খোলা থাকলে স্ক্রিন চালু থাকবে।</string>
+    <string name="awake_off">স্ক্রিন Android-এর সেটিংস অনুযায়ী বন্ধ হবে, তবে ভিডিও প্লেয়ারের মতো কোনো প্রোগ্রামের স্ক্রিন দরকার হলে নয়।</string>
+    <string name="bar_keyboard">কীবোর্ড</string>
+    <string name="bar_display">ডিসপ্লে</string>
+    <string name="display_auto">অটো</string>
+    <string name="display_presets">আগে থেকে ঠিক করা বিকল্প</string>
+    <string name="display_scale_auto_value">স্কেল: অটো (%1$d%% · %2$d DPI)</string>
+    <string name="display_scale_custom_value">স্কেল: %1$d%% (%2$d DPI)</string>
+    <string name="display_smooth_zoom">জুম করলে মসৃণ স্কেলিং</string>
+    <string name="display_smooth_zoom_about">1:1 ভিউ সব সময় স্পষ্ট থাকে। জুম করলেও পিক্সেলের ধার তীক্ষ্ণ রাখতে চাইলে এটি বন্ধ করুন।</string>
+    <string name="display_turn">ফোনের সঙ্গে ডেস্কটপ ঘোরান</string>
+    <string name="display_clear">ক্যামেরা ও জেসচার বারের জায়গা ফাঁকা রাখুন</string>
+    <string name="display_gpu">Direct3D 11 আঁকছে ফোনের GPU: %1$s</string>
+    <string name="display_no_gpu">Direct3D আঁকছে প্রসেসর, ফোনের GPU ছাড়া</string>
+    <string name="display_shape">ডেস্কটপের আকৃতি</string>
+    <string name="shape_screen">স্ক্রিনের মতো</string>
+    <string name="display_theme">থিম</string>
+    <string name="theme_android">Android অনুযায়ী</string>
+    <string name="theme_light">হালকা</string>
+    <string name="theme_dark">গাঢ়</string>
+    <string name="display_apply">প্রয়োগ করুন</string>
+    <string name="display_restart_about">Windows রিস্টার্ট হলে নতুন ডিসপ্লে স্কেল কার্যকর হবে।</string>
+    <string name="bar_mouse">মাউস</string>
+    <string name="bar_capture">মাউস ও ট্র্যাকপ্যাড শুধু Windows-এর জন্য</string>
+    <string name="capture_on">ট্র্যাকপ্যাডে তিন ও চার আঙুলের জেসচার এবং স্ক্রিনের প্রান্তগুলি এখন Windows-এর জন্য। পয়েন্টার ফিরে পেতে স্ক্রিনে বা টাস্কবারের মেনু বোতামে ট্যাপ করুন।</string>
+    <string name="capture_off">মাউস এখন আবার Android-এর সঙ্গেও কাজ করবে।</string>
+    <string name="bar_own_window">আলাদা উইন্ডোতে খুলুন</string>
+    <string name="bar_shortcut">হোম স্ক্রিনে যোগ করুন</string>
+    <string name="bar_storage">ফোনের স্টোরেজ</string>
+    <string name="bar_again">Windows আবার ইনস্টল করুন</string>
+    <string name="bar_log">লগ</string>
+    <string name="bar_desktop">ডেস্কটপে যান</string>
+    <string name="no_window">আগে একটি প্রোগ্রাম খুলুন।</string>
+    <string name="no_shortcuts">এই হোম স্ক্রিনে শর্টকাট যোগ করা যায় না।</string>
+
+    <!-- The mouse dock -->
+    <string name="mouse_dock">মাউসের বোতাম</string>
+    <string name="mouse_dock_off">ট্যাপ: বাঁ বোতাম। দুই আঙুল: ডান বোতাম। চেপে ধরে রাখা: টেনে আনা।</string>
+    <string name="mouse_left">বাঁ</string>
+    <string name="mouse_right">ডান</string>
+
+    <!-- Windows starts and ends -->
+    <string name="starting">%1$s চালু হচ্ছে…</string>
+    <string name="not_started">Windows চালু করা যায়নি</string>
+    <string name="lost_title">Windows বন্ধ হয়ে গেছে</string>
+    <string name="lost_about">সেশনটি হঠাৎ শেষ হয়ে গেছে। রিপোর্টে বিস্তারিত আছে।</string>
+    <string name="lost_killed">Android মেমোরি খালি করতে অথবা অনেক বেশি প্রসেস চলছিল বলে Windows বন্ধ করে দিয়েছে। অন্য অ্যাপ বন্ধ করলে এবং একসঙ্গে কম প্রোগ্রাম খুললে সুবিধা হতে পারে। এমন প্রায়ই হলে Android-এর ডেভেলপার বিকল্পে “চাইল্ড প্রসেস সংক্রান্ত বিধিনিষেধ বন্ধ করুন” (Disable child process restrictions) চালু করুন, যদি আপনার ফোনে সেটি থাকে।</string>
+    <string name="lost_forbidden">এই ফোনের Android এমন কিছুতে বাধা দিচ্ছে যা PocketNT-এর দরকার। অনুগ্রহ করে এটি রিপোর্ট করুন, যাতে ঠিক করা যায়।</string>
+    <string name="lost_crashed">PocketNT ক্র্যাশ করেছে (সিগন্যাল %1$d)। অনুগ্রহ করে এটি রিপোর্ট করুন, যাতে ঠিক করা যায়।</string>
+    <string name="lost_fatal">PocketNT আর চলতে পারছে না: %1$s</string>
+    <string name="lost_space">ফোনের স্টোরেজ ভরে গেছে। চলার জন্য Windows-এর কিছু খালি জায়গা দরকার।</string>
+    <string name="unfit_pages">এই ফোন %1$d KB-এর মেমোরি পেজ ব্যবহার করে। Windows-এর 4 KB-এর পেজ দরকার, তাই PocketNT এখানে চলতে পারবে না।</string>
+    <string name="slow_title">স্বাভাবিকের চেয়ে বেশি সময় লাগছে</string>
+    <string name="slow_about">Windows চলছে, কিন্তু এর ডেস্কটপ এখনও আসেনি। ধীরগতির ফোনে প্রথমবার চালু হতে সময় লাগতে পারে।</string>
+    <string name="slow_wait">অপেক্ষা করুন</string>
+    <string name="gpu_title">PocketNT-এ এই ফোনের GPU এখনও কাজ করে না</string>
+    <string name="gpu_about">ডেস্কটপ ও সাধারণ প্রোগ্রাম স্বাভাবিকভাবেই চলে। Edge ও গেমের মতো যেসব প্রোগ্রাম Direct3D ব্যবহার করে সেগুলি ধীরে চলবে, কারণ তাদের গ্রাফিক্স প্রসেসর আঁকে।\n\nআপনার রিপোর্ট আমাদের এই GPU-এর জন্য ব্যবস্থা করতে সাহায্য করবে।</string>
+    <string name="lost_again">আবার চালু করুন</string>
+    <string name="log_title">PocketNT-এর লগ</string>
+    <string name="running">Windows চলছে</string>
+    <string name="turn_off">বন্ধ করুন</string>
+    <string name="channel_setup">সেটআপ</string>
+
+    <!-- Files -->
+    <string name="drive_about">Windows রিস্টার্ট হলে D: ড্রাইভ পাওয়া যাবে।</string>
+    <string name="drive_restart">এখনই রিস্টার্ট করুন</string>
+    <string name="storage_about">ফোনের ফাইলগুলি Windows-এ D: ড্রাইভ হিসেবে থাকতে পারে, যেখানে সব প্রোগ্রাম সেগুলি পড়তে ও বদলাতে পারে। Android-এ এর নাম “সব ফাইলে অ্যাক্সেস”।</string>
+    <string name="storage_allow">অনুমতি দিন</string>
+    <string name="storage_not_now">এখন নয়</string>
+    <string name="text_brought">টেক্সটটি Windows-এর ক্লিপবোর্ডে আছে।</string>
+    <string name="open_title">%1$s কি Windows-এ খুলবেন?</string>
+    <string name="open_about">প্রোগ্রাম আপনার ফাইল বদলাতে ও পাঠাতে পারে। শুধু যা বিশ্বাস করেন তা-ই খুলুন।</string>
+    <string name="open_button">খুলুন</string>
+    <string name="file_folder">%1$s কোনো ফাইল নয়। ফোল্ডার শেয়ার করা যায় না।</string>
+    <string name="file_elsewhere">%1$s Windows-এর কোনো ড্রাইভে নেই।</string>
+    <string name="file_unreadable">ফাইলটি পড়া যাচ্ছে না।</string>
+
+    <!-- Help: pages on the web -->
+    <string name="help">সহায়তা ও মতামত</string>
+    <string name="help_report">সমস্যার কথা জানান</string>
+    <string name="gpu_off">ছবি ভুল দেখাচ্ছে? GPU ছাড়া আঁকুন</string>
+    <string name="gpu_on">আবার GPU দিয়ে আঁকুন</string>
+    <string name="gpu_next_start">Windows পরের বার চালু হলে কার্যকর হবে</string>
+
+    <string name="old_title">PocketNT-এর জন্য Android 10 বা তার পরের ভার্সন দরকার</string>
+    <string name="old_about">এই ডিভাইসে Android %1$s আছে। Android 10 বা তার পরের ভার্সনে আপডেট করলে PocketNT এখানে চলতে পারবে।</string>
+
+    <!-- New versions, and the report -->
+    <string name="help_updates">নতুন ভার্সন আছে কি না দেখুন (এটি %1$s)</string>
+    <string name="report_title">আগে দেখে নিন, তারপর পাঠান</string>
+    <string name="report_github">সেভ করে GitHub খুলুন</string>
+    <string name="report_share">শেয়ার করুন</string>
+    <string name="report_saved">লগ সেভ করা হয়েছে</string>
+    <string name="report_attach">এটি আপনার ফোনে থাকা একটি টেক্সট ফাইল:\n\n%1$s\n\nঅনুগ্রহ করে এটি GitHub-এর ফর্মের শেষ ঘরে যোগ করুন: ঘরটিতে ট্যাপ করুন, তারপর “Paste, drop, or click to add files”-এ। আপনার ফাইলের নাম ও ওয়েব ঠিকানা সরিয়ে দেওয়া হয়েছে; পাঠানোর আগে ফাইলটি খুলে দেখতে পারেন।</string>
+    <string name="report_open">GitHub খুলুন</string>
+    <string name="report_copied">রিপোর্ট কপি করা হয়েছে। ফর্মের শেষ ঘরে পেস্ট করুন।</string>
+    <string name="update_title">PocketNT %1$s এসে গেছে</string>
+    <string name="update_about">আপনার আছে %1$s। Windows ও আপনার ফাইলগুলি থেকে যাবে।</string>
+    <string name="update_save">ইনস্টল করলে Windows বন্ধ হয়ে যাবে, তাই আগে সেখানে আপনার কাজ সেভ করুন।</string>
+    <string name="update_no_news">নতুন কী আছে তা জানা যায়নি। ডাউনলোড পৃষ্ঠায় তা পাবেন।</string>
+    <string name="update_now">আপডেট করুন</string>
+    <string name="update_loading">PocketNT %1$s ডাউনলোড হচ্ছে</string>
+    <string name="update_failed">আপডেট ডাউনলোড করা যায়নি</string>
+    <string name="update_get">ডাউনলোড পৃষ্ঠা</string>
+    <string name="update_skip">এই ভার্সনটি বাদ দিন</string>
+    <string name="update_looking">নতুন ভার্সন খোঁজা হচ্ছে…</string>
+    <string name="update_none">আপনার কাছে সবচেয়ে নতুন ভার্সনটিই আছে</string>
+    <string name="update_unknown">GitHub-এর সঙ্গে কানেক্ট করা যাচ্ছে না</string>
+    <string name="update_yours">এটি PocketNT %1$s।</string>
+    <string name="update_is_on">PocketNT দিনে একবার নতুন ভার্সন খোঁজে।</string>
+    <string name="update_is_off">PocketNT নিজে থেকে নতুন ভার্সন খোঁজে না।</string>
+    <string name="update_turn_off">বন্ধ করুন</string>
+    <string name="update_turn_on">চালু করুন</string>
+    <string name="bar_programs">প্রোগ্রাম নিন</string>
+    <string name="bar_features">Windows-এর ফিচার</string>
+    <string name="program_browser">ওয়েব ব্রাউজ করুন</string>
+    <string name="program_video">ভিডিও ও মিউজিক চালান</string>
+    <string name="program_text">টেক্সট লিখুন ও এডিট করুন</string>
+    <string name="program_archives">ZIP ও অন্যান্য আর্কাইভ খুলুন</string>
+    <string name="program_there">ইনস্টল করা আছে</string>
+    <string name="program_size">%1$d MB</string>
+    <string name="program_about">এটি %1$s থেকে ডাউনলোড করে (প্রায় %2$d MB) Windows-এ ইনস্টল করা হয়। ইনস্টল করতে সর্বোচ্চ %3$d MB খালি জায়গা দরকার; পরে তার কিছুটা আবার খালি হয়ে যায়।</string>
+    <string name="program_get">ইনস্টল করুন</string>
+    <string name="program_again">আবার ইনস্টল করুন</string>
+    <string name="program_loading">ডাউনলোড হচ্ছে…</string>
+    <string name="program_space">ফোনে যথেষ্ট খালি জায়গা নেই: প্রায় %1$d MB দরকার।</string>
+    <string name="program_failed">%1$s ইনস্টল করা যায়নি</string>
+    <string name="program_broken">ডাউনলোড সম্পূর্ণ হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="features_keep">সেভ করুন</string>
+    <string name="features_usual">প্রস্তাবিত সেটিংস</string>
+    <string name="features_restart">Windows রিস্টার্ট হলে এটি কার্যকর হবে। Windows-এ যা খোলা আছে তা বন্ধ হয়ে যাবে।</string>
+    <string name="feature_install">প্রোগ্রাম ইনস্টল করা ও সরানো</string>
+    <string name="feature_install_about">যেসব প্রোগ্রাম MSI প্যাকেজ হিসেবে আসে</string>
+    <string name="feature_packages">আধুনিক অ্যাপ</string>
+    <string name="feature_packages_about">যেসব অ্যাপ MSIX বা APPX প্যাকেজ হিসেবে আসে</string>
+    <string name="feature_look">উইন্ডোর চেহারা</string>
+    <string name="feature_look_about">থিম ও রং</string>
+    <string name="feature_health">সিস্টেমের তথ্য ও ইভেন্ট লগ</string>
+    <string name="feature_health_about">যেসব প্রোগ্রাম Windows পরীক্ষা বা পরিচালনা করে</string>
+    <string name="feature_devices">নেটওয়ার্কে ডিভাইস খোঁজা</string>
+    <string name="feature_devices_about">কাছাকাছি থাকা টিভি, মিডিয়া সার্ভার ও অন্যান্য ডিভাইস</string>
+    <string name="feature_reports">ত্রুটির রিপোর্ট</string>
+    <string name="feature_reports_about">কোনো প্রোগ্রাম ক্র্যাশ করলে Windows বিস্তারিত তথ্য সংগ্রহ করে</string>
+    <string name="feature_place">লোকেশন ও ফোন</string>
+    <string name="feature_place_about">অল্প কিছু প্রোগ্রামের এটি দরকার হয়; বেশির ভাগ এটি ছাড়াই চলে</string>
+    <string name="feature_fingerprint">ফিঙ্গারপ্রিন্ট ও ফেস দিয়ে সাইন-ইন</string>
+    <string name="feature_fingerprint_about">শুধু Windows-এর জন্য; ফোনের নিজের সেন্সর ব্যবহার করা হয় না</string>
+
+    <!-- The list of Windows' programs in Android -->
+    <string name="no_window_yet">%1$s এখনও কোনো উইন্ডো খোলেনি।</string>
+    <string name="apps_title">স্টার্ট</string>
+    <string name="apps_search">প্রোগ্রাম খুঁজুন</string>
+    <string name="apps_pinned">পিন করা</string>
+    <string name="apps_all">সব</string>
+    <string name="apps_desktop">ডেস্কটপ</string>
+    <string name="apps_off">Windows বন্ধ করবেন? এর প্রোগ্রামগুলিতে যা সেভ করা হয়নি তা হারিয়ে যাবে।</string>
+    <string name="apps_none">Windows-এর ডেস্কটপ চালু হওয়ার পরে প্রোগ্রামের তালিকা তৈরি হয়।</string>
+
+    <string name="bar_32">32-বিট প্রোগ্রাম</string>
+    <string name="add32_here">Windows এখন 32-বিট প্রোগ্রামও চালাতে পারে। এর জন্য যা দরকার তা এই ফোনে থাকা Windows ফাইলেই আছে এবং %1$s জায়গা নেবে।</string>
+    <string name="add32_download">Windows এখন 32-বিট প্রোগ্রামও চালাতে পারে। এর জন্য Microsoft-এর সার্ভার থেকে %1$s ডাউনলোড করা হবে; ফোনে তা %2$s জায়গা নেবে। এই সময়ে আপনি Windows ব্যবহার করতে পারবেন।</string>
+    <string name="add32_add">যোগ করুন</string>
+    <string name="add32_begins">32-বিট প্রোগ্রামের জন্য যা দরকার তা যোগ করা হচ্ছে। আপনি Windows ব্যবহার করতে পারবেন।</string>
+    <string name="add32_done">এখন 32-বিট প্রোগ্রাম চলবে।</string>
+    <string name="add32_failed">32-বিট প্রোগ্রামের অংশটি যোগ করা যায়নি: %1$s</string>
+    <string name="add32_working">%1$d %% হয়েছে।</string>
+    <string name="add32_stop">থামান</string>
+    <string name="add32_again">PocketNT এখন যে ভার্সন ইনস্টল করে, এই Windows সেই ভার্সনের নয়। 32-বিট প্রোগ্রাম চালাতে পারে এমন Windows পেতে “Windows আবার ইনস্টল করুন” ব্যবহার করুন।</string>
+    <string name="display_res_label">রেজোলিউশন: %1$d × %2$d</string>
+    <string name="display_res_native">নেটিভ</string>
+    <string name="display_res_custom">কাস্টম</string>
+</resources>

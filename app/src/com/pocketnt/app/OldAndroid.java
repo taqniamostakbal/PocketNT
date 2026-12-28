@@ -6,7 +6,7 @@ import android.os.Build;
 import android.os.Bundle;
 
 /**
- * All there is of the app before Android 12. An app that asks for a newer Android cannot be installed, and what Android says
+ * All there is of the app before Android 10. An app that asks for a newer Android cannot be installed, and what Android says
  * then is "There was a problem parsing the package", which tells nobody what is wrong. So it can be installed, and says it.
  * Nothing else of the app is used there: this has to do with what Android 8 has.
  */

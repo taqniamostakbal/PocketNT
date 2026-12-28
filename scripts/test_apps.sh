@@ -7,7 +7,8 @@
 #
 # Programs that are not in the device's root filesystem are skipped. Third-party ones are
 # looked for in C:\Program Files; they are not part of this repository. docs/programs.md says
-# where each is from and how to put it there. Those for x64 are looked for in C:\x64.
+# where each is from and how to put it there. Those for x64 are looked for in C:\x64,
+# and those for x86 in C:\x86 or where their installers put them, C:\Program Files (x86).
 # Several can run at once, each with a PNT_DIR of its own.
 set -uo pipefail
 PNT_DIR=${PNT_DIR:-/data/local/tmp/pnt}
@@ -61,6 +62,14 @@ apps=(
     "x64-retroarch=10|60|C:\\x64\\retroarch\\retroarch.exe|RetroArch '"
     "x64-xnviewmp=10|80|C:\\x64\\xnviewmp\\xnviewmp.exe|QWindowIcon '.* - XnView MP'"
     "x64-obsidian=20|100|C:\\x64\\obsidian\\Obsidian.exe|Chrome_WidgetWin_1 'Obsidian"
+    "x86-firefox=10|100|C:\\Program Files (x86)\\Mozilla Firefox\\firefox.exe https://example.com/|MozillaWindowClass 'Example Domain"
+    "x86-7zip|40|C:\\Program Files (x86)\\7-Zip\\7zFM.exe|7-Zip::FM ';;ToolbarWindow32 ';;SysListView32 '"
+    "x86-notepad++|60|C:\\Program Files (x86)\\Notepad++\\notepad++.exe|Notepad\+\+ 'new 1 - Notepad\+\+;;Scintilla '"
+    "x86-winmerge|60|C:\\Program Files (x86)\\WinMerge\\WinMergeU.exe|WinMergeWindowClassW 'WinMerge';;MDIClient '';;msctls_statusbar32 '"
+    "x86-vlc=5|80|C:\\Program Files (x86)\\VideoLAN\\VLC\\vlc.exe --no-qt-privacy-ask|Qt5QWindowIcon 'VLC media player'"
+    "x86-putty|40|C:\\x86\\putty.exe|PuTTYConfigBox 'PuTTY Configuration';;Button '&Open';;Static 'Host &Name"
+    "x86-sumatrapdf|40|C:\\x86\\sumatra\\SumatraPDF.exe|SUMATRA_PDF_FRAME 'SumatraPDF'"
+    "x86-mpc-hc=5|90|C:\\x86\\mpc\\mpc-hc.exe|MediaPlayerClassicW 'Media Player Classic"
 )
 
 # Those for the console: name | seconds | Windows path | the command, run in an empty directory with the program's own
@@ -81,6 +90,7 @@ tools=(
     "x64-git|90|C:\\x64\\mingit\\cmd\\git.exe|git init -q . & git config user.name tester & git config user.email tester@example.com & echo one>a.txt& git add . & git commit -q -m first & echo two>>a.txt& git diff --stat & git log --format=%%s:%%an|a.txt \| +1 +;;first:tester"
     "x64-node|90|C:\\x64\\node\\node.exe|node -e \"const h=require('http');const s=h.createServer((q,r)=>r.end('served '+q.url)).listen(0,()=>h.get({port:s.address().port,path:'/x'},r=>r.on('data',d=>{console.log(String(d),require('child_process').execSync('cmd /c echo child').toString().trim());s.close()})))\"|served /x child"
     "x64-python|90|C:\\x64\\py\\python.exe|python -c \"import sqlite3,subprocess,sys;c=sqlite3.connect('t.db');c.execute('create table t(a)');c.executemany('insert into t values(?)',[(i,) for i in range(10)]);print('sum',c.execute('select sum(a) from t').fetchone()[0],subprocess.check_output([sys.executable,'-c','print(6*7)']).strip().decode())\"|sum 45 42"
+    "x86-python|90|C:\\x86\\python\\python.exe|python -c \"import sqlite3,subprocess,sys;c=sqlite3.connect('t.db');c.execute('create table t(a)');c.executemany('insert into t values(?)',[(i,) for i in range(10)]);print('sum',c.execute('select sum(a) from t').fetchone()[0],subprocess.check_output([sys.executable,'-c','print(6*7)']).strip().decode())\"|sum 45 42"
     "x64-pwsh|90|C:\\x64\\pwsh\\pwsh.exe|pwsh -NoProfile -Command \"(1..4 \| ForEach-Object -Parallel { \$_ * \$_ } \| Measure-Object -Sum).Sum; [pscustomobject]@{a=1} \| ConvertTo-Json -Compress\"|^30;;\{.a.:1\}"
     "x64-7z|90|C:\\x64\\7z\\7z.exe|echo packed>p.txt& 7z a -bd p.7z p.txt >nul & del p.txt & 7z x -bd p.7z >nul & type p.txt|packed"
     "x64-office|400|C:\\x64\\libreoffice\\program\\python.exe|set PYTHONIOENCODING=utf-8& python C:\\t\\office.py .|writer rtf 200 True last cell;;calc ods 199990000 28567143 4 29.011492 2026-12-26 charts 1;;calc xlsx 199990000 28567143 4 29.011492 2026-12-26 charts 1;;impress pptx 3 ;;draw png b'PNG' svg True;;pdf .True, True, True, True. zip .None, None, None.;;ended 0"

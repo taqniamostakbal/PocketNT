@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone">Téléphone</string>
+
+    <!-- Buttons in many places -->
+    <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
+    <string name="later">Plus tard</string>
+    <string name="next">Continuer</string>
+    <string name="back">Retour</string>
+
+    <!-- The language of the app itself -->
+    <string name="language_name">Français</string>
+    <string name="language_app">Langue de l\'appli</string>
+    <string name="language_phone">Celle du téléphone</string>
+
+    <!-- Setup: the language -->
+    <string name="language_title">Bienvenue dans PocketNT</string>
+    <string name="language_about">Utilisez des programmes Windows pour Arm sur votre téléphone. En quelle langue voulez-vous Windows ?</string>
+    <string name="language_note">Pour la changer plus tard, il faudra réinstaller Windows.</string>
+    <string name="again_title">Réinstaller Windows</string>
+    <string name="again_about">Windows repart de zéro. Le contenu du Bureau et des dossiers Documents, Téléchargements, Images, Musique et Vidéos est conservé. Les programmes installés et les paramètres sont supprimés.</string>
+    <string name="again_back">Retour à Windows</string>
+
+    <!-- Setup: the license -->
+    <string name="agree_title">Avant de commencer</string>
+    <string name="agree_windows">PocketNT a besoin de Windows 11 de Microsoft, qui n\'est pas fourni avec cette appli.</string>
+    <string name="agree_space">L\'installation nécessite %1$s d\'espace libre. Vous avez %2$s.</string>
+    <string name="agree_box">J\'ai une licence pour Windows 11 et j\'accepte les termes du contrat de licence de Microsoft.</string>
+    <string name="agree_first">Acceptez les termes pour continuer.</string>
+    <string name="agree_read">Lire les termes</string>
+
+    <!-- Setup: the file -->
+    <string name="get_title">Obtenir Windows 11</string>
+    <string name="get_about">Windows 11 Pro %1$s pour Arm, %2$s. C\'est la version pour laquelle PocketNT est conçu.</string>
+    <string name="get_change">Changer de langue</string>
+    <string name="get_download">Télécharger depuis Microsoft</string>
+    <string name="get_download_about">%1$s, Wi-Fi recommandé</string>
+    <string name="get_download_button">Télécharger et installer</string>
+    <string name="get_part_about">%1$s sur %2$s sont déjà sur ce téléphone</string>
+    <string name="get_part_button">Reprendre</string>
+    <string name="get_here">Déjà sur ce téléphone</string>
+    <string name="get_here_about">%1$s, %2$s</string>
+    <string name="get_here_button">Installer</string>
+    <string name="get_own">J\'ai le fichier ESD</string>
+    <string name="get_own_about">Téléchargé sur un ordinateur, par exemple</string>
+    <string name="get_own_link">Copier le lien</string>
+    <string name="get_own_button">Choisir un fichier</string>
+    <string name="get_tar">Importer rootfs.tar</string>
+    <string name="link_copied">Le lien vers le fichier de Microsoft est copié.</string>
+    <string name="metered_title">Utiliser les données mobiles ?</string>
+    <string name="metered_about">Cette connexion peut être payante. %1$s seront téléchargés.</string>
+    <string name="metered_button">Télécharger</string>
+    <string name="other_file_title">Windows 11 %1$s</string>
+    <string name="other_file_about">Vous avez choisi %1$s, mais ce fichier est %2$s. L\'installer quand même ?</string>
+    <string name="install">Installer</string>
+
+    <!-- Setup: at work -->
+    <string name="work_title">Installation de Windows</string>
+    <string name="work_about">Vous pouvez utiliser d\'autres applis en attendant.</string>
+    <string name="work_download">Télécharger</string>
+    <string name="work_check">Vérifier le fichier</string>
+    <string name="work_install">Installer</string>
+    <string name="work_amount">%1$s sur %2$s</string>
+    <string name="work_waiting">En attente de connexion…</string>
+    <string name="work_pause">Pause</string>
+    <string name="discard_title">Arrêter le téléchargement ?</string>
+    <string name="discard_about">Ce qui est déjà téléchargé sera supprimé. Avec « Pause », tout est conservé.</string>
+    <string name="discard_button">Arrêter et supprimer</string>
+
+    <!-- Setup: done -->
+    <string name="ready_title">Windows est prêt</string>
+    <string name="ready_about">Le premier démarrage est un peu plus long.</string>
+    <string name="ready_tap">Touchez pour cliquer, maintenez pour un clic droit</string>
+    <string name="ready_scroll">Un doigt pour faire défiler, deux doigts pour zoomer</string>
+    <string name="ready_bar">Le bouton ☰ de la barre des tâches ouvre le clavier et d\'autres options</string>
+    <string name="ready_kept">Le fichier d\'installation est conservé pour la prochaine fois : %1$s, %2$s</string>
+    <string name="ready_delete">Supprimer</string>
+    <string name="ready_deleted">Le fichier d\'installation est supprimé.</string>
+    <string name="ready_open">Ouvrir le Bureau</string>
+
+    <!-- Setup: what can go wrong -->
+    <string name="error_connection">Pas de connexion au serveur de Microsoft. Ce qui est déjà téléchargé est conservé.</string>
+    <string name="error_gone">Microsoft ne propose plus ce fichier. Une version plus récente de PocketNT sait peut-être où en trouver un autre. Si vous avez le fichier ESD, vous pouvez l\'utiliser.</string>
+    <string name="error_space">Espace insuffisant : il faut %1$s, et %2$s sont libres.</string>
+    <string name="error_space_button">Paramètres de stockage</string>
+    <string name="error_other_file">PocketNT ne peut pas utiliser ce fichier. Il lui faut un fichier ESD de Windows 11 %1$s pour Arm, dans l\'une des langues proposées ici. « Copier le lien » vous donne son adresse.</string>
+    <string name="error_damaged">Le fichier est endommagé. Veuillez le télécharger à nouveau.</string>
+    <string name="error_open">Impossible d\'ouvrir le fichier.</string>
+    <string name="error_no_chooser">Ce téléphone n\'a pas d\'appli pour choisir des fichiers.</string>
+    <string name="error_no_browser">Aucun navigateur n\'est installé. La page est %1$s</string>
+    <string name="error_setup">L\'installation s\'est arrêtée : %1$s</string>
+
+    <!-- The bar -->
+    <string name="bar_handle">Afficher ou masquer le menu</string>
+    <string name="bar_hint">Touchez ici pour le menu : clavier, programmes et plus</string>
+    <string name="bar_awake">Garder l\'écran allumé</string>
+    <string name="x86_title">Un programme 32 bits</string>
+    <string name="x86_about">%1$s est un programme 32 bits (x86). Ce qu\'il faut à Windows pour ces programmes n\'est pas encore sur ce téléphone, mais peut être ajouté.\n\nSouvent, seul le programme d\'installation est en 32 bits, et non le programme qu\'il contient. PocketNT peut aussi extraire le programme et le démarrer.</string>
+    <string name="x86_unpack">Extraire le programme</string>
+    <string name="missing_title">Il manque un fichier</string>
+    <string name="missing_about">%1$s ne peut pas démarrer, car il a besoin de %2$s et ce fichier est introuvable.\n\nSi vous avez copié le programme sur le téléphone, copiez tout son dossier. Si le fichier appartient à un autre logiciel dont le programme a besoin, installez d\'abord celui-ci.</string>
+    <string name="awake_on">L\'écran reste allumé tant que PocketNT est ouvert.</string>
+    <string name="awake_off">L\'écran s\'éteint selon les paramètres d\'Android, sauf quand un programme en a besoin, comme un lecteur vidéo.</string>
+    <string name="bar_keyboard">Clavier</string>
+    <string name="bar_display">Affichage</string>
+    <string name="display_auto">Auto</string>
+    <string name="display_presets">Préréglages</string>
+    <string name="display_scale_auto_value">Échelle : auto (%1$d%% · %2$d DPI)</string>
+    <string name="display_scale_custom_value">Échelle : %1$d%% (%2$d DPI)</string>
+    <string name="display_smooth_zoom">Lisser l\'image lors du zoom</string>
+    <string name="display_smooth_zoom_about">En taille réelle (1:1), l\'image est toujours nette. Désactivez cette option pour voir des pixels nets, sans lissage, même en zoomant.</string>
+    <string name="display_turn">Faire pivoter le Bureau avec le téléphone</string>
+    <string name="display_clear">Laisser libres la caméra et la barre de gestes</string>
+    <string name="display_gpu">Direct3D 11 est dessiné par le GPU du téléphone : %1$s</string>
+    <string name="display_no_gpu">Direct3D est dessiné par le processeur, sans le GPU du téléphone</string>
+    <string name="display_shape">Format du Bureau</string>
+    <string name="shape_screen">Comme l\'écran</string>
+    <string name="display_theme">Thème</string>
+    <string name="theme_android">Comme Android</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="display_apply">Appliquer</string>
+    <string name="display_restart_about">La nouvelle échelle sera appliquée au redémarrage de Windows.</string>
+    <string name="bar_mouse">Souris</string>
+    <string name="bar_capture">Souris et pavé tactile pour Windows seulement</string>
+    <string name="capture_on">Les gestes à trois et quatre doigts sur le pavé tactile et les bords de l\'écran sont maintenant réservés à Windows. Touchez l\'écran ou le bouton de menu de la barre des tâches pour récupérer le pointeur.</string>
+    <string name="capture_off">La souris est de nouveau partagée avec Android.</string>
+    <string name="bar_own_window">Fenêtre séparée</string>
+    <string name="bar_shortcut">Ajouter à l\'écran d\'accueil</string>
+    <string name="bar_storage">Stockage du téléphone</string>
+    <string name="bar_again">Réinstaller Windows</string>
+    <string name="bar_log">Journal</string>
+    <string name="bar_desktop">Aller au Bureau</string>
+    <string name="no_window">Ouvrez d\'abord un programme.</string>
+    <string name="no_shortcuts">Cet écran d\'accueil n\'accepte pas les raccourcis.</string>
+
+    <!-- The mouse dock -->
+    <string name="mouse_dock">Boutons de la souris</string>
+    <string name="mouse_dock_off">Toucher : bouton gauche. Deux doigts : bouton droit. Appui long : glisser.</string>
+    <string name="mouse_left">Gauche</string>
+    <string name="mouse_right">Droit</string>
+
+    <!-- Windows starts and ends -->
+    <string name="starting">Démarrage de %1$s…</string>
+    <string name="not_started">Windows n\'a pas pu démarrer</string>
+    <string name="lost_title">Windows s\'est arrêté</string>
+    <string name="lost_about">La session s\'est terminée de façon inattendue. Un rapport contient les détails.</string>
+    <string name="lost_killed">Android a arrêté Windows pour libérer de la mémoire ou parce qu\'il avait trop de processus. Fermer d\'autres applis et ouvrir moins de programmes à la fois peut aider. Si cela arrive souvent, activez « Désactiver les limites pour les processus enfant » dans les options pour les développeurs d\'Android, si votre téléphone propose cette option.</string>
+    <string name="lost_forbidden">Sur ce téléphone, Android interdit quelque chose dont PocketNT a besoin. Merci de le signaler pour que ce soit corrigé.</string>
+    <string name="lost_crashed">PocketNT a planté (signal %1$d). Merci de le signaler pour que ce soit corrigé.</string>
+    <string name="lost_fatal">PocketNT ne peut pas continuer : %1$s</string>
+    <string name="lost_space">Le stockage du téléphone est plein. Windows a besoin d\'un peu d\'espace libre pour fonctionner.</string>
+    <string name="unfit_pages">Ce téléphone utilise des pages mémoire de %1$d Ko. Windows a besoin de pages de 4 Ko, PocketNT ne peut donc pas fonctionner ici.</string>
+    <string name="slow_title">C\'est plus long que d\'habitude</string>
+    <string name="slow_about">Windows fonctionne, mais son Bureau n\'est pas encore là. Le premier démarrage peut prendre un moment sur un téléphone moins rapide.</string>
+    <string name="slow_wait">Continuer d\'attendre</string>
+    <string name="gpu_title">Le GPU de ce téléphone n\'est pas encore pris en charge</string>
+    <string name="gpu_about">Le Bureau et les programmes ordinaires fonctionnent normalement. Ceux qui dessinent avec Direct3D, comme Edge et les jeux, sont plus lents, car c\'est le processeur qui dessine pour eux.\n\nUn rapport nous aide à prendre en charge ce GPU.</string>
+    <string name="lost_again">Redémarrer</string>
+    <string name="log_title">Journal de PocketNT</string>
+    <string name="running">Windows est en cours d\'exécution</string>
+    <string name="turn_off">Arrêter</string>
+    <string name="channel_setup">Installation</string>
+
+    <!-- Files -->
+    <string name="drive_about">Le lecteur D: sera disponible après le redémarrage de Windows.</string>
+    <string name="drive_restart">Redémarrer maintenant</string>
+    <string name="storage_about">Windows peut afficher les fichiers du téléphone dans le lecteur D:, où tous les programmes peuvent les lire et les modifier. Android appelle cela « Accès à tous les fichiers ».</string>
+    <string name="storage_allow">Autoriser</string>
+    <string name="storage_not_now">Pas maintenant</string>
+    <string name="text_brought">Le texte est dans le Presse-papiers de Windows.</string>
+    <string name="open_title">Ouvrir %1$s dans Windows ?</string>
+    <string name="open_about">Les programmes peuvent modifier et envoyer vos fichiers. N\'ouvrez que ce qui est digne de confiance.</string>
+    <string name="open_button">Ouvrir</string>
+    <string name="file_folder">%1$s n\'est pas un fichier. Les dossiers ne peuvent pas être partagés.</string>
+    <string name="file_elsewhere">%1$s n\'est pas sur un lecteur de Windows.</string>
+    <string name="file_unreadable">Impossible de lire le fichier.</string>
+
+    <!-- Help: pages on the web -->
+    <string name="help">Aide et commentaires</string>
+    <string name="help_report">Signaler un problème</string>
+    <string name="gpu_off">Images incorrectes ? Dessiner sans le GPU</string>
+    <string name="gpu_on">Dessiner à nouveau avec le GPU</string>
+    <string name="gpu_next_start">À partir du prochain démarrage de Windows</string>
+
+    <string name="old_title">PocketNT nécessite Android 10 ou version ultérieure</string>
+    <string name="old_about">Cet appareil a Android %1$s. Une fois mis à jour vers Android 10 ou version ultérieure, il pourra utiliser PocketNT.</string>
+
+    <!-- New versions, and the report -->
+    <string name="help_updates">Rechercher une nouvelle version (celle-ci : %1$s)</string>
+    <string name="report_title">Vérifiez-le, puis envoyez-le</string>
+    <string name="report_github">Enregistrer et ouvrir GitHub</string>
+    <string name="report_share">Partager</string>
+    <string name="report_saved">Le journal est enregistré</string>
+    <string name="report_attach">C\'est un fichier texte sur votre téléphone :\n\n%1$s\n\nVeuillez le joindre au dernier champ du formulaire sur GitHub : touchez le champ, puis « Paste, drop, or click to add files ». Les noms de vos fichiers et les adresses Web en ont été retirés ; vous pouvez l\'ouvrir avant de l\'envoyer.</string>
+    <string name="report_open">Ouvrir GitHub</string>
+    <string name="report_copied">Le rapport est copié. Collez-le dans le dernier champ du formulaire.</string>
+    <string name="update_title">PocketNT %1$s est disponible</string>
+    <string name="update_about">Vous avez la version %1$s. Windows et vos fichiers sont conservés.</string>
+    <string name="update_save">L\'installation arrête Windows : enregistrez-y d\'abord votre travail.</string>
+    <string name="update_no_news">Impossible de charger les nouveautés. Elles sont sur la page de téléchargement.</string>
+    <string name="update_now">Mettre à jour</string>
+    <string name="update_loading">Téléchargement de PocketNT %1$s</string>
+    <string name="update_failed">La mise à jour n\'a pas pu être téléchargée</string>
+    <string name="update_get">Page de téléchargement</string>
+    <string name="update_skip">Ignorer cette version</string>
+    <string name="update_looking">Recherche d\'une nouvelle version…</string>
+    <string name="update_none">Vous avez la dernière version</string>
+    <string name="update_unknown">Impossible de joindre GitHub</string>
+    <string name="update_yours">Vous utilisez PocketNT %1$s.</string>
+    <string name="update_is_on">PocketNT recherche une nouvelle version une fois par jour.</string>
+    <string name="update_is_off">PocketNT ne recherche pas les nouvelles versions automatiquement.</string>
+    <string name="update_turn_off">Désactiver</string>
+    <string name="update_turn_on">Activer</string>
+    <string name="bar_programs">Obtenir des programmes</string>
+    <string name="bar_features">Fonctionnalités de Windows</string>
+    <string name="program_browser">Naviguer sur le Web</string>
+    <string name="program_video">Lire des vidéos et de la musique</string>
+    <string name="program_text">Écrire et modifier du texte</string>
+    <string name="program_archives">Ouvrir des archives ZIP et autres</string>
+    <string name="program_there">installé</string>
+    <string name="program_size">%1$d Mo</string>
+    <string name="program_about">Le programme est téléchargé depuis %1$s (environ %2$d Mo), puis installé dans Windows. L\'installation nécessite jusqu\'à %3$d Mo d\'espace libre, dont une partie est ensuite libérée.</string>
+    <string name="program_get">Installer</string>
+    <string name="program_again">Réinstaller</string>
+    <string name="program_loading">Téléchargement…</string>
+    <string name="program_space">Il n\'y a pas assez d\'espace libre sur le téléphone : il faut environ %1$d Mo.</string>
+    <string name="program_failed">%1$s n\'a pas été installé</string>
+    <string name="program_broken">Le téléchargement est incomplet. Veuillez réessayer.</string>
+    <string name="features_keep">Enregistrer</string>
+    <string name="features_usual">Recommandé</string>
+    <string name="features_restart">Ces changements seront appliqués au redémarrage de Windows. Ce qui est ouvert dans Windows sera fermé.</string>
+    <string name="feature_install">Installer et supprimer des programmes</string>
+    <string name="feature_install_about">Pour les programmes fournis sous forme de packages MSI</string>
+    <string name="feature_packages">Applis modernes</string>
+    <string name="feature_packages_about">Pour les applis fournies sous forme de packages MSIX ou APPX</string>
+    <string name="feature_look">Apparence des fenêtres</string>
+    <string name="feature_look_about">Thèmes et couleurs</string>
+    <string name="feature_health">Informations système et journal des événements</string>
+    <string name="feature_health_about">Pour les programmes qui vérifient ou gèrent Windows</string>
+    <string name="feature_devices">Rechercher des appareils sur le réseau</string>
+    <string name="feature_devices_about">Téléviseurs, serveurs multimédias et autres à proximité</string>
+    <string name="feature_reports">Rapports d\'erreurs</string>
+    <string name="feature_reports_about">Windows recueille des détails quand un programme plante</string>
+    <string name="feature_place">Localisation et téléphone</string>
+    <string name="feature_place_about">Peu de programmes en ont besoin ; la plupart fonctionnent sans</string>
+    <string name="feature_fingerprint">Connexion par empreinte digitale et visage</string>
+    <string name="feature_fingerprint_about">Pour Windows seulement ; le capteur du téléphone n\'est pas utilisé</string>
+
+    <!-- The list of Windows' programs in Android -->
+    <string name="no_window_yet">%1$s n\'a pas encore ouvert de fenêtre.</string>
+    <string name="apps_title">Démarrer</string>
+    <string name="apps_search">Rechercher des programmes</string>
+    <string name="apps_pinned">Épinglés</string>
+    <string name="apps_all">Tous</string>
+    <string name="apps_desktop">Bureau</string>
+    <string name="apps_off">Arrêter Windows ? Ce qui n\'est pas enregistré dans ses programmes sera perdu.</string>
+    <string name="apps_none">La liste des programmes est créée une fois le Bureau de Windows démarré.</string>
+
+    <string name="bar_32">Programmes 32 bits</string>
+    <string name="add32_here">Windows peut maintenant exécuter aussi les programmes 32 bits. Ce qu\'il lui faut se trouve dans le fichier de Windows sur ce téléphone et occupe %1$s.</string>
+    <string name="add32_download">Windows peut maintenant exécuter aussi les programmes 32 bits. Pour cela, %1$s sont téléchargés depuis le serveur de Microsoft ; sur le téléphone, ils occupent %2$s. Vous pouvez continuer à utiliser Windows en attendant.</string>
+    <string name="add32_add">Ajouter</string>
+    <string name="add32_begins">Ajout de ce qu\'il faut aux programmes 32 bits. Vous pouvez continuer à utiliser Windows.</string>
+    <string name="add32_done">Les programmes 32 bits peuvent maintenant fonctionner.</string>
+    <string name="add32_failed">Les éléments pour les programmes 32 bits n\'ont pas été ajoutés : %1$s</string>
+    <string name="add32_working">%1$d %% effectués.</string>
+    <string name="add32_stop">Arrêter</string>
+    <string name="add32_again">Cette installation de Windows n\'a pas la version que PocketNT installe maintenant. Utilisez « Réinstaller Windows » pour en obtenir une qui exécute les programmes 32 bits.</string>
+    <string name="display_res_label">Résolution : %1$d × %2$d</string>
+    <string name="display_res_native">Native</string>
+    <string name="display_res_custom">Personnalisée</string>
+</resources>

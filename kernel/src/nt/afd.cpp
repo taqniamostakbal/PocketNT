@@ -33,6 +33,7 @@
 #include "../boot.hpp"
 #include "../log.hpp"
 #include "../object.hpp"
+#include "../syscall.hpp"
 #include "../thread.hpp"
 #include "../vm.hpp"
 #include "alpc.hpp"
@@ -52,6 +53,7 @@ constexpr NTSTATUS S_PENDING = 0x103, S_CANCELLED = 0xC0000120, S_NOT_READY = 0x
 
 struct Endpoint {
     ~Endpoint() {
+        if (listed >= 0) unlist();
         for (auto& [seq, fd] : accepted) ::close(fd);
         if (fd >= 0) ::close(fd);
     }
@@ -63,6 +65,9 @@ struct Endpoint {
     bool closed = false;  // the last handle is gone
     NTSTATUS connect_status = 0;
     std::string context;  // mswsock's own
+    int listed = -1;      // its row in the session's table
+    void list();          // tells the table where it listens or is connected now
+    void unlist();
     u32 next_sequence = 1;
     std::map<u32, int> accepted;  // connections reported but not yet given a socket
 
@@ -76,6 +81,51 @@ struct Endpoint {
     bool stream() const { return type == SOCK_STREAM; }
 };
 
+// Android does not let apps read Linux' tables of connections, and those do not say which program has one. Programs ask for that
+// (netstat; Steam, before it trusts who connects to it), so the session has a table of its own.
+namespace {
+constexpr u32 kSockets = 4096;
+struct SocketTable {
+    win32k::ShmLock lock;
+    i32 owner[kSockets];  // the host's process, 0: free
+    ListedSocket row[kSockets];
+};
+SocketTable& socket_table() { return win32k::shared_state<SocketTable>(win32k::SLOT_SOCKETS); }
+bool lives(i32 host_pid) { return kill(host_pid, 0) == 0 || errno == EPERM; }
+}  // namespace
+
+void Endpoint::list() {
+    if (fd < 0 || (family != AF_INET && family != AF_INET6)) return;
+    ListedSocket r;
+    r.pid = process().pid, r.tcp = stream(), r.listening = listening;
+    socklen_t len = sizeof r.local;
+    if (getsockname(fd, reinterpret_cast<sockaddr*>(&r.local), &len) != 0) return;
+    len = sizeof r.remote;
+    if (!connected || getpeername(fd, reinterpret_cast<sockaddr*>(&r.remote), &len) != 0) r.remote = {}, r.remote.sin6_family = r.local.sin6_family;
+    SocketTable& t = socket_table();
+    std::lock_guard lk(t.lock);
+    static u32 next;
+    for (u32 i = 0; listed < 0 && i < kSockets; ++i, ++next)
+        if (i32& o = t.owner[next % kSockets]; !o || !lives(o)) o = getpid(), listed = static_cast<int>(next % kSockets);
+    if (listed >= 0) t.row[listed] = r;
+}
+
+void Endpoint::unlist() {
+    SocketTable& t = socket_table();
+    std::lock_guard lk(t.lock);
+    if (t.owner[listed] == getpid()) t.owner[listed] = 0;
+    listed = -1;
+}
+
+std::vector<ListedSocket> listed_sockets() {
+    std::vector<ListedSocket> out;
+    SocketTable& t = socket_table();
+    std::lock_guard lk(t.lock);
+    for (u32 i = 0; i < kSockets; ++i)
+        if (t.owner[i] && lives(t.owner[i])) out.push_back(t.row[i]);
+    return out;
+}
+
 namespace {
 
 struct Request {
@@ -85,7 +135,8 @@ struct Request {
     u64 port_key = 0;
     std::shared_ptr<Event> event;
     std::weak_ptr<Thread> thread;
-    u64 apc = 0, apc_ctx = 0, iosb = 0;
+    u64 apc = 0, apc_ctx = 0;
+    LateStatus iosb;
     short events = 0;  // for ep's socket
     std::vector<std::pair<std::shared_ptr<Endpoint>, short>> others;  // AFD_POLL's
     bool timed = false;
@@ -199,15 +250,11 @@ std::string address_text(const sockaddr_storage& a) {
 void finish(Request& r, NTSTATUS s, u64 info) {  // net_mutex may be held, wait_mutex not
     auto f = r.file.lock();
     std::lock_guard lk(wait_mutex());
-    if (r.iosb) {
-        *gp<u64>(r.iosb + 8) = info;
-        std::atomic_thread_fence(std::memory_order_release);
-        *gp<u32>(r.iosb) = s;
-    }
+    r.iosb.put(s, info);
     if (r.event) r.event->set(true);
     if (f) f->io_done = true;
     if (r.apc) {
-        if (auto th = r.thread.lock()) th->apcs.push_back(Apc{r.apc, r.apc_ctx, r.iosb, 0});
+        if (auto th = r.thread.lock()) th->apcs.push_back(Apc{r.apc, r.apc_ctx, r.iosb.at, 0});
     } else if (r.port && r.apc_ctx) {
         iocp_post(r.port.get(), r.port_key, r.apc_ctx, s, info);
     }
@@ -390,7 +437,7 @@ struct Io {
         r->port_key = f->port_key;
         r->apc = apc;
         r->apc_ctx = apc_ctx;
-        r->iosb = iosb;
+        r->iosb.at = iosb;
         if (c.th) r->thread = std::static_pointer_cast<Thread>(c.th->shared_from_this());
         NTSTATUS s;
         if (event) r->event = ref_as<Event>(event, ObjType::Event, s);
@@ -422,6 +469,7 @@ NTSTATUS submit(const Io& io, const std::shared_ptr<Request>& r, bool may_wait) 
             return s;
         }
         if (!may_wait) return S_NOT_READY;
+        if (!io.f->synchronous()) r->iosb.pend();
         n.requests.push_back(r);
         start_net();
     }
@@ -453,11 +501,20 @@ struct Buffers {
     }
 };
 
+// What comes with a request is the program's own, and that of a 32-bit one has pointers, handles and sizes of 32 bits. Fields are
+// named by where they are in the one and in the other.
+struct Fields {
+    u64 at;
+    u32 dword(u32 off, u32 off32) const { return *gp<u32>(at + (g_wow ? off32 : off)); }
+    u64 word(u32 off, u32 off32) const { return g_wow ? *gp<u32>(at + off32) : *gp<u64>(at + off); }
+};
+
 Buffers buffers_of(u64 array, u32 count) {  // WSABUF {ULONG len; CHAR* buf}
     Buffers b;
     for (u32 i = 0; i < count && i < IOV_MAX; ++i) {
-        u32 len = *gp<u32>(array + 16ull * i);
-        b.v.push_back({gp<void>(*gp<u64>(array + 16ull * i + 8)), len});
+        const Fields one{array + (g_wow ? 8ull : 16ull) * i};
+        const u32 len = one.dword(0, 0);
+        b.v.push_back({gp<void>(one.word(8, 4)), len});
         b.total += len;
     }
     return b;
@@ -513,9 +570,10 @@ NTSTATUS receive(const Io& io, Receive rx, bool may_wait) {
             if (rx.address_len) *gp<u32>(rx.address_len) = len;
         }
         if (!ep->stream()) PN_TRACE("    fd %d receives %zd bytes from %s", ep->fd, n, address_text(from).c_str());
+        const u32 head = g_wow ? 12 : 16, word = g_wow ? 4 : 8;
         u32 used = 0, room = rx.control_len ? *gp<u32>(rx.control_len) : 0;
         for (cmsghdr* h = CMSG_FIRSTHDR(&m); h; h = CMSG_NXTHDR(&m, h)) {
-            // WSACMSGHDR {SIZE_T length; INT level, type}, the data at 16; the index is a ULONG in both.
+            // WSACMSGHDR {SIZE_T length; INT level, type}, the data at 16 (12); the index is a ULONG in both.
             u32 level, n;
             u8 data[20];
             if (h->cmsg_level == IPPROTO_IP && h->cmsg_type == IP_PKTINFO) {
@@ -528,15 +586,16 @@ NTSTATUS receive(const Io& io, Receive rx, bool may_wait) {
             } else {
                 continue;
             }
-            if (used + 16 + n > room) {
+            if (used + head + n > room) {
                 s = S_BUFFER_OVERFLOW;
                 break;
             }
             u64 at = rx.control + used;
-            *gp<u64>(at) = 16 + n;
-            *gp<u32>(at + 8) = level, *gp<u32>(at + 12) = 19;
-            std::memcpy(gp<void>(at + 16), data, n);
-            used = std::min((used + 16 + n + 7) & ~7u, room);
+            if (g_wow) *gp<u32>(at) = head + n;
+            else *gp<u64>(at) = head + n;
+            *gp<u32>(at + word) = level, *gp<u32>(at + word + 4) = 19;
+            std::memcpy(gp<void>(at + head), data, n);
+            used = std::min((used + head + n + word - 1) & ~(word - 1), room);
         }
         if (rx.control_len) *gp<u32>(rx.control_len) = used;
         if (rx.flags_out) *gp<u32>(rx.flags_out) = s == S_BUFFER_OVERFLOW ? 0x100 : 0;  // MSG_TRUNC
@@ -649,6 +708,7 @@ NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 addre
             return true;
         }
         ep->connected = ep->bound = true;
+        ep->list();
         if (first.total) {  // ConnectEx's data
             msghdr m{};
             m.msg_iov = first.v.data();
@@ -678,6 +738,7 @@ void give_connection(File& f, int fd) {  // the socket that was opened for it be
     }
     f.fd = e.fd;
     e.connected = e.bound = true;
+    e.list();
 }
 
 // ---- options ------------------------------------------------------------------------------
@@ -767,9 +828,9 @@ int preference(sockaddr_storage a, socklen_t len) {
 
 NTSTATUS transport_ioctl(const Io& io, Endpoint& ep, u64 in, u32 in_len, u64 out, u32 out_len) {
     // {Type, Level, IoControlCode, BOOLEAN EndpointIoctl, InputBuffer, InputBufferLength}
-    if (in_len < 0x20) return st::INVALID_PARAMETER;
+    if (in_len < (g_wow ? 0x18 : 0x20)) return st::INVALID_PARAMETER;
     u32 kind = *gp<u32>(in), level = *gp<u32>(in + 4), code = *gp<u32>(in + 8);
-    u64 data = *gp<u64>(in + 16), data_len = *gp<u64>(in + 24);
+    const u64 data = Fields{in}.word(16, 16), data_len = Fields{in}.word(24, 20);
     const Option* o = option_of(level, code);
     if (kind == 1) {  // setsockopt
         if (!o) {
@@ -855,25 +916,23 @@ NTSTATUS transport_ioctl(const Io& io, Endpoint& ep, u64 in, u32 in_len, u64 out
             return done(io, st::SUCCESS, address_out(a, out, out_len));
         }
         case 0xC8000019: {  // SIO_ADDRESS_LIST_SORT {int count; {sockaddr_in6*; int length}[]}: the best to connect to first
-            if (data_len < 8) return st::INVALID_PARAMETER;
-            struct Entry {
-                u64 address, length;
-            };
+            const u32 head = g_wow ? 4 : 8, each = g_wow ? 8 : 16;
+            if (data_len < head) return st::INVALID_PARAMETER;
             const u64 count = *gp<u32>(data);
-            if (count > (data_len - 8) / sizeof(Entry)) return st::INVALID_PARAMETER;
-            if (out_len < 8 + count * sizeof(Entry)) return st::BUFFER_TOO_SMALL;
-            std::vector<std::pair<int, Entry>> all;
+            if (count > (data_len - head) / each) return st::INVALID_PARAMETER;
+            if (out_len < head + count * each) return st::BUFFER_TOO_SMALL;
+            std::vector<std::pair<int, std::string>> all;
             for (u64 i = 0; i < count; ++i) {
-                const Entry e = *gp<Entry>(data + 8 + i * sizeof(Entry));
+                const Fields e{data + head + i * each};
                 sockaddr_storage a;
                 socklen_t len;
-                if (static_cast<u32>(e.length) < 16 || !address_in(e.address, a, len)) return st::INVALID_PARAMETER;
-                all.push_back({preference(a, len), e});
+                if (e.dword(8, 4) < 16 || !address_in(e.word(0, 0), a, len)) return st::INVALID_PARAMETER;
+                all.push_back({preference(a, len), std::string(gp<char>(e.at), each)});
             }
             std::stable_sort(all.begin(), all.end(), [](auto& x, auto& y) { return x.first > y.first; });
             *gp<u32>(out) = static_cast<u32>(count);
-            for (u64 i = 0; i < count; ++i) *gp<Entry>(out + 8 + i * sizeof(Entry)) = all[i].second;
-            return done(io, st::SUCCESS, 8 + count * sizeof(Entry));
+            for (u64 i = 0; i < count; ++i) std::memcpy(gp<void>(out + head + i * each), all[i].second.data(), each);
+            return done(io, st::SUCCESS, head + count * each);
         }
         case 0x4004747B: {  // SIO_IDEAL_SEND_BACKLOG_QUERY
             if (out_len < 4) return st::BUFFER_TOO_SMALL;
@@ -894,7 +953,8 @@ NTSTATUS poll_request(const Io& io, u64 in, u32 in_len, u64 out, u32 out_len) {
     // {LARGE_INTEGER Timeout; ULONG NumberOfHandles; BOOLEAN Unique; {HANDLE, ULONG events, NTSTATUS}[]}
     if (in_len < 16) return st::INVALID_PARAMETER;
     u32 n = *gp<u32>(in + 8);
-    if (in_len < 16 + 16ull * n || out_len < 16) return st::INVALID_PARAMETER;
+    const u32 each = g_wow ? 12 : 16;
+    if (in_len < 16 + u64{each} * n || out_len < 16) return st::INVALID_PARAMETER;
     struct Item {
         u64 handle;
         u32 want;
@@ -904,12 +964,14 @@ NTSTATUS poll_request(const Io& io, u64 in, u32 in_len, u64 out, u32 out_len) {
     auto r = io.make();
     r->ep.reset();
     for (u32 i = 0; i < n; ++i) {
-        u64 e = in + 16 + 16ull * i;
+        const Fields e{in + 16 + u64{each} * i};
+        const u64 h = e.word(0, 0);
+        const u32 want = e.dword(8, 4);
         NTSTATUS s;
-        auto f = ref_as<File>(*gp<u64>(e), ObjType::File, s);
+        auto f = ref_as<File>(h, ObjType::File, s);
         if (!f || !f->sock) return st::INVALID_HANDLE;
-        items.push_back({*gp<u64>(e), *gp<u32>(e + 8), f->sock});
-        r->others.emplace_back(f->sock, static_cast<short>(*gp<u32>(e + 8)));
+        items.push_back({h, want, f->sock});
+        r->others.emplace_back(f->sock, static_cast<short>(want));
     }
     int64_t t = *gp<int64_t>(in);
     if (t != INT64_MAX) {
@@ -918,21 +980,22 @@ NTSTATUS poll_request(const Io& io, u64 in, u32 in_len, u64 out, u32 out_len) {
         r->deadline = Clock::now() + std::chrono::nanoseconds(std::min<int64_t>(rel, 864000000000ll * 365) * 100);
         if (rel == 0) r->deadline = Clock::now();
     }
-    r->attempt = [items, out, out_len, deadline = r->deadline, timed = r->timed](NTSTATUS& s, u64& info, NTSTATUS end) {
+    r->attempt = [items, out, out_len, each, deadline = r->deadline, timed = r->timed](NTSTATUS& s, u64& info, NTSTATUS end) {
         u32 got = 0;
         if (end != S_CANCELLED)
             for (auto& i : items) {
                 NTSTATUS es;
                 u32 ev = current_events(*i.ep, i.want, es);
-                if (!ev || out_len < 16 + 16ull * (got + 1)) continue;
-                u64 e = out + 16 + 16ull * got++;
-                *gp<u64>(e) = i.handle;
-                *gp<u32>(e + 8) = ev;
-                *gp<u32>(e + 12) = es;
+                if (!ev || out_len < 16 + u64{each} * (got + 1)) continue;
+                const u64 e = out + 16 + u64{each} * got++;
+                if (g_wow) *gp<u32>(e) = static_cast<u32>(i.handle);
+                else *gp<u64>(e) = i.handle;
+                *gp<u32>(e + each - 8) = ev;
+                *gp<u32>(e + each - 4) = es;
             }
         if (!got && !end && !(timed && Clock::now() >= deadline)) return false;
         *gp<u32>(out + 8) = got;
-        info = 16 + 16ull * got;
+        info = 16 + u64{each} * got;
         s = end == S_CANCELLED ? end : got ? st::SUCCESS : st::TIMEOUT;
         return true;
     };
@@ -994,7 +1057,7 @@ bool afd_cancel(const std::shared_ptr<File>& f, u64 iosb, Thread* thread) {
         auto& all = net().requests;
         for (auto it = all.begin(); it != all.end();) {
             auto& r = *it;
-            if (!r->file.owner_before(f) && !f.owner_before(r->file) && (!iosb || r->iosb == iosb) && (!thread || r->thread.lock().get() == thread)) {
+            if (!r->file.owner_before(f) && !f.owner_before(r->file) && (!iosb || r->iosb.at == iosb) && (!thread || r->thread.lock().get() == thread)) {
                 found.push_back(r);
                 it = all.erase(it);
             } else {
@@ -1029,6 +1092,8 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
     auto ep = f->sock;
     u32 op = (code >> 2) & 0x3FF;
     if ((code >> 12) != 0x12) return st::INVALID_DEVICE_REQUEST;
+    const Fields p{in};
+    auto too_short = [&](u32 size, u32 size32) { return in_len < (g_wow ? size32 : size); };
     bool needs_socket = op != 1 && op != 9 && op != 49;
     if (needs_socket && ep->fd < 0) return st::INVALID_PARAMETER;
     switch (op) {
@@ -1053,20 +1118,21 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
                 return net_status(errno);
             }
             ep->bound = true;
+            if (!ep->stream()) ep->list();
             len = sizeof a;
             getsockname(ep->fd, reinterpret_cast<sockaddr*>(&a), &len);
             return done(io, st::SUCCESS, out ? address_out(a, out, out_len) : 0);
         }
         case 1: {  // AFD_CONNECT {BOOLEAN SanActive; HANDLE RootEndpoint; HANDLE ConnectEndpoint; SOCKADDR}
-            if (in_len < 24 + 16) return st::INVALID_PARAMETER;
+            if (too_short(24 + 16, 12 + 16)) return st::INVALID_PARAMETER;
             std::shared_ptr<Endpoint> target = ep;
             if (ep->fd < 0) {  // through the helper device, for a socket that does not wait
                 NTSTATUS s;
-                auto t = ref_as<File>(*gp<u64>(in + 16), ObjType::File, s);
+                auto t = ref_as<File>(p.word(16, 8), ObjType::File, s);
                 if (!t || !t->sock) return st::INVALID_HANDLE;
                 target = t->sock;
             }
-            return connect_to(io, target, in + 24, {});
+            return connect_to(io, target, in + (g_wow ? 12 : 24), {});
         }
         case 49: {  // AFD_SUPER_CONNECT {BOOLEAN SanActive; SOCKADDR}: ConnectEx, with data to send
             if (in_len < 4 + 16) return st::INVALID_PARAMETER;
@@ -1082,6 +1148,7 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
             if (::listen(ep->fd, static_cast<int>(std::min<u32>(*gp<u32>(in + 4), 4096))) != 0) return net_status(errno);
             std::lock_guard lk(net().mu);
             ep->listening = true;
+            ep->list();
             if (ep->mask) wake_net();
             return done(io, st::SUCCESS);
         }
@@ -1111,9 +1178,9 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
             return submit(io, r, !ep->nonblocking);
         }
         case 4: {  // AFD_ACCEPT {BOOLEAN SanActive; LONG Sequence; HANDLE AcceptHandle}
-            if (in_len < 16) return st::INVALID_PARAMETER;
+            if (too_short(16, 12)) return st::INVALID_PARAMETER;
             NTSTATUS s;
-            auto t = ref_as<File>(*gp<u64>(in + 8), ObjType::File, s);
+            auto t = ref_as<File>(p.word(8, 8), ObjType::File, s);
             if (!t || !t->sock) return st::INVALID_HANDLE;
             std::lock_guard lk(net().mu);
             auto it = ep->accepted.find(*gp<u32>(in + 4));
@@ -1123,11 +1190,11 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
             return done(io, st::SUCCESS);
         }
         case 32: {  // AFD_SUPER_ACCEPT {BOOLEAN, BOOLEAN, HANDLE; ULONG data, local, remote}: AcceptEx
-            if (in_len < 28 || !ep->listening) return st::INVALID_PARAMETER;
+            if (too_short(28, 20) || !ep->listening) return st::INVALID_PARAMETER;
             NTSTATUS s;
-            auto t = ref_as<File>(*gp<u64>(in + 8), ObjType::File, s);
+            auto t = ref_as<File>(p.word(8, 4), ObjType::File, s);
             if (!t || !t->sock) return st::INVALID_HANDLE;
-            u32 data = *gp<u32>(in + 16), local = *gp<u32>(in + 20), remote = *gp<u32>(in + 24);
+            u32 data = p.dword(16, 8), local = p.dword(20, 12), remote = p.dword(24, 16);
             if (out_len < static_cast<u64>(data) + local + remote) return st::BUFFER_TOO_SMALL;
             auto r = io.make();
             r->events = POLLIN;
@@ -1143,14 +1210,26 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
                     give_connection(*t, fd);
                     socklen_t len = sizeof here;
                     getsockname(t->fd, reinterpret_cast<sockaddr*>(&here), &len);
-                    // GetAcceptExSockaddrs finds each address after its length.
-                    if (local > 4) *gp<u16>(out + data) = address_out(here, out + data + 2, local - 2);
-                    if (remote > 4) *gp<u16>(out + data + local) = address_out(from, out + data + local + 2, remote - 2);
+                    // GetAcceptExSockaddrs finds each address at the start of its part, and its length in the part's last two bytes.
+                    // The 32-bit one finds a TRANSPORT_ADDRESS {LONG count; USHORT length without the family; address}, the local
+                    // one after another number.
+                    auto put = [&](const sockaddr_storage& a, u64 at, u32 room, u32 before) {
+                        if (room <= before + 2) return;
+                        if (!g_wow) {
+                            *gp<u16>(at + room - 2) = address_out(a, at, room - 2);
+                            return;
+                        }
+                        *gp<u32>(at + before - 6) = 1;
+                        *gp<u16>(at + before - 2) = address_out(a, at + before, room - before) - 2;
+                    };
+                    put(here, out + data, local, g_wow ? 10 : 0);
+                    put(from, out + data + local, remote, g_wow ? 6 : 0);
                     have = true;
                 }
                 if (data) {
                     pollfd p{t->fd, POLLIN, 0};
                     if (::poll(&p, 1, 2000) > 0) {
+                        about_to_write(out, data);
                         ssize_t n = ::recv(t->fd, gp<void>(out), data, MSG_DONTWAIT);
                         info = n > 0 ? static_cast<u64>(n) : 0;
                     }
@@ -1160,39 +1239,39 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
             return submit(io, r, true);
         }
         case 5: {  // AFD_RECEIVE {WSABUF*, count, AfdFlags, TdiFlags}
-            if (in_len < 20) return st::INVALID_PARAMETER;
+            if (too_short(20, 16)) return st::INVALID_PARAMETER;
             Receive rx;
-            rx.b = buffers_of(*gp<u64>(in), *gp<u32>(in + 8));
-            rx.flags = *gp<u32>(in + 16);
-            return receive(io, std::move(rx), !ep->nonblocking || (*gp<u32>(in + 12) & AFD_OVERLAPPED));
+            rx.b = buffers_of(p.word(0, 0), p.dword(8, 4));
+            rx.flags = p.dword(16, 12);
+            return receive(io, std::move(rx), !ep->nonblocking || (p.dword(12, 8) & AFD_OVERLAPPED));
         }
         case 6: case 51: {  // AFD_RECEIVE_DATAGRAM {..., void* Address, ULONG* Length}, _MESSAGE {..., control, length, flags}
-            if (in_len < 40) return st::INVALID_PARAMETER;
+            if (too_short(40, 24)) return st::INVALID_PARAMETER;
             Receive rx;
-            rx.b = buffers_of(*gp<u64>(in), *gp<u32>(in + 8));
-            rx.flags = *gp<u32>(in + 16);
-            rx.address = *gp<u64>(in + 24);
-            rx.address_len = *gp<u64>(in + 32);
-            if (op == 51 && in_len >= 64) {
-                rx.control = *gp<u64>(in + 40);
-                rx.control_len = *gp<u64>(in + 48);
-                rx.flags_out = *gp<u64>(in + 56);
+            rx.b = buffers_of(p.word(0, 0), p.dword(8, 4));
+            rx.flags = p.dword(16, 12);
+            rx.address = p.word(24, 16);
+            rx.address_len = p.word(32, 20);
+            if (op == 51 && !too_short(64, 36)) {
+                rx.control = p.word(40, 24);
+                rx.control_len = p.word(48, 28);
+                rx.flags_out = p.word(56, 32);
             }
-            return receive(io, std::move(rx), !ep->nonblocking || (*gp<u32>(in + 12) & AFD_OVERLAPPED));
+            return receive(io, std::move(rx), !ep->nonblocking || (p.dword(12, 8) & AFD_OVERLAPPED));
         }
         case 7:  // AFD_SEND {WSABUF*, count, AfdFlags, TdiFlags}
-            if (in_len < 20) return st::INVALID_PARAMETER;
-            return transmit(io, buffers_of(*gp<u64>(in), *gp<u32>(in + 8)), *gp<u32>(in + 16), 0,
-                            !ep->nonblocking || (*gp<u32>(in + 12) & AFD_OVERLAPPED));
+            if (too_short(20, 16)) return st::INVALID_PARAMETER;
+            return transmit(io, buffers_of(p.word(0, 0), p.dword(8, 4)), p.dword(16, 12), 0,
+                            !ep->nonblocking || (p.dword(12, 8) & AFD_OVERLAPPED));
         case 8: {  // AFD_SEND_DATAGRAM: ... the address' length at 88, itself at 96
-            if (in_len < 104) return st::INVALID_PARAMETER;
-            return transmit(io, buffers_of(*gp<u64>(in), *gp<u32>(in + 8)), 0, *gp<u64>(in + 96),
-                            !ep->nonblocking || (*gp<u32>(in + 12) & AFD_OVERLAPPED));
+            if (too_short(104, 56)) return st::INVALID_PARAMETER;
+            return transmit(io, buffers_of(p.word(0, 0), p.dword(8, 4)), 0, p.word(96, 52),
+                            !ep->nonblocking || (p.dword(12, 8) & AFD_OVERLAPPED));
         }
         case 52:  // AFD_SEND_MESSAGE {WSABUF*, count, AfdFlags, TdiFlags, address, length, control, length}
-            if (in_len < 56) return st::INVALID_PARAMETER;
-            return transmit(io, buffers_of(*gp<u64>(in), *gp<u32>(in + 8)), *gp<u32>(in + 16), *gp<u64>(in + 24),
-                            !ep->nonblocking || (*gp<u32>(in + 12) & AFD_OVERLAPPED));
+            if (too_short(56, 32)) return st::INVALID_PARAMETER;
+            return transmit(io, buffers_of(p.word(0, 0), p.dword(8, 4)), p.dword(16, 12), p.word(24, 16),
+                            !ep->nonblocking || (p.dword(12, 8) & AFD_OVERLAPPED));
         case 9: return poll_request(io, in, in_len, out, out_len);
         case 10: {  // AFD_PARTIAL_DISCONNECT {ULONG Mode; LARGE_INTEGER Timeout}
             u32 mode = *gp<u32>(in);
@@ -1233,9 +1312,9 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
             return done(io, st::SUCCESS, 8);
         }
         case 13:  // AFD_QUERY_HANDLES -> {address, connection}: handles to a TDI transport, which there is not
-            if (out_len < 16) return st::BUFFER_TOO_SMALL;
-            std::memset(gp<void>(out), 0, 16);
-            return done(io, st::SUCCESS, 16);
+            if (out_len < (g_wow ? 8 : 16)) return st::BUFFER_TOO_SMALL;
+            std::memset(gp<void>(out), 0, g_wow ? 8 : 16);
+            return done(io, st::SUCCESS, g_wow ? 8 : 16);
         case 14: {  // AFD_SET_INFORMATION {ULONG Type; pad; value}
             u32 type = *gp<u32>(in);
             if (type == 2) ep->nonblocking = gp<u8>(in + 8)[0] != 0;
@@ -1274,13 +1353,13 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
         case 33: {  // AFD_EVENT_SELECT {HANDLE Event; ULONG Events}
             NTSTATUS s;
             std::shared_ptr<Event> ev;
-            if (u64 h = *gp<u64>(in)) {
+            if (u64 h = p.word(0, 0)) {
                 ev = ref_as<Event>(h, ObjType::Event, s);
                 if (!ev) return s;
             }
             std::lock_guard lk(net().mu);
             ep->event = ev;
-            ep->mask = ev ? *gp<u32>(in + 8) : 0;
+            ep->mask = ev ? p.dword(8, 4) : 0;
             ep->recorded = ep->silenced = 0;
             if (ep->mask) {
                 net().selects.push_back(ep);
@@ -1363,6 +1442,18 @@ void attach_endpoint(File& f, int fd) {
     f.sock = ep;
 }
 
+void attach_watch(File& f, int fd) {
+    auto ep = std::make_shared<Endpoint>();
+    ep->fd = fd;
+    ep->connected = true;
+    f.sock = ep;
+}
+
+void drain_watch(File& f) {
+    char buf[4096];
+    while (::read(f.sock->fd, buf, sizeof buf) > 0) {}
+}
+
 NTSTATUS submit_io(Call& c, const std::shared_ptr<File>& f, short events, IoAttempt attempt) {
     Io io{c, f, c.arg(1), c.arg(2), c.arg(3), c.arg(4)};
     auto r = io.make();
@@ -1386,6 +1477,7 @@ void afd_decode(File& f, const std::string& s) {
         ep->family = s[0], ep->type = s[1], ep->proto = static_cast<u8>(s[2]);
         ep->bound = s[3] & 1, ep->listening = s[3] & 2, ep->connected = s[3] & 4, ep->nonblocking = s[3] & 8;
         ep->context = s.substr(8);
+        if (ep->listening || ep->connected) ep->list();
     }
     f.sock = ep;
 }

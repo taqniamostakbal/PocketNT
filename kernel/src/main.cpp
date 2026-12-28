@@ -16,6 +16,8 @@
 #include "fs.hpp"
 #include "log.hpp"
 #include "nls.hpp"
+#include "nt/disc.hpp"
+#include "nt/volume.hpp"
 #include "nt/token.hpp"
 #include "thread.hpp"
 #include "spawn.hpp"
@@ -29,6 +31,7 @@ static void usage() {
                  "usage: pocketnt [options] PROGRAM [ARGS...]\n"
                  "  --root DIR     Windows root directory (contains Windows\\System32); drive C:\n"
                  "  --drive D=DIR[=LABEL]  another drive\n"
+                 "  --iso FILE     put this disc image into drive E:, where it stays\n"
                  "  --cwd PATH     current directory (default C:\\Users\\user)\n"
                  "  --acp N        ANSI code page (default: detected)\n"
                  "  --log FILE     write the kernel log to FILE\n"
@@ -64,7 +67,7 @@ int main(int argc, char** argv) {
     u32 acp = 0;
     int console = -1;  // -1: when a std handle is a terminal
     bool child = false, as_system = false;
-    std::string session_socket;
+    std::string session_socket, iso;
     std::vector<std::string> kernel_args;  // what every child kernel is started with
     for (; i < argc; ++i) {
         std::string a = argv[i];
@@ -81,7 +84,8 @@ int main(int argc, char** argv) {
         if (a == "--root" && i + 1 < argc) root = argv[++i];
         else if (a == "--drive" && i + 1 < argc) {
             if (!add_drive(argv[++i])) usage();
-        } else if (a == "--cwd" && i + 1 < argc) g_config.cwd = widen(argv[++i]);
+        } else if (a == "--iso" && i + 1 < argc) iso = argv[++i];
+        else if (a == "--cwd" && i + 1 < argc) g_config.cwd = widen(argv[++i]);
         else if (a == "--session" && i + 1 < argc) session_socket = argv[++i];
         else if (a == "--acp" && i + 1 < argc) acp = std::strtoul(argv[++i], nullptr, 10);
         else if (a == "--log" && i + 1 < argc) log_open(argv[++i]);
@@ -139,11 +143,20 @@ int main(int argc, char** argv) {
     }
     if (!std::getenv("POCKETNT_SCREEN") && session_socket.empty())
         setenv("POCKETNT_SCREEN", (root + "/../screen.bmp").c_str(), 1);
+    // Where the GPU's process keeps the pipelines it has made: an app's own directory is /, where nothing can be written.
+    if (!child) setenv("POCKETNT_GPU_CACHE", (root + ".pipelines").c_str(), 0);
     // The desktop this program shares with others. Serving a socket, this does not return.
     win32k::session_init(g_config.screen_w, g_config.screen_h, session_socket, kernel_args);
     // Before any thread exists and before the seccomp filter: the zygote that starts children.
     spawn_init(kernel_args);
+    disc_init(root);
+    journal_init(root);
     fs_init(root);
+    if (!iso.empty() && !child)
+        if (const NTSTATUS s = disc_mount(iso); !nt_success(s)) {
+            std::fprintf(stderr, "pocketnt: %s cannot be mounted (0x%08x)\n", iso.c_str(), s);
+            return 2;
+        }
     images_init(root, !child);
     if (console != 0) {
         if (spec.child) {

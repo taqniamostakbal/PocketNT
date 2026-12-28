@@ -7,6 +7,7 @@
 #include "../registry.hpp"
 #include "../syscall.hpp"
 #include "draw.hpp"
+#include "keyboard.hpp"
 #include "window.hpp"
 
 namespace pn::win32k {
@@ -262,7 +263,7 @@ static u64 parameters(Call& c, u32 dpi) {
         if (pv) *gp<u32>(pv) = 10;
         return 1;
     case 0x59:  // SPI_GETDEFAULTINPUTLANG
-        if (pv) *gp<u64>(pv) = 0x04090409;
+        if (pv) *gp<u64>(pv) = layout_handle();
         return 1;
     case 0x38: {  // SPI_GETANIMATION
         if (pv) gp<u32>(pv)[1] = 0;

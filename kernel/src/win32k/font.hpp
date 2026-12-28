@@ -74,16 +74,21 @@ private:
     void read_names(u32 name);
 };
 
-// Glyph numbers from kLinkedGlyph up mean the fallback font's glyph (number - kLinkedGlyph).
+// Glyph numbers from kLinkedGlyph up are of other fonts, for characters that the face lacks; they get them as they are met, and
+// mean the same in every font of the process.
 constexpr u16 kLinkedGlyph = 0x8000;
+struct LinkedGlyph {
+    const FontFile* file;
+    u16 glyph;
+};
+LinkedGlyph linked_glyph(u16 id);
 
 // One face at one pixel size.
 struct FontInstance {
     u32 id = 0;  // differs for every face, size and style; programs cache metrics under it
     std::shared_ptr<FontFile> file;
-    std::shared_ptr<FontFile> fallback;  // for characters the face lacks (CJK)
+    std::shared_ptr<FontFile> fallback;  // the font of the installed language, where the face is not for it
     float scale = 0;   // pixels per font unit
-    float fb_scale = 0;
     i32 em = 0;        // pixels
     i32 ascent = 0, descent = 0, internal_leading = 0, external_leading = 0;
     i32 ave_width = 0, max_width = 0;
@@ -94,8 +99,10 @@ struct FontInstance {
     std::u16string face;
     std::map<u32, Glyph> cache;
 
-    u16 glyph_id(u32 codepoint) const;      // 0 when neither font has it
-    bool is_linked(u16 id) const { return fallback && id >= kLinkedGlyph && id >= file->num_glyphs; }
+    // 0 when no font has it. Without `any`, only the face and the language's font count: programs that ask which characters a font
+    // has look for another one themselves.
+    u16 glyph_id(u32 codepoint, bool any = true) const;
+    bool is_linked(u16 id) const { return id >= kLinkedGlyph && id >= file->num_glyphs && linked_glyph(id).file; }
     const Glyph& glyph_by_id(u16 id);
     const Glyph& glyph(u32 codepoint) { return glyph_by_id(glyph_id(codepoint)); }
     i32 advance(u32 codepoint) { return glyph(codepoint).advance; }

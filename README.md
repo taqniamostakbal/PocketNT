@@ -2,16 +2,18 @@
 
 # PocketNT
 
-**Run Windows programs on Android: ARM64 natively, x64 with Windows' own translator.**
+**Run Windows programs on Android: ARM64 natively, x64 and 32-bit x86 with Windows' own translator.**
+
+**Arabic fork by Anas Boualem (Exploring Tech):** PocketNT Store with search, categories and resumable official downloads, a distinct dark violet landscape interface with Cairo, Arabic app and Windows language kept in step, custom Windows file acceptance with warnings, Android printing, a network on and off chip and program scheduling. Upstream 32-bit x86 support is merged in.
 
 PocketNT is a user-mode NT kernel. It loads unmodified Windows programs and Microsoft's own DLLs
 into ordinary Android processes, where ARM64 code runs directly on the phone's CPU, and it answers the
-system calls they make. There is no virtual machine. Programs for Intel and AMD (x64) run too: Windows 11 for Arm brings
+system calls they make. There is no virtual machine. Programs for Intel and AMD (x64 and 32-bit x86) run too: Windows 11 for Arm brings
 a translator for them, Prism, and PocketNT runs it.
 
 [![Watch the video on YouTube: PocketNT 0.2.0 runs x64 Windows programs on a Pixel 10 Pro](site/static/images/video-x64.jpg)](https://youtu.be/5ws9RY33JBY)
 
-**New in 0.2.0: x64 programs** (1:40, above). The first video shows the way
+**New in 0.2.6: Windows in 19 languages**, Claude Code, Codex and Visual Studio Code with their own installers, and Windows' files in Android's file manager. The video above shows x64 programs, new in 0.2.0 (1:40). The first video shows the way
 [from the download of Windows to its desktop](https://youtu.be/SWrLO1bKi5s) (1:49):
 
 [<img src="site/static/images/video.jpg" width="320" alt="Watch the first video on YouTube: PocketNT 0.1.0, from the download of Windows to its programs">](https://youtu.be/SWrLO1bKi5s)
@@ -37,18 +39,19 @@ These pictures are from the app on a Pixel 10 Pro, with an English Windows.
 PocketNT is young: 0.1.0 was its first public version, and many programs will not start yet.
 
 It has been tested on one device, a Pixel 10 Pro, with Windows 11 Pro 26H2 (build 26300.10251),
-in English and in Simplified Chinese. We have no other phones to try it on, so this is where
+in English, Chinese, Japanese, German and Arabic. We have no other phones to try it on, so this is where
 [your report](https://github.com/everettjf/PocketNT/issues) helps most.
 
 | Area | Works today |
 | --- | --- |
-| Phone | Setup on the phone alone, with the download of Windows; the app in English, Simplified Chinese, Spanish and Arabic, touch, programs as Android windows, the phone's files as a drive |
+| Phone | Setup on the phone alone, with the download of Windows, in 19 languages; the app in 25, touch, programs as Android windows, the phone's files as a drive |
 | Desktop | Icons, wallpaper, Recycle Bin, drag and drop, and a clipboard shared with Android |
 | Shell | PocketNT's own Start menu with search, taskbar, window switcher, notification area and notifications |
 | Folders | Explorer's windows: browse, copy, move, rename, delete, undo, properties, Control Panel |
 | Programs | Microsoft Edge, Firefox, Visual Studio Code, LibreOffice, Paint.NET, VLC, 7-Zip, Notepad++, Git, Node.js, Python and [more](docs/programs.md); Windows' own Notepad, Registry Editor and Task Manager |
 | x64 programs | Through Prism, with Direct3D 11 on the GPU and sound: LibreOffice, Audacity, Obsidian, qBittorrent, RetroArch, ScummVM, Chocolate Doom, MPC-HC, Notepad++, Node.js, Python and [more](docs/programs.md#for-x64) |
-| Frameworks | .NET 10 and .NET Framework 4.8, with WinForms and WPF; PowerShell 5 and 7; Electron; management consoles such as Services and Event Viewer |
+| 32-bit programs (x86) | Through Prism too, with the 32-bit part of Windows: Firefox, 7-Zip, Notepad++, WinMerge, VLC, SumatraPDF and [more](docs/programs.md#for-x86-32-bit), and the many installers that are 32-bit programs |
+| Frameworks | .NET 10 and .NET Framework 4.8, with WinForms and WPF; PowerShell 5 and 7; Electron; web pages in programs (WebView2); management consoles such as Services and Event Viewer |
 | Installers | Windows Installer packages (MSI), with their entries in Start and in the list of programs |
 | Command line | `cmd.exe` and many of the System32 console tools, in a console window or over adb |
 | System | A user account that logs on, services, `lsass`, local RPC and COM, the phone's time zone |
@@ -56,9 +59,8 @@ in English and in Simplified Chinese. We have no other phones to try it on, so t
 | Graphics | Direct3D 11 on the phone's GPU through Vulkan; Direct2D, DirectWrite and DirectComposition; Direct3D 9 and 12 on the processor |
 | Sound | Programs play and record through Android's audio |
 
-PocketNT runs 64-bit programs: ARM64 ones, and since 0.2.0 also x64 ones, which is new and less tested. Where a program has an
-ARM64 version, take that: it starts faster. 32-bit programs (x86) do not run, and that includes the installers of many 64-bit
-programs: *Take out the program* gets the program out of many of them. [Programs that work](docs/programs.md) says more.
+PocketNT runs ARM64 programs, since 0.2.0 also x64 ones, and since 0.2.5 32-bit ones (x86), with them the installers of many
+64-bit programs. Where a program has an ARM64 version, take that: it starts faster. [Programs that work](docs/programs.md) says more.
 
 Not supported yet: Store and other packaged apps (the Windows 11 Start menu, taskbar and Settings are
 such apps), printing, AAC sound, and Windows' own firewall and task scheduler. The
@@ -71,10 +73,10 @@ Windows. Do not use PocketNT to open what you do not trust.
 
 ## Install
 
-You need an arm64 phone or tablet with Android 12 or later, about 13 GB of free space, and a license for Windows 11. No computer, no root.
+You need an arm64 phone or tablet with Android 10 or later, about 14 GB of free space, and a license for Windows 11. No computer, no root.
 
 1. Download the APK from the [releases](https://github.com/everettjf/PocketNT/releases) and open it on the phone.
-2. Choose the language of Windows, English, Simplified Chinese or Arabic, and accept Microsoft's terms.
+2. Choose the language of Windows, one of 19, and accept Microsoft's terms.
 3. Tap *Download and install*. The app contains no Windows files; it downloads Windows from Microsoft's server, 6.4 GB, checks it and installs it.
 
 [Install](docs/install.md) has the details, and what to do if it does not work.
@@ -83,7 +85,7 @@ You need an arm64 phone or tablet with Android 12 or later, about 13 GB of free 
 
 A tap is a click, a long press a right click. One finger scrolls, two zoom. *Mouse* in the bar turns touches into a
 trackpad for a pointer drawn on the desktop, with a dock for its buttons and wheel. The keyboard appears when you tap
-where text goes. The handle at the left edge opens a bar with everything else: a window of its own for a program, the
+where text goes. The button with three lines in the taskbar opens a menu with everything else: a window of its own for a program, the
 phone's storage as a drive, a report to copy when something fails.
 
 [Use](docs/use.md) goes through it, with files, displays, keyboards, and what the app asks of the network.

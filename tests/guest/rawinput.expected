@@ -1,0 +1,19 @@
+2 devices
+type 0, info 1, a name 1
+type 1, info 1, a name 1
+registered 1
+mouse 1: by 30,-20 buttons 0 data 0
+mouse 1: by -500,0 buttons 0 data 0
+mouse 1: by 0,0 buttons 1 data 0
+mouse 1: by 0,0 buttons 2 data 0
+mouse 1: by 0,0 buttons 400 data -120
+key 1: scan 1e flags 0 vk 41 message 100
+key 1: scan 1e flags 1 vk 41 message 101
+key 1: scan 4d flags 2 vk 27 message 100
+key 1: scan 4d flags 3 vk 27 message 101
+other messages: 4
+key 1: scan 30 flags 0 vk 42 message 100
+key 1: scan 30 flags 1 vk 42 message 101
+other messages: 0
+other messages: 1
+[exit 0]

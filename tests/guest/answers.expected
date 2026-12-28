@@ -11,6 +11,9 @@ it ends: 0
 group: 1, has processors
 process subsystem: 0, 4 bytes, 0
 thread subsystem: 0, 4 bytes, 0
+debug port: 0, 0, 8 bytes; object: c0000353, 8; flags: 0, 1, 4 bytes
+wrong: length c0000004, handle c0000008, address c0000005, alignment 80000002, address of the length c0000005, without a length c0000005
+hidden: 0, set with a length c0000004, without 0, then 1
 region: 0, 100000 reserved, 3000 committed
 extra bytes: 11111111, 33333333, 22222222
 past the end: 1413
@@ -23,6 +26,18 @@ Actual Frequency: a value
 name by id: 0 answers.exe
 processes keep the time they began: yes
 trace before: 4201, start: 0 with a number, query: 0 128 KB, stop: 0, after: 4201
+groups: 0 error 122, then 1: 1, the first 0
+caches: levels e, the same both ways, odd 0
+cpu sets: 1, one for each processor: 1
+highest NUMA node: 1, 0
+registry: 1, room for more: 1
+reads and writes: 1, some 1, working set: 1, from 200 to 1380 KB
+ends of a pipe: 1 1, sessions 1 1
+ends of a pipe: 1 1, sessions 1 1
+programs for 14c: run
+programs for 8664: run
+programs for aa64: run
     ImagePath    REG_EXPAND_SZ    %SystemRoot%\System32\svchost.exe -k LocalService -p
     SvcHostSplitThresholdInKB    REG_DWORD    0x4000000
+The Background Tasks Infrastructure Service service was started successfully.
 [exit 0]

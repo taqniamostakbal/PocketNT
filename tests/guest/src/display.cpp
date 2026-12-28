@@ -20,11 +20,6 @@ static void config(int w, int h) {
     DISPLAYCONFIG_MODE_INFO m[8] = {};
     paths = 4, modes = 8;
     e = QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &paths, p, &modes, m, nullptr);
-    const char* const fine = "query: the display in use, or not supported (26H2, so far)\n";  // one line for both: the test has one expected output
-    if (e == ERROR_NOT_SUPPORTED) {
-        fputs(fine, stdout);
-        return;
-    }
     if (e || paths != 1 || modes != 2) {
         printf("query: %ld, %u paths, %u modes\n", e, paths, modes);
         return;
@@ -33,7 +28,7 @@ static void config(int w, int h) {
     auto& r = p[0].targetInfo.refreshRate;
     const bool active = p[0].flags & DISPLAYCONFIG_PATH_ACTIVE && p[0].targetInfo.targetAvailable;
     const bool whole = int(s.width) == w && int(s.height) == h && s.position.x == 0 && s.position.y == 0;
-    if (active && whole && r.Numerator == 60 && r.Denominator == 1) fputs(fine, stdout);
+    if (active && whole && r.Numerator == 60 && r.Denominator == 1) puts("query: the display in use");
     else printf("active: %s, %u/%u a second, as big as the screen: %s\n", yes(active), r.Numerator, r.Denominator, yes(whole));
 }
 

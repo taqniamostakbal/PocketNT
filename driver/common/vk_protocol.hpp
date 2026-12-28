@@ -18,6 +18,7 @@ using i32 = int32_t;
 
 constexpr u32 kProtocolVersion = 1;
 constexpr u32 kHeaderBytes = 4096;
+constexpr int kSocketFd = 3, kRingFd = 4;  // what the Vulkan process gets from the kernel; 0 to 2 are the usual ones
 constexpr u32 kRingSize = 16u << 20;  // power of two; follows the header page
 constexpr u32 kMaxCommandBytes = 4u << 20;
 constexpr u32 kMaxQueryBytes = 64u << 10;
@@ -138,6 +139,17 @@ enum class Op : u32 {
     DestroyFence = 37,
     WaitForFences = 38,
     ResetFences = 39,
+    RunTriangleTest = 40,
+    GetBufferMemoryRequirements = 41,
+    BindBufferMemory = 42,
+    GetImageMemoryRequirements = 43,
+    BindImageMemory = 44,
+    CreateImageView = 45,
+    DestroyImageView = 46,
+    GetFenceStatus = 47,
+    ResetCommandPool = 48,
+    DeviceWaitIdle = 49,
+    QueueWaitIdle = 50,
 };
 
 // Common header for every ring command; `size` includes this header and must be a multiple of 8.
@@ -258,6 +270,129 @@ struct QueuePresentCmd : Command {
 };
 static_assert(sizeof(QueuePresentCmd) == 32);
 
+// Reply payload for Op::RunTriangleTest (end-to-end guest -> pntvk.dll -> kernel -> daemon GPU test).
+struct TriangleTestPayload {
+    u8 center_rgba[4];
+    u8 corner_rgba[4];
+    u32 ok;        // 1 if center is red and corner is black
+    i32 vk_result; // last VkResult (0 = VK_SUCCESS)
+};
+static_assert(sizeof(TriangleTestPayload) == 16);
+
+// Synchronous query request/reply payloads for Vulkan resource lifecycle calls.
+struct CreateShaderModuleReq {
+    u64 device;
+    u32 code_size;  // byte size of SPIR-V payload immediately following this struct
+    u32 reserved;
+};
+static_assert(sizeof(CreateShaderModuleReq) == 16);
+
+struct CreateBufferReq {
+    u64 device;
+    u64 size;
+    u32 usage;
+    u32 sharing_mode;
+};
+static_assert(sizeof(CreateBufferReq) == 24);
+
+struct AllocateMemoryReq {
+    u64 device;
+    u64 size;
+    u32 memory_type_index;
+    u32 flags;
+};
+static_assert(sizeof(AllocateMemoryReq) == 24);
+
+struct BindBufferMemoryReq {
+    u64 device;
+    u64 buffer;
+    u64 memory;
+    u64 offset;
+};
+static_assert(sizeof(BindBufferMemoryReq) == 32);
+
+struct DestroyResourceReq {
+    u64 device;
+    u64 handle;
+};
+static_assert(sizeof(DestroyResourceReq) == 16);
+
+struct MemoryRequirementsPayload {
+    u64 size;
+    u64 alignment;
+    u32 memory_type_bits;
+    u32 reserved;
+};
+static_assert(sizeof(MemoryRequirementsPayload) == 24);
+
+struct CreateImageReq {
+    u64 device;
+    u32 image_type;
+    u32 format;
+    u32 width;
+    u32 height;
+    u32 depth;
+    u32 mip_levels;
+    u32 array_layers;
+    u32 samples;
+    u32 tiling;
+    u32 usage;
+    u32 sharing_mode;
+    u32 initial_layout;
+};
+static_assert(sizeof(CreateImageReq) == 56);
+
+struct BindImageMemoryReq {
+    u64 device;
+    u64 image;
+    u64 memory;
+    u64 offset;
+};
+static_assert(sizeof(BindImageMemoryReq) == 32);
+
+struct CreateImageViewReq {
+    u64 device;
+    u64 image;
+    u32 view_type;
+    u32 format;
+    u32 aspect_mask;
+    u32 base_mip_level;
+    u32 level_count;
+    u32 base_array_layer;
+    u32 layer_count;
+    u32 reserved;
+};
+static_assert(sizeof(CreateImageViewReq) == 48);
+
+struct CreateFenceReq {
+    u64 device;
+    u32 flags;  // bit 0 = VK_FENCE_CREATE_SIGNALED_BIT
+    u32 reserved;
+};
+static_assert(sizeof(CreateFenceReq) == 16);
+
+struct WaitFenceReq {
+    u64 device;
+    u64 fence;
+    u64 timeout_ns;
+};
+static_assert(sizeof(WaitFenceReq) == 24);
+
+struct ResetCommandPoolReq {
+    u64 device;
+    u64 pool;
+    u32 flags;
+    u32 reserved;
+};
+static_assert(sizeof(ResetCommandPoolReq) == 24);
+
+struct CreateCommandPoolReq {
+    u64 device;
+    u32 queue_family_index;
+    u32 flags;
+};
+static_assert(sizeof(CreateCommandPoolReq) == 16);
+
 struct SyncObjCmd : Command {
     u64 device;
     u64 guest_handle;
@@ -296,7 +431,18 @@ inline constexpr u32 min_command_size(Op op) {
     case Op::DestroySemaphore:
     case Op::DestroyFence:
     case Op::WaitForFences:
-    case Op::ResetFences: return sizeof(HandleCmd);
+    case Op::ResetFences:
+    case Op::RunTriangleTest:
+    case Op::GetBufferMemoryRequirements:
+    case Op::BindBufferMemory:
+    case Op::GetImageMemoryRequirements:
+    case Op::BindImageMemory:
+    case Op::CreateImageView:
+    case Op::DestroyImageView:
+    case Op::GetFenceStatus:
+    case Op::ResetCommandPool:
+    case Op::DeviceWaitIdle:
+    case Op::QueueWaitIdle: return sizeof(HandleCmd);
     case Op::AllocateMemory: return sizeof(AllocateMemoryCmd);
     case Op::CreateBuffer: return sizeof(CreateBufferCmd);
     case Op::CreateImage: return sizeof(CreateImageCmd);

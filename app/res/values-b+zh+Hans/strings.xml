@@ -66,7 +66,7 @@
     <string name="ready_about">第一次启动会稍慢一些。</string>
     <string name="ready_tap">轻点是单击，长按是右键</string>
     <string name="ready_scroll">单指滚动，双指缩放</string>
-    <string name="ready_bar">左侧边缘的把手可以打开键盘和更多功能</string>
+    <string name="ready_bar">任务栏上的 ☰ 按钮可以打开键盘和更多功能</string>
     <string name="ready_kept">安装文件已保留，下次可以直接使用：%1$s，%2$s</string>
     <string name="ready_delete">删除</string>
     <string name="ready_deleted">安装文件已删除。</string>
@@ -76,7 +76,7 @@
     <string name="error_gone">微软不再提供这个文件。新版 PocketNT 可能提供其他文件；如果您有这个 ESD 文件，也可以直接使用。</string>
     <string name="error_space">空间不足：需要 %1$s，可用 %2$s。</string>
     <string name="error_space_button">存储设置</string>
-    <string name="error_other_file">PocketNT 不能使用这个文件。需要 Windows 11 %1$s（Arm）的 ESD 文件，英文、简体中文或阿拉伯文版；点“复制链接”可以得到下载地址。</string>
+    <string name="error_other_file">PocketNT 不能使用这个文件。需要 Windows 11 %1$s（Arm）的 ESD 文件，语言须是这里提供的语言之一；点“复制链接”可以得到下载地址。</string>
     <string name="error_damaged">文件已损坏，请重新下载。</string>
     <string name="error_open">无法打开这个文件。</string>
     <string name="error_no_chooser">这台手机上没有可以选择文件的应用。</string>
@@ -87,8 +87,10 @@
     <string name="bar_hint">点这里打开菜单：键盘、程序等</string>
     <string name="bar_awake">保持屏幕常亮</string>
     <string name="x86_title">这是 32 位程序</string>
-    <string name="x86_about">%1$s 是 32 位（x86）程序。PocketNT 运行 64 位程序：ARM64 的，以及 Intel 和 AMD 的（x64）。\n\n很多时候只有安装包是 32 位的，里面的程序不是。PocketNT 可以把程序提取出来并启动。</string>
+    <string name="x86_about">%1$s 是 32 位（x86）程序，手机上还没有 Windows 运行这类程序所需的文件，可以添加。\n\n很多时候只有安装包是 32 位的，里面的程序不是。PocketNT 也可以把程序提取出来并启动。</string>
     <string name="x86_unpack">提取里面的程序</string>
+    <string name="missing_title">缺少文件</string>
+    <string name="missing_about">%1$s 无法启动，因为它需要 %2$s，但找不到这个文件。\n\n如果程序是复制到手机上的，请复制它的整个文件夹。如果这个文件属于程序所需的其他软件，请先安装那个软件。</string>
     <string name="awake_on">PocketNT 打开时屏幕保持常亮。</string>
     <string name="awake_off">屏幕按 Android 的设置关闭；视频播放器等程序需要时仍保持常亮。</string>
     <string name="bar_keyboard">键盘</string>
@@ -103,6 +105,12 @@
     <string name="display_clear">避开摄像头和手势条</string>
     <string name="display_gpu">Direct3D 11 由手机 GPU 绘制：%1$s</string>
     <string name="display_no_gpu">Direct3D 由处理器绘制，没有用手机 GPU</string>
+    <string name="display_shape">桌面比例</string>
+    <string name="shape_screen">与屏幕一致</string>
+    <string name="display_theme">主题</string>
+    <string name="theme_android">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
     <string name="display_apply">应用</string>
     <string name="display_restart_about">新的显示缩放将在重新启动 Windows 后生效。</string>
     <string name="bar_mouse">鼠标</string>
@@ -128,7 +136,7 @@
     <string name="not_started">Windows 无法启动</string>
     <string name="lost_title">Windows 已停止</string>
     <string name="lost_about">Windows 意外退出，反馈报告里有详细信息。</string>
-    <string name="lost_killed">安卓结束了 Windows，原因是要释放内存，或者 Windows 的进程太多。关闭其他应用、少开几个程序，可能会好一些。如果经常这样，可以在安卓的开发者选项里打开“停用子进程限制”（部分手机有这一项）。</string>
+    <string name="lost_killed">安卓结束了 Windows，原因是要释放内存，或者 Windows 的进程太多。关闭其他应用、少开几个程序，可能会好一些。如果经常这样，可以在安卓的开发者选项里打开“停止限制子进程”（部分手机有这一项）。</string>
     <string name="lost_forbidden">这台手机的安卓系统禁止了 PocketNT 需要的某个操作。请提交反馈，方便我们修复。</string>
     <string name="lost_crashed">PocketNT 崩溃了（信号 %1$d）。请提交反馈，方便我们修复。</string>
     <string name="lost_fatal">PocketNT 无法继续运行：%1$s</string>
@@ -189,8 +197,8 @@
     <string name="update_is_off">PocketNT 不会自动检查新版本。</string>
     <string name="update_turn_off">关闭自动检查</string>
     <string name="update_turn_on">开启自动检查</string>
-    <string name="old_title">PocketNT 需要 Android 12 或更高版本</string>
-    <string name="old_about">这台设备是 Android %1$s。升级到 Android 12 或更高版本后，就可以使用 PocketNT。</string>
+    <string name="old_title">PocketNT 需要 Android 10 或更高版本</string>
+    <string name="old_about">这台设备是 Android %1$s。升级到 Android 10 或更高版本后，就可以使用 PocketNT。</string>
     <string name="bar_programs">获取程序</string>
     <string name="bar_features">Windows 功能</string>
     <string name="program_browser">浏览网页</string>
@@ -235,6 +243,20 @@
     <string name="apps_desktop">桌面</string>
     <string name="apps_off">关闭 Windows？程序中未保存的内容会丢失。</string>
     <string name="apps_none">Windows 桌面启动一次后，这里会列出已安装的程序。</string>
+
+    <string name="bar_32">32 位程序</string>
+    <string name="add32_here">Windows 现在也能运行 32 位程序了。所需的文件就在手机上的 Windows 安装文件里，会占用 %1$s 空间。</string>
+    <string name="add32_download">Windows 现在也能运行 32 位程序了。需要从微软的服务器下载 %1$s，安装后占用 %2$s 空间。期间可以继续使用 Windows。</string>
+    <string name="add32_add">添加</string>
+    <string name="add32_begins">正在添加 32 位程序所需的文件，您可以继续使用 Windows。</string>
+    <string name="add32_done">现在可以运行 32 位程序了。</string>
+    <string name="add32_failed">32 位程序所需的文件没有添加成功：%1$s</string>
+    <string name="add32_working">已完成 %1$d%%。</string>
+    <string name="add32_stop">停止</string>
+    <string name="add32_again">当前的 Windows 不是 PocketNT 现在安装的版本。请用“重新安装 Windows”换成能运行 32 位程序的版本。</string>
+    <string name="display_res_label">渲染分辨率：%1$d × %2$d</string>
+    <string name="display_res_native">原生</string>
+    <string name="display_res_custom">自定义</string>
     <string name="custom_file_title">自定义 Windows 文件</string>
     <string name="custom_file_about">PocketNT 不认识这个文件，也无法验证它。接受任何 Arm 版 Windows，ESD、WIM 或 ISO，包括 Windows 10。Prism x64 程序仅适用于 Windows 11；Windows 10 只能运行 Arm 程序，也可能根本无法工作。要自行承担风险安装吗？</string>
     <string name="apps_print">打印文件</string>

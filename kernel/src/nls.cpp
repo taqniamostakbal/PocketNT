@@ -178,7 +178,7 @@ const Language& installed_language() {
         {u"pl-PL", 0x415, 1250, 852}, {u"pt-BR", 0x416, 1252, 850}, {u"pt-PT", 0x816, 1252, 850},
         {u"ro-RO", 0x418, 1250, 852}, {u"ru-RU", 0x419, 1251, 866}, {u"sk-SK", 0x41B, 1250, 852},
         {u"sl-SI", 0x424, 1250, 852}, {u"sr-Latn-RS", 0x241A, 1250, 852}, {u"sv-SE", 0x41D, 1252, 850},
-        {u"th-TH", 0x41E, 874, 874}, {u"tr-TR", 0x41F, 1254, 857}, {u"uk-UA", 0x422, 1251, 866},
+        {u"th-TH", 0x41E, 874, 874, u"Leelawadee UI", "leelawui.ttf"}, {u"tr-TR", 0x41F, 1254, 857}, {u"uk-UA", 0x422, 1251, 866},
         {u"zh-CN", 0x804, 936, 936, u"Microsoft YaHei UI"},
         {u"zh-TW", 0x404, 950, 950, u"Microsoft JhengHei UI", "msjh.ttc"}, {u"en-US", 0x409, 1252, 437}};
     static const Language* const found = [] {

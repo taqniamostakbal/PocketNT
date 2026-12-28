@@ -1,5 +1,6 @@
 // A button of the caption and a scroll bar are held down while timers run out. Nothing takes those timers meanwhile, and the
-// button has to come up all the same: it is let go by another thread, as by a finger.
+// button has to come up all the same: it is let go by another thread, as by a finger. Then a tap: it is over before the window hears
+// of it, and still the button is down with the press and up with the release.
 #include <windows.h>
 #include <cstdio>
 
@@ -11,6 +12,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_SYSCOMMAND && (wp & 0xFFF0) == SC_CLOSE) return 0;
     if (m == WM_VSCROLL && LOWORD(wp) == SB_ENDSCROLL) return printf("scrolled, %s\n", g_scrolled ? "with steps" : "without a step"), 0;
     if (m == WM_VSCROLL) return ++g_scrolled, 0;
+    if (m == WM_LBUTTONDOWN || m == WM_LBUTTONUP) printf("left %s, held: %d\n", m == WM_LBUTTONDOWN ? "pressed" : "released", GetKeyState(VK_LBUTTON) < 0);
+    if (m == WM_RBUTTONDOWN || m == WM_RBUTTONUP) printf("right %s, held: %d\n", m == WM_RBUTTONDOWN ? "pressed" : "released", GetKeyState(VK_RBUTTON) < 0);
     return DefWindowProcW(w, m, wp, lp);
 }
 
@@ -68,5 +71,12 @@ int main() {
     GetScrollBarInfo(w, OBJID_VSCROLL, &s);
     press((s.rcScrollBar.left + s.rcScrollBar.right) / 2, s.rcScrollBar.bottom - 6);
     pump(200);
+    SetCursorPos(r.left + 200, r.top + 200);
+    pump(50);
+    INPUT tap[4]{};
+    const DWORD does[] = {MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP};
+    for (int k = 0; k < 4; ++k) tap[k].type = INPUT_MOUSE, tap[k].mi.dwFlags = does[k];
+    SendInput(4, tap, sizeof *tap);
+    pump(100);
     printf("timers %s\n", g_ticks > 5 ? "ran" : "did not run");
 }

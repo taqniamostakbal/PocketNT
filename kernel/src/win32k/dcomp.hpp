@@ -20,6 +20,7 @@ struct Frame {
 
 // A swap chain without a window presented to the surface with that handle.
 bool show_frame(u64 surface, std::shared_ptr<Frame> f);
+void frame_shown(u64 surface);  // the swap chain of this surface may draw the next one
 std::shared_ptr<Frame> shown_frame(u64 surface);  // the last one, or null
 // The texture that the surfaces of a DirectComposition device live in was drawn on: the surface
 // is the one the last composition token of this process was made for.

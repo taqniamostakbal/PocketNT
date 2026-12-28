@@ -25,6 +25,7 @@
 #include "ke.hpp"
 #include "log.hpp"
 #include "oldcpu.hpp"
+#include "unaligned.hpp"
 #include "syscall.hpp"
 #include "vm.hpp"
 #include "win32k/session.hpp"
@@ -142,8 +143,9 @@ void raise_exception(ucontext_t* uc, const ExceptionRecord& rec) {
     uc->uc_mcontext.pc = g_ntdll.KiUserExceptionDispatcher;
 }
 
-// The translator keeps x64's memory order with ARM64's ordered loads and stores, which need aligned addresses where x64
-// does not. Done here, such an access costs one signal, and not a round through the program's exception handling.
+// The translator keeps x64's memory order with ARM64's ordered loads and stores, and does x64's exchanges with ARM64's atomic
+// instructions. Both need aligned addresses where x64 does not. Done here, such an access costs one signal, and not a round
+// through the program's exception handling.
 static bool run_unaligned(ucontext_t* uc) {
     auto& m = uc->uc_mcontext;
     const u32 w = *gp<u32>(m.pc), size = w >> 30, n = w >> 5 & 31, t = w & 31;
@@ -160,7 +162,7 @@ static bool run_unaligned(ucontext_t* uc) {
         load = opc != 0, is_signed = opc > 1, wide = opc != 3;
         off = static_cast<i64>(static_cast<u64>(w >> 12 & 0x1FF) << 55) >> 55;
     } else {
-        return false;
+        return has_detour(m.pc) || run_unaligned_atomic(uc);
     }
     const u64 at = (n == 31 ? m.sp : m.regs[n]) + static_cast<u64>(off), bytes = 1ull << size;
     auto& as = AddressSpace::get();
@@ -177,6 +179,7 @@ static bool run_unaligned(ucontext_t* uc) {
         std::atomic_thread_fence(std::memory_order_release);
         std::memcpy(gp<void>(at), &v, bytes);
     }
+    if (g_ec) unaligned_again(m.pc);
     m.pc += 4;
     return true;
 }
@@ -184,22 +187,18 @@ static bool run_unaligned(ucontext_t* uc) {
 // x64's locked instructions work at any address, ARM64's atomic ones only within 16 bytes. Where one would reach beyond, the
 // translator asks the kernel, with brk #0xF800 + log2 of the size: x0 is the address, and the new value is
 // ((old & ~x4) ^ x3) + x2, or with x1 = 1, x2 if the old one is x3. The old value goes back in x0, or the new one with
-// x1 = 2. (Seen by running each of them.) They exclude each other; other instructions see the two halves change one after
-// the other.
+// x1 = 2. (Seen by running each of them.)
 static bool run_split_lock(ucontext_t* uc, u32 size) {
-    static std::atomic_flag busy;
     auto& r = uc->uc_mcontext.regs;
     const u64 at = r[0], bytes = 1ull << size;
     if (!AddressSpace::get().writable(at, bytes)) return false;
     u64 old = 0;
-    while (busy.test_and_set(std::memory_order_acquire)) sched_yield();
+    SplitLock lock;
     std::memcpy(&old, gp<void>(at), bytes);
     const u64 mask = ~0ull >> (64 - 8 * bytes);
     const bool differs = r[1] == 1 && old != (r[3] & mask);
     const u64 now = r[1] == 1 ? r[2] : ((old & ~r[4]) ^ r[3]) + r[2];
     if (!differs) std::memcpy(gp<void>(at), &now, bytes);
-    std::atomic_thread_fence(std::memory_order_seq_cst);
-    busy.clear(std::memory_order_release);
     r[0] = r[1] == 2 ? now & mask : old;
     uc->uc_mcontext.pc += 4;
     return true;
@@ -276,6 +275,22 @@ void dump_state(ucontext_t* uc, u64 addr) {
         logf("  x%-2d %016llx %016llx %016llx %016llx", r, (unsigned long long)m.regs[r],
              (unsigned long long)m.regs[r + 1], (unsigned long long)(r + 2 < 31 ? m.regs[r + 2] : 0),
              (unsigned long long)(r + 3 < 31 ? m.regs[r + 3] : 0));
+    if (g_wow) {
+        u64 esp = m.regs[28];  // xtajit.dll has ESP there; in a system call it is in what wow64.dll keeps
+        if (const u64 cpu = t_self && t_self->teb ? *gp<u64>(t_self->teb + 0x1488) : 0; (esp < 0x10000 || esp >> 32 || !AddressSpace::get().readable(esp, 0x800)) && cpu)
+            esp = *gp<u32>(cpu + 4 + 0xC4);
+        std::string calls;  // what may be return addresses
+        for (u32 i = 0, n = 0; i < 0x400 && n < 48; ++i) {
+            if (!(i & 0x3F) && !AddressSpace::get().readable(esp + i * 4, 0x100)) break;
+            const u32 v = gp<u32>(esp)[i];
+            MemInfo at;
+            if (v < 0x10000 || !AddressSpace::get().query(v, at) || !(at.Protect & 0xF0)) continue;
+            char one[16];
+            std::snprintf(one, sizeof one, " %x", v);
+            calls += one, ++n;
+        }
+        logf("  32-bit: esp=%llx, calls%s", (unsigned long long)esp, calls.c_str());
+    }
     // At -vv, the memory x0, x1, x19 and x20 point at (often the object being worked on).
     if (g_verbose >= 2)
         for (int n : {0, 1, 19, 20}) {
@@ -359,21 +374,88 @@ struct Stand {
 };
 static thread_local Stand* t_stand = nullptr;
 
+// A write to a page whose code Windows' translator has translated. It handles this exception, and the write is done again.
+static void raise_code_written(ucontext_t* uc, u64 addr) {
+    ExceptionRecord rec{};
+    rec.ExceptionCode = 0xC0000006;  // STATUS_IN_PAGE_ERROR
+    rec.ExceptionAddress = uc->uc_mcontext.pc;
+    rec.NumberParameters = 3;
+    rec.ExceptionInformation[0] = 1;
+    rec.ExceptionInformation[1] = addr;
+    rec.ExceptionInformation[2] = 0xFFFFFFFFC0000723ull;  // STATUS_EXECUTABLE_MEMORY_WRITE, a signed number
+    if (g_verbose >= 2) logf("[exception] translated code written at %llx, pc=%llx", (unsigned long long)addr, (unsigned long long)rec.ExceptionAddress);
+    raise_exception(uc, rec);
+}
+
+void about_to_write(u64 addr, u64 len) {
+    auto pages = AddressSpace::get().open_clean(addr, len);
+    if (t_self) t_self->wrote_code.insert(t_self->wrote_code.end(), pages.begin(), pages.end());
+}
+
+// Of what the kernel wrote to for the program the translator hears afterwards, one page after the other.
+static void tell_translator(ucontext_t* uc) {
+    if (!t_self || t_self->wrote_code.empty()) return;
+    const u64 page = t_self->wrote_code.back();
+    t_self->wrote_code.pop_back();
+    raise_code_written(uc, page);
+}
+
+StackGrowth grow_stack(u64 addr) {
+    if (!t_self || !t_self->teb) return StackGrowth::None;
+    auto& as = AddressSpace::get();
+    const u64 page = align_down(addr, kPage);
+    for (int wow = 0; wow <= int(g_wow); ++wow) {  // a 32-bit thread has two stacks
+        const u64 teb = t_self->teb + (wow ? 0x2000 : 0);
+        auto get = [&](u32 at, u32 at32) { return wow ? u64(*gp<u32>(teb + at32)) : *gp<u64>(teb + at); };
+        const u64 base = get(0x08, 0x04), limit = get(0x10, 0x08);
+        const u64 guaranteed = wow ? *gp<u32>(teb + 0xF78) : *gp<u32>(teb + 0x1748);  // SetThreadStackGuarantee
+        MemInfo m;
+        if (page >= limit || limit > base || !as.query(page, m)) continue;
+        const u64 lowest = m.AllocationBase;  // the TEB's DeallocationStack is 0 in a fiber
+        if (!as.query(limit, m) || m.AllocationBase != lowest || !as.clear_guard(page)) continue;
+        auto commit = [&](u64 from, u64 to, u32 prot) {
+            u64 size = to - from;
+            return from >= to || nt_success(as.allocate(from, size, MEM_COMMIT, prot));
+        };
+        auto set_limit = [&](u64 v) { wow ? void(*gp<u32>(teb + 0x08) = u32(v)) : void(*gp<u64>(teb + 0x10) = v); };
+        if (!commit(page + kPage, limit, PAGE_READWRITE)) return StackGrowth::None;  // guard pages that it jumped over
+        const u64 guard = std::max<u64>(3 * kPage, align_up(guaranteed, kPage) + kPage), floor = lowest + kPage;
+        if (page < floor + guard) {  // the rest is for the program to handle that
+            commit(floor, page, PAGE_READWRITE);
+            set_limit(std::min(floor, page));
+            return StackGrowth::Overflow;
+        }
+        if (!commit(page - guard, page, PAGE_READWRITE | PAGE_GUARD)) return StackGrowth::None;
+        set_limit(page);
+        return StackGrowth::Done;
+    }
+    return StackGrowth::None;
+}
+
 static void on_fault(int sig, siginfo_t* si, void* ucv) {
     ENTER_HOST();
     auto* uc = static_cast<ucontext_t*>(ucv);
     u64 pc = uc->uc_mcontext.pc;
+    const StackGrowth grown = sig == SIGSEGV && si->si_code == SEGV_ACCERR ? grow_stack(reinterpret_cast<u64>(si->si_addr)) : StackGrowth::None;
+    if (grown == StackGrowth::Done || (grown == StackGrowth::Overflow && host_pc(pc))) return;
+    if (const u64 at = reinterpret_cast<u64>(si->si_addr); sig == SIGSEGV && si->si_code == SEGV_ACCERR && AddressSpace::get().clean(at) && fault_esr(uc) >> 6 & 1) {
+        if (host_pc(pc)) return about_to_write(at, 1);
+        if (t_self && t_self->writes_code) return AddressSpace::get().mark(at, 1, false);
+        leave_piece(uc);
+        return raise_code_written(uc, at);
+    }
     if (Stand* s = t_stand; s && (sig == SIGSEGV || sig == SIGBUS)) {
         s->sig = sig, s->code = si->si_code, s->addr = reinterpret_cast<u64>(si->si_addr);
         siglongjmp(s->back, 1);
     }
     if (host_pc(pc) || !g_ntdll.KiUserExceptionDispatcher) dump_and_die(strsignal(sig), si, uc);
     leave_piece(uc);
+    leave_detour(uc, true);
     pc = uc->uc_mcontext.pc;
     u64 addr = reinterpret_cast<u64>(si->si_addr);
     int code = si->si_code;
     bool stood = false;
-    if (g_ec && sig == SIGBUS && code == BUS_ADRALN && run_unaligned(uc)) return;
+    if ((g_ec || g_wow) && sig == SIGBUS && code == BUS_ADRALN && run_unaligned(uc)) return tell_translator(uc);
     if (sig == SIGILL) {
         Stand s;
         if (sigsetjmp(s.back, 0) == 0) {
@@ -381,7 +463,7 @@ static void on_fault(int sig, siginfo_t* si, void* ucv) {
             const bool done = run_atomic(uc);
             t_stand = nullptr;
             if (done && g_verbose >= 3) logf("[trap] an atomic instruction at %llx, from %llx", (unsigned long long)pc, (unsigned long long)uc->uc_mcontext.regs[30]);
-            if (done || emulate_sysreg(uc)) return;
+            if (done || emulate_sysreg(uc)) return tell_translator(uc);
         } else {
             t_stand = nullptr;
             sig = s.sig, code = s.code, addr = s.addr, stood = true;
@@ -393,7 +475,9 @@ static void on_fault(int sig, siginfo_t* si, void* ucv) {
     switch (sig) {
         case SIGSEGV:
         case SIGBUS: {
-            if (sig == SIGSEGV && AddressSpace::get().clear_guard(addr)) {
+            if (grown == StackGrowth::Overflow) {
+                rec.ExceptionCode = st::STACK_OVERFLOW;
+            } else if (sig == SIGSEGV && AddressSpace::get().clear_guard(addr)) {
                 rec.ExceptionCode = st::GUARD_PAGE_VIOLATION;
             } else if (sig == SIGBUS && code == BUS_ADRALN) {
                 rec.ExceptionCode = st::DATATYPE_MISALIGNMENT;
@@ -420,13 +504,14 @@ static void on_fault(int sig, siginfo_t* si, void* ucv) {
             break;
         }
         case SIGILL:
-            if (g_ec && AddressSpace::get().readable(pc, 4) && (*gp<u32>(pc) & ~31u) == 0xD5384240) {  // mrs xN, CurrentEL
+            // mrs xN, CurrentEL: Windows answers 0. Its own libraries ask as they start, and would handle the exception, but
+            // a program that hears of every exception first, such as Java, takes it for its end.
+            if (AddressSpace::get().readable(pc, 4) && (*gp<u32>(pc) & ~31u) == 0xD5384240) {
                 if (const u32 r = *gp<u32>(pc) & 31; r != 31) uc->uc_mcontext.regs[r] = 0;
                 uc->uc_mcontext.pc += 4;
                 return;
             }
             rec.ExceptionCode = st::ILLEGAL_INSTRUCTION;
-            // Windows' own libraries try one as they start (CurrentEL), and handle it.
             if (g_verbose >= 2 && AddressSpace::get().readable(pc, 4))
                 logf("[exception] illegal instruction %08x at pc=%llx", *gp<u32>(pc), (unsigned long long)pc);
             break;
@@ -448,13 +533,13 @@ static void on_fault(int sig, siginfo_t* si, void* ucv) {
                 uc->uc_mcontext.pc += 4;
             } else if (imm == 0xF002) {
                 rec.ExceptionCode = 0xC0000420;  // STATUS_ASSERTION_FAILURE
-            } else if (g_ec && imm >= 0xF800 && imm <= 0xF803) {
-                if (run_split_lock(uc, imm & 3)) return;
+            } else if ((g_ec || g_wow) && imm >= 0xF800 && imm <= 0xF803) {
+                if (run_split_lock(uc, imm & 3)) return tell_translator(uc);
                 rec.ExceptionCode = st::ACCESS_VIOLATION;
                 rec.NumberParameters = 2;
                 rec.ExceptionInformation[0] = 1;
                 rec.ExceptionInformation[1] = uc->uc_mcontext.regs[0];
-            } else if (g_ec && imm != 0xF000) {  // the translator has some of its own, which are no breakpoints
+            } else if ((g_ec || g_wow) && imm != 0xF000) {  // the translator has some of its own, which are no breakpoints
                 rec.ExceptionCode = st::ILLEGAL_INSTRUCTION;
             } else {
                 rec.ExceptionCode = st::BREAKPOINT;
@@ -852,6 +937,7 @@ static void on_sigsys(int, siginfo_t* si, void* ucv) {
         // Whoever suspends it takes in_call for a sign that it will look here.
         th->in_call.store(nullptr);
         if (th->control.load()) obey(th, uc);
+        tell_translator(uc);
         to_emulator(uc);
     }
 }
@@ -863,6 +949,7 @@ static void on_stop(int, siginfo_t*, void* ucv) {
     if (process().exiting.load(std::memory_order_relaxed)) g_stop_seen.fetch_add(1);
     if (!in_program) return;
     leave_piece(uc);
+    leave_detour(uc, false);
     if (stopped()) park();
     if (t_self && t_self->control.load()) obey(t_self, uc), to_emulator(uc);
 }
@@ -1093,6 +1180,7 @@ static void* host_thread_main(void* p) {
     th->tid = static_cast<u64>(gettid()) * 8 + 4;
     *gp<u64>(th->teb + 0x48) = th->tid;   // ClientId.UniqueThread
     *gp<u64>(th->teb + 0x7E0) = th->tid;  // RealClientId.UniqueThread
+    if (g_wow) for (u32 at : {0x24, 0x6B8}) *gp<u32>(th->teb + kWowTeb + at) = static_cast<u32>(th->tid);  // the same two
     register_thread(th);
     sem_post(&si->started);
     if (suspended) {

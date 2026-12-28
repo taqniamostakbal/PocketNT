@@ -61,7 +61,7 @@ static void close_waiting() {
         unended += o.Internal != 0xC0000120;
         memset(&o, 0x55, sizeof o);
         for (int k = 0; k < 20; ++k) SwitchToThread();
-        late += o.Internal != 0x5555555555555555;
+        late += o.Internal != ULONG_PTR(0x5555555555555555);
         CloseHandle(i & 1 ? client : server);
     }
     printf("closed while reading: %d not ended, %d written to later\n", unended, late);
@@ -133,7 +133,7 @@ int main() {
     auto queue = reinterpret_cast<BOOL(WINAPI *)(PAPCFUNC, HANDLE, ULONG_PTR, DWORD)>(GetProcAddress(GetModuleHandleW(L"kernelbase.dll"), "QueueUserAPC2"));
     static ULONG_PTR *given;
     given = nullptr;
-    const BOOL offered = queue([](ULONG_PTR data) { given = reinterpret_cast<ULONG_PTR *>(data); }, GetCurrentThread(), 5, 0x10001);
+    const BOOL offered = queue([](ULONG_PTR data) CALLBACK { given = reinterpret_cast<ULONG_PTR *>(data); }, GetCurrentThread(), 5, 0x10001);
     SleepEx(0, TRUE);
     printf("interrupted by a call: %s\n", !offered ? "not offered" : given ? "done" : "without its data");
     crowd();

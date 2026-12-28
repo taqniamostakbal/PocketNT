@@ -11,7 +11,7 @@
 
 namespace programs {
 
-static constexpr wchar_t kKey[] = L"Software\\PocketNT\\Shell", kPins[] = L"Pinned";
+static constexpr wchar_t kPins[] = L"Pinned";
 
 // Windows has no shortcuts for these: they are apps of the Store there, or found by searching.
 static const wchar_t *const kMore[] = {L"notepad.exe", L"winver.exe", L"msinfo32.exe",
@@ -218,9 +218,9 @@ int list_for_android() {
 std::vector<std::wstring> pins() {
     std::vector<std::wstring> out;
     DWORD size = 0;
-    if (RegGetValueW(HKEY_CURRENT_USER, kKey, kPins, RRF_RT_REG_MULTI_SZ, nullptr, nullptr, &size) == ERROR_SUCCESS) {
+    if (RegGetValueW(HKEY_CURRENT_USER, ui::kKey, kPins, RRF_RT_REG_MULTI_SZ, nullptr, nullptr, &size) == ERROR_SUCCESS) {
         std::vector<wchar_t> data(size / 2 + 2);
-        RegGetValueW(HKEY_CURRENT_USER, kKey, kPins, RRF_RT_REG_MULTI_SZ, nullptr, data.data(), &size);
+        RegGetValueW(HKEY_CURRENT_USER, ui::kKey, kPins, RRF_RT_REG_MULTI_SZ, nullptr, data.data(), &size);
         for (const wchar_t *p = data.data(); *p; p += lstrlenW(p) + 1) out.push_back(p);
         return out;
     }
@@ -241,7 +241,7 @@ void set_pins(const std::vector<std::wstring> &paths) {
     std::wstring all;
     for (const std::wstring &p : paths) all += p + L'\0';
     all += L'\0';
-    RegSetKeyValueW(HKEY_CURRENT_USER, kKey, kPins, REG_MULTI_SZ, all.data(), static_cast<DWORD>(all.size() * 2));
+    RegSetKeyValueW(HKEY_CURRENT_USER, ui::kKey, kPins, REG_MULTI_SZ, all.data(), static_cast<DWORD>(all.size() * 2));
 }
 
 }

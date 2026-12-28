@@ -183,7 +183,7 @@ static void paint(HWND w) {
                 const int x = next ? r.right - m - d : m;
                 const RECT b = {x, y, x + d, y + d};
                 c.round(b, d / 2, RGB(0, 0, 0), 130);
-                c.symbol(next ? L'\xE76C' : L'\xE76B', b, ui::kText, 16);
+                c.symbol(next ? L'\xE76C' : L'\xE76B', b, RGB(242, 242, 242), 16);
             }
         }
         BitBlt(to, 0, 0, r.right, r.bottom, c.dc, 0, 0, SRCCOPY);

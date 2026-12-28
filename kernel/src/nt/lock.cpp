@@ -22,22 +22,22 @@ constexpr NTSTATUS kNotGranted = 0xC0000055, kNotLocked = 0xC000007E, kInvalidRa
 constexpr u64 kMarks = 0x7FFFFFFFFFFFFF00ull;
 enum Mark : u32 { Uses = 0, Denies = 3, HasSection = 6, HasImage = 7 };  // Uses, Denies: + 0 read, 1 write, 2 delete
 
-bool set_mark(int fd, u32 mark) {
+bool set_mark(int fd, u32 mark, u32 count = 1) {
     struct flock l = {};
     l.l_type = F_RDLCK;
     l.l_whence = SEEK_SET;
     l.l_start = static_cast<off_t>(kMarks + mark);
-    l.l_len = 1;
+    l.l_len = count;
     return fcntl(fd, F_OFD_SETLK, &l) == 0;
 }
 
 // Whether another open file has the mark.
-bool marked(int fd, u32 mark) {
+bool marked(int fd, u32 mark, u32 count = 1) {
     struct flock l = {};
     l.l_type = F_WRLCK;
     l.l_whence = SEEK_SET;
     l.l_start = static_cast<off_t>(kMarks + mark);
-    l.l_len = 1;
+    l.l_len = count;
     return fcntl(fd, F_OFD_GETLK, &l) == 0 && l.l_type != F_UNLCK;
 }
 
@@ -70,16 +70,25 @@ NTSTATUS share_open(int fd, u32 access, u32 share) {
     if (access & (0x40000000 | kAll | 0x2 | 0x4)) uses |= 2;                           // WRITE_DATA, APPEND_DATA
     if (access & (0x00010000 | kAll)) uses |= 4;                                       // DELETE
     if (!uses) return st::SUCCESS;  // one that only looks at attributes neither denies nor minds
+    // Each bit represents one byte in the lock table. A single OFD lock
+    // operation can check or set a contiguous run, even across Uses and Denies.
+    auto ranges = [fd](u32 bits, auto op) {
+        while (bits) {
+            const u32 first = __builtin_ctz(bits);
+            const u32 count = __builtin_ctz(~(bits >> first));
+            if (op(fd, first, count)) return true;
+            bits &= bits + (1u << first);
+        }
+        return false;
+    };
+    const u32 denies = ~share & 7;
     ke::Guard g;
-    for (u32 k = 0; k < 3; ++k) {
-        if ((uses >> k & 1) && marked(fd, Denies + k)) return st::SHARING_VIOLATION;
-        if (!(share >> k & 1) && marked(fd, Uses + k)) return st::SHARING_VIOLATION;
-    }
-    if ((uses & 2) && marked(fd, HasImage)) return st::SHARING_VIOLATION;  // it is running
-    for (u32 k = 0; k < 3; ++k) {
-        if (uses >> k & 1) set_mark(fd, Uses + k);
-        if (!(share >> k & 1)) set_mark(fd, Denies + k);
-    }
+    if (ranges((uses << Denies) | denies | ((uses & 2) ? 1u << HasImage : 0), marked))
+        return st::SHARING_VIOLATION;
+    ranges(uses | (denies << Denies), [](int fd, u32 first, u32 count) {
+        set_mark(fd, first, count);
+        return false;
+    });
     return st::SUCCESS;
 }
 

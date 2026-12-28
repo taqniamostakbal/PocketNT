@@ -1,5 +1,6 @@
 // Font services: enumeration, metrics, character maps, table data, glyph bitmaps.
 #include <sys/mman.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -130,7 +131,7 @@ NTSYS(NtGdiGetGlyphIndicesW) {
     u32 n = c.arg32(2);
     if (!str || !out) return f->file->num_glyphs;
     for (u32 i = 0; i < n; ++i) {
-        u16 g = f->glyph_id(gp<char16_t>(str)[i]);
+        u16 g = f->glyph_id(gp<char16_t>(str)[i], false);
         gp<u16>(out)[i] = !g && (c.arg32(4) & 1) ? 0xFFFF : g;  // GGI_MARK_NONEXISTING_GLYPHS
     }
     return n;
@@ -202,7 +203,8 @@ NTSYS(NtGdiGetRealizationInfo) {
     *gp<u32>(p + 4) = 3;  // TrueType, scalable
     *gp<u32>(p + 8) = f->id;
     *gp<u32>(p + 0xC) = id;
-    if (*gp<u32>(p) >= 0x18) {
+    if (const u32 size = *gp<u32>(p); size >= 0x18) {
+        std::memset(gp<void>(p + 0x18), 0, std::min(size, 0x32Cu) - 0x18);  // the longest one goes on: nothing of that here
         *gp<u32>(p + 0x10) = 1;
         *gp<u16>(p + 0x14) = static_cast<u16>(f->file->index);
         *gp<u16>(p + 0x16) = static_cast<u16>((f->bold_synth ? 1 : 0) | (f->italic && !f->file->italic ? 2 : 0));
@@ -304,9 +306,10 @@ static std::string native_outline(FontInstance& f, u16 id, u64 mat, bool bezier)
     using P = FontFile::Point;
     std::vector<std::vector<P>> contours;
     const bool linked = f.is_linked(id);
-    const FontFile& file = linked ? *f.fallback : *f.file;
-    const float scale = linked ? f.fb_scale : f.scale, slant = f.italic && !file.italic ? 0.2f : 0;
-    file.outline(linked ? id - kLinkedGlyph : id, contours);
+    const LinkedGlyph other = linked ? linked_glyph(id) : LinkedGlyph{f.file.get(), id};
+    const FontFile& file = *other.file;
+    const float scale = linked ? static_cast<float>(f.em) / file.units_per_em : f.scale, slant = f.italic && !file.italic ? 0.2f : 0;
+    file.outline(other.glyph, contours);
     float m[4] = {1, 0, 0, 1};
     if (mat)
         for (u32 i = 0; i < 4; ++i) m[i] = static_cast<float>(*gp<i32>(mat + 4 * i)) / 65536;
@@ -555,7 +558,7 @@ NTSYS(NtGdiRemoveFontResourceW) {
 NTSYS(NtGdiAddFontMemResourceEx) {
     const u64 from = c.arg(0), size = c.arg32(1);
     if (!size || !AddressSpace::get().readable(from, size)) return 0;
-    const int fd = memfd_create("font", MFD_CLOEXEC);
+    const int fd = static_cast<int>(syscall(SYS_memfd_create, "font", MFD_CLOEXEC));
     if (fd < 0) return 0;
     int n = pwrite(fd, gp<void>(from), size, 0) == static_cast<ssize_t>(size) ? add_fonts("/proc/self/fd/" + std::to_string(fd)) : 0;
     if (c.arg(4)) *gp<u32>(c.arg(4)) = static_cast<u32>(n);

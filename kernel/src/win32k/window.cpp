@@ -140,6 +140,7 @@ Window* new_root(const char16_t* name, u16 atom, u32 fnid) {
     k->cls = heap_alloc(0x60);
     *gp<u16>(k->cls) = k->atom;
     *gp<u16>(k->cls + 2) = k->atom;
+    *gp<u64>(k->cls + kClassNameA) = ansi_name(name);
     Window* w = new_window(k, 0);
     w->server_proc = true;
     w->style() = WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
@@ -199,6 +200,7 @@ void bury(Window* w) {
     if (w->dead) return;
     w->dead = true;
     u64 h = w->hwnd;
+    if (Queue* q = find_queue(w->top()->tid); q && q->focus == h) q->focus = 0;
     if (Queue* q = find_queue(w->tid)) {
         if (q->focus == h) q->focus = 0;
         if (q->active == h) q->active = 0;
@@ -333,7 +335,11 @@ Rect default_client_rect(Window* w, const Rect& r) {
     c.left += b; c.right -= b; c.bottom -= b; c.top += b;
     if ((s & WS_CAPTION) == WS_CAPTION) c.top += dp(23);
     if (!w->child() && w->f<u64>(wnd::spmenu)) c.top += menu_bar_height(w);
-    if (s & WS_VSCROLL) c.right -= dp(17);
+    if (s & WS_VSCROLL) {  // on the left where WS_EX_LEFTSCROLLBAR or the layout says so, if not both; r may be mirrored already
+        const bool turned = w->child() && w->parent() && w->parent() != state().desktop && mirrored(w->parent());
+        if (bar_on_left(w) != turned) c.left += dp(17);
+        else c.right -= dp(17);
+    }
     if (s & WS_HSCROLL) c.bottom -= dp(17);
     if (c.right < c.left) c.right = c.left;
     if (c.bottom < c.top) c.bottom = c.top;
@@ -352,18 +358,14 @@ void set_window_text(Window* w, const std::u16string& s) {
 }
 
 // Parent-client coordinates of a window's rectangle.
-static Rect to_parent(Window* w, const Rect& r) {
+Rect to_parent(Window* w, const Rect& r) {
     Window* p = w->parent();
-    if (!p || p == state().desktop) return r;
-    const Rect& pc = p->client();
-    return Rect{r.left - pc.left, r.top - pc.top, r.right - pc.left, r.bottom - pc.top};
+    return !p || p == state().desktop ? r : to_client(p, r);
 }
 
-static Rect from_parent(Window* w, const Rect& r) {
+Rect from_parent(Window* w, const Rect& r) {
     Window* p = w->parent();
-    if (!p || p == state().desktop) return r;
-    const Rect& pc = p->client();
-    return Rect{r.left + pc.left, r.top + pc.top, r.right + pc.left, r.bottom + pc.top};
+    return !p || p == state().desktop ? r : from_client(p, r);
 }
 
 // Recomputes the client rectangle through WM_NCCALCSIZE.
@@ -394,7 +396,8 @@ static void calc_client(Call& c, Window* w, bool params = false) {
     Rect old = w->client();
     w->client() = cr;
     relayout();
-    if (cr.left != old.left || cr.top != old.top) offset_tree(w, cr.left - old.left, cr.top - old.top);
+    const i32 dx = mirrored(w) ? cr.right - old.right : cr.left - old.left;  // children keep their place from where x counts
+    if (dx || cr.top != old.top) offset_tree(w, dx, cr.top - old.top);
 }
 
 MinMaxInfo min_max_info(Call& c, Window* w) {
@@ -505,8 +508,8 @@ Window* window_from_point(i32 x, i32 y, bool all) {
 NTSYS(NtUserCreateWindowEx) {
     W32Thread& t = w32(c);
     u32 exstyle = c.arg32(0) & 0x7FFFFFFF;  // the high bit: the caller is ANSI
-    Name cname = read_name(c.arg(1)), vname = read_name(c.arg(2));
-    Name title = read_name(c.arg(3));
+    Name cname = read_name(c.arg(1), true), vname = read_name(c.arg(2), true);
+    Name title = read_name(c.arg(3), true);
     u32 style = c.arg32(4);
     i32 x = static_cast<i32>(c.arg32(5)), y = static_cast<i32>(c.arg32(6));
     i32 cx = static_cast<i32>(c.arg32(7)), cy = static_cast<i32>(c.arg32(8));
@@ -546,7 +549,12 @@ NTSYS(NtUserCreateWindowEx) {
     if (!(style & (WS_CHILD | WS_POPUP))) style |= WS_CAPTION | WS_CLIPSIBLINGS;
     if ((style & WS_CAPTION) == WS_CAPTION || (style & WS_THICKFRAME) || (exstyle & WS_EX_DLGMODALFRAME))
         exstyle |= WS_EX_WINDOWEDGE;
-    w->style() = style & ~WS_VISIBLE;
+    if (w->style() = style & ~WS_VISIBLE; (style & (WS_CHILD | WS_POPUP)) == WS_CHILD) {
+        if (parent != desktop() && mirrored(parent) && !(parent->exstyle() & 0x100000 /*WS_EX_NOINHERITLAYOUT*/)) exstyle |= 0x400000;
+    } else if (!owner && parent == desktop() && (g_default_layout & 1)) {
+        exstyle |= 0x400000 /*WS_EX_LAYOUTRTL*/;
+    }
+    w->has_sysmenu = style & WS_SYSMENU;
     w->exstyle() = exstyle;
     w->f<u64>(wnd::hModule) = hinst;
     set_link(w, wnd::spwndOwner, owner);
@@ -695,7 +703,7 @@ NTSYS(NtUserCreateWindowEx) {
 
 // What w covered in its parent (or on the screen) shows again.
 static void uncover(Window* w, const Rect& r) {
-    if (w->parent() == desktop()) damage(r);
+    if (w->parent() == desktop()) damage(shadow_bounds(r));
     else if (w->parent() && really_visible(w->parent())) invalidate(w->parent(), &r, true, true);
 }
 
@@ -895,6 +903,8 @@ void thread_gone(u32 tid) {
         if (Window* w = at(p); w && w->tid == tid) mine.push_back(w);
     for (Window* w : mine) reap(w);
     std::erase_if(state().hot_keys, [&](auto& k) { return k.tid == tid; });
+    raw_gone(tid);
+    if (Input& in = input_state(); in.clip_tid == tid) in.clip_tid = 0;
     queue_gone(tid);
     hooks_gone(tid);
     window_hooks_gone(tid);
@@ -968,7 +978,7 @@ bool set_window_pos(Call& c, Window* w, u64 hafter, i32 x, i32 y, i32 cx, i32 cy
         w->rect() = nr;
         Rect oldc = w->client();
         // Children keep their place relative to the client origin.
-        i32 dx = nr.left - before.left, dy = nr.top - before.top;
+        i32 dx = mirrored(w) ? nr.right - before.right : nr.left - before.left, dy = nr.top - before.top;
         shift(w->client(), dx, dy);
         offset_tree(w, dx, dy);
         relayout();
@@ -1117,7 +1127,9 @@ NTSYS(NtUserShowWindow) {
 // NtUserShowWindowAsync(hwnd, cmd)
 NTSYS(NtUserShowWindowAsync) {
     Window* w = window(c.arg(0));
-    return show_window(c, w, c.arg32(1)) ? 1 : 0;
+    if (!w) return 0;
+    show_window(c, w, c.arg32(1));
+    return 1;  // it was begun; not, as for NtUserShowWindow, whether it was seen before
 }
 
 // NtUserSetWindowPos(hwnd, after, x, y, cx, cy, flags)
@@ -1254,7 +1266,7 @@ static u64 set_window_long(Call& c, Window* w, i32 index, u64 v, bool ptr, bool 
         struct { u32 old_style, new_style; } ss{static_cast<u32>(old), static_cast<u32>(v)};
         send_struct(c, w, 0x7C, u64(-20), ss);
         w->exstyle() = (ss.new_style & ~WS_EX_TOPMOST) | (static_cast<u32>(old) & WS_EX_TOPMOST);
-        if (!(ss.new_style & 0x80000)) w->layered = 0;
+        if (!(ss.new_style & 0x80000)) w->layered = 0, w->own_picture = false;
         relayout();
         send_struct(c, w, 0x7D, u64(-20), ss);
         break;
@@ -1317,7 +1329,7 @@ NTSYS(NtUserSetParent) {
 NTSYS(NtUserDefSetText) {
     Window* w = window(c.arg(0));
     if (!w) return 0;
-    Name n = read_name(c.arg(1));
+    Name n = read_name(c.arg(1), true);
     set_window_text(w, n.text);
     if (w->visible()) shell_event(kShellRedraw, w);
     if (!w->child() && really_visible(w)) {

@@ -119,6 +119,28 @@ std::vector<std::pair<u32, std::u16string>> user32_menu(u32 id) {
     std::vector<std::pair<u32, std::u16string>> out;
     u32 at = r.find(4, id);
     if (!at) return out;
+    if (r.rd<u16>(at) == 1) {
+        // MENUEX_TEMPLATE_HEADER {version 1, offset, help}, as in Arabic; then, each at a multiple of four bytes,
+        // {type, state, id, u16 flags (1 a popup, 0x80 the last), text}, and a popup's help.
+        const u32 base = at;
+        const auto aligned = [&](u32 x) { return base + ((x - base + 3) & ~3u); };
+        at += 4 + r.rd<u16>(at + 2);
+        for (int guard = 0; guard < 64; ++guard) {
+            at = aligned(at);
+            const u32 item = r.rd<u32>(at + 8);
+            const u16 flags = r.rd<u16>(at + 12);
+            std::u16string text;
+            for (at += 14; const char16_t ch = r.rd<char16_t>(at); at += 2) text.push_back(ch);
+            at += 2;
+            if (flags & 1) {
+                at = aligned(at) + 4;
+                continue;
+            }
+            out.emplace_back(item, text);
+            if (flags & 0x80) break;
+        }
+        return out;
+    }
     at += 4 + r.rd<u16>(at + 2);  // MENUITEMTEMPLATEHEADER, then {flags, id unless a popup, text}
     for (int guard = 0; guard < 64; ++guard) {
         u16 flags = r.rd<u16>(at);

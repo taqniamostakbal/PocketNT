@@ -5,12 +5,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v zig >/dev/null || { echo "zig is not installed" >&2; exit 1; }
 mkdir -p build/guest
-# Each is made twice: x64 programs load the ones with 64 in their names.
-for cpu in aarch64 x86_64; do
-to=$([[ $cpu = x86_64 ]] && echo 64 || true)
+# Each is made for three processors: x64 programs load the ones with 64 in their names, and those with 32 go into
+# Windows/SysWOW64 without it.
+build() {
+cpu=$1 to=$2
 zig c++ -target $cpu-windows-gnu -O2 -s -fno-exceptions -fno-rtti -shared \
     -Wall -Wno-unused-parameter -Wno-missing-field-initializers -Wno-cast-function-type -Wno-pragma-pack \
-    -o build/guest/pntd3d$to.dll driver/umd/*.cpp -luser32 -lntdll
+    -o build/guest/pntd3d$to.dll driver/umd/*.cpp driver/umd/pntd3d.def -luser32 -lntdll
 rm -f build/guest/pntd3d$to.lib build/guest/pntd3d$to.pdb
 echo "[driver] build/guest/pntd3d$to.dll"
 # pntaudio.dll, the audio library programs find where Windows' own would need a sound card's driver.
@@ -25,4 +26,8 @@ zig c++ -target $cpu-windows-gnu -std=c++20 -O2 -s -fno-exceptions -fno-rtti -sh
     -o build/guest/pntvk$to.dll driver/vulkan/icd_dll.cpp driver/vulkan/icd_client.cpp driver/vulkan/pntvk.def -lgdi32 -lkernel32
 rm -f build/guest/pntvk$to.lib build/guest/pntvk$to.pdb
 echo "[driver] build/guest/pntvk$to.dll"
-done
+}
+build aarch64 "" & a=$!
+build x86_64 64 & b=$!
+build x86 32 & c=$!
+wait $a && wait $b && wait $c

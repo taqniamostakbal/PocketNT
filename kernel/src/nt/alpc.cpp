@@ -22,6 +22,7 @@
 #include <thread>
 
 #include "../boot.hpp"
+#include "../image.hpp"
 #include "../log.hpp"
 #include "../vm.hpp"
 #include "token.hpp"
@@ -45,6 +46,7 @@ struct Port {
     bool disconnected = false;
     u64 context = 0;  // PortContext, the server's name for a client; both ends keep it
     u32 flags = 0;
+    u32 server_session = 0;  // owner of the connection port, independent of impersonation
     u64 max_message = 0;
     sdeque<AlpcMessage*> queue;
     u32 arrivals = 0;  // that went into the queue
@@ -75,6 +77,25 @@ constexpr NTSTATUS PORT_CONNECTION_REFUSED = 0xC0000041, PORT_DISCONNECTED = 0xC
 namespace pm {
 constexpr u32 DataLength = 0, TotalLength = 2, Type = 4, DataInfoOffset = 6, ClientId = 8, MessageId = 0x18,
               CallbackId = 0x20, Size = 0x28;
+}
+
+// A 32-bit program's message may begin with a PORT_MESSAGE of its own, whose identities have 32 bits: the marks ntdll.dll and
+// rpcrt4.dll put on a call say which it is. Between ports all messages have the long one.
+namespace pm32 {
+constexpr u32 ClientId = 8, MessageId = 0x10, CallbackId = 0x14, Size = 0x18;
+}
+constexpr u32 ALPC_MSGFLG_WOW64_CALL = 0x80000000, LONG_MESSAGE = 0x40000000;
+bool short_message(u32 flags) { return g_wow && (flags & ALPC_MSGFLG_WOW64_CALL) && !(flags & LONG_MESSAGE); }
+
+// The same for calls that have no such marks. The message is one that came, so its lengths are right.
+bool short_message_at(u64 msg) {
+    return g_wow && *gp<u16>(msg + pm::TotalLength) - *gp<u16>(msg + pm::DataLength) < static_cast<int>(pm::Size);
+}
+u32& message_id(u64 msg, bool brief) { return *gp<u32>(msg + (brief ? pm32::MessageId : pm::MessageId)); }
+u32 message_id(u64 msg) { return message_id(msg, short_message_at(msg)); }
+std::pair<u64, u64> message_client(u64 msg) {
+    if (short_message_at(msg)) return {*gp<u32>(msg + pm32::ClientId), *gp<u32>(msg + pm32::ClientId + 4)};
+    return {*gp<u64>(msg + pm::ClientId), *gp<u64>(msg + pm::ClientId + 8)};
 }
 
 constexpr u16 LPC_REQUEST = 1, LPC_REPLY = 2, LPC_DATAGRAM = 3, LPC_PORT_CLOSED = 5, LPC_CONNECTION_REQUEST = 10,
@@ -357,19 +378,38 @@ std::shared_ptr<Object> make_port(Port* p) {
     return ke::proxy(c);
 }
 
-u64 attribute(u64 attrs, u32 which) {  // like AlpcGetMessageAttribute
-    if (!attrs) return 0;
-    u32 have = *gp<u32>(attrs);
-    if (!(have & which)) return 0;
-    constexpr std::pair<u32, u32> order[] = {{ATTR_SECURITY, 0x18}, {ATTR_VIEW, 0x20},  {ATTR_CONTEXT, 0x20},
-                                             {ATTR_HANDLE, 0x18},   {ATTR_TOKEN, 0x18}, {ATTR_DIRECT, 8},
-                                             {ATTR_WORK, 8}};
-    u64 at = attrs + 8;
-    for (auto [bit, size] : order) {
-        if (bit == which) return at;
-        if (have & bit) at += size;
+// One attribute of a message. Those of a 32-bit program come as they are, with pointers and sizes of 32 bits: wow64.dll leaves
+// them to the kernel. Fields are named by their 64-bit offsets.
+struct Attribute {
+    u64 at = 0;
+    bool counted = false;  // {pointer or u32, pointer, u32...}; the others are {u32, pointer...}
+    bool narrow = g_wow;
+    explicit operator bool() const { return at; }
+    u64 place(u32 off) const { return at + (!narrow ? off : counted && off > 8 ? off - 8 : off / 2); }
+    u32 word(u32 off) const { return *gp<u32>(place(off)); }
+    u64 wide(u32 off) const { return narrow ? word(off) : *gp<u64>(place(off)); }
+    void word(u32 off, u32 v) const { *gp<u32>(place(off)) = v; }
+    void wide(u32 off, u64 v) const {
+        if (narrow) word(off, static_cast<u32>(v));
+        else *gp<u64>(place(off)) = v;
     }
-    return 0;
+};
+
+Attribute attribute(u64 attrs, u32 which) {  // like AlpcGetMessageAttribute
+    if (!attrs) return {};
+    u32 have = *gp<u32>(attrs);
+    if (!(have & which)) return {};
+    struct Kind {
+        u32 bit, size, size32;
+    };
+    constexpr Kind order[] = {{ATTR_SECURITY, 0x18, 0xC}, {ATTR_VIEW, 0x20, 0x10},  {ATTR_CONTEXT, 0x20, 0x14}, {ATTR_HANDLE, 0x18, 0x10},
+                              {ATTR_TOKEN, 0x18, 0x18},   {ATTR_DIRECT, 8, 4},      {ATTR_WORK, 8, 8}};
+    u64 at = attrs + 8;
+    for (auto [bit, size, size32] : order) {
+        if (bit == which) return {at, (which & (ATTR_CONTEXT | ATTR_HANDLE)) != 0};
+        if (have & bit) at += g_wow ? size32 : size;
+    }
+    return {};
 }
 
 struct Attached {  // as AlpcMessage::Attached, outside shared memory
@@ -425,40 +465,49 @@ NTSTATUS attach(Outgoing& o, u32 flags, u64 h, u32 type, u32 access) {
     return st::SUCCESS;
 }
 
-NTSTATUS gather(u64 msg, u64 attrs, Outgoing& o) {
+NTSTATUS gather(u64 msg, u64 attrs, Outgoing& o, bool brief) {
     u16 total = *gp<u16>(msg + pm::TotalLength), len = *gp<u16>(msg + pm::DataLength);
-    if (total < pm::Size) total = static_cast<u16>(pm::Size + len);
-    o.data.assign(gp<u8>(msg), gp<u8>(msg) + total);
+    if (brief) {
+        if (total < pm32::Size) total = static_cast<u16>(pm32::Size + len);
+        const u16 full = static_cast<u16>(total + pm::Size - pm32::Size);
+        o.data.assign(full, 0);
+        std::memcpy(o.data.data(), gp<void>(msg), 8);
+        std::memcpy(o.data.data() + pm::TotalLength, &full, 2);
+        std::memcpy(o.data.data() + pm::Size, gp<void>(msg + pm32::Size), total - pm32::Size);
+    } else {
+        if (total < pm::Size) total = static_cast<u16>(pm::Size + len);
+        o.data.assign(gp<u8>(msg), gp<u8>(msg) + total);
+    }
     if (!attrs) return st::SUCCESS;
     u32 valid = *gp<u32>(attrs + 4);
     if (valid & ATTR_SECURITY)
-        if (u64 a = attribute(attrs, ATTR_SECURITY)) {  // {Flags, QoS, ContextHandle}
-            if (*gp<u32>(a) & 0x20000) *gp<u64>(a + 0x10) = new_security_context();
+        if (Attribute a = attribute(attrs, ATTR_SECURITY)) {  // {Flags, QoS, ContextHandle}
+            if (a.word(0) & 0x20000) a.wide(0x10, new_security_context());
             std::lock_guard lk(g_contexts_mutex);
-            if (auto it = g_contexts.find(*gp<u64>(a + 0x10)); it != g_contexts.end()) {
+            if (auto it = g_contexts.find(a.wide(0x10)); it != g_contexts.end()) {
                 o.token = it->second;
                 o.has_token = true;
             }
-            PN_TRACE("    security context %llx flags %x token %llx", static_cast<unsigned long long>(*gp<u64>(a + 0x10)),
-                     *gp<u32>(a), static_cast<unsigned long long>(o.token));
+            PN_TRACE("    security context %llx flags %x token %llx", static_cast<unsigned long long>(a.wide(0x10)),
+                     a.word(0), static_cast<unsigned long long>(o.token));
         }
     if (valid & ATTR_VIEW)
-        if (u64 a = attribute(attrs, ATTR_VIEW)) {
-            o.view = *gp<u64>(a + 0x10);
-            o.view_size = *gp<u64>(a + 0x18);
+        if (Attribute a = attribute(attrs, ATTR_VIEW)) {
+            o.view = a.wide(0x10);
+            o.view_size = a.wide(0x18);
         }
     if (valid & ATTR_CONTEXT)
-        if (u64 a = attribute(attrs, ATTR_CONTEXT)) {
-            o.context = *gp<u64>(a + 8);
+        if (Attribute a = attribute(attrs, ATTR_CONTEXT)) {
+            o.context = a.wide(8);
             o.has_context = true;
         }
     if (valid & ATTR_HANDLE)
-        if (u64 a = attribute(attrs, ATTR_HANDLE)) {
+        if (Attribute a = attribute(attrs, ATTR_HANDLE)) {
             // {Flags, Handle, ObjectType, DesiredAccess}; flags: 0x10000 same access,
             // 0x20000 same attributes, 0x40000 indirect (an array), 0x80000 inherit
-            u32 flags = *gp<u32>(a), type = *gp<u32>(a + 0x10);
-            u64 h = *gp<u64>(a + 8);
-            if (!(flags & 0x40000)) return attach(o, flags, h, type, *gp<u32>(a + 0x14));
+            u32 flags = a.word(0), type = a.word(0x10);
+            u64 h = a.wide(8);
+            if (!(flags & 0x40000)) return attach(o, flags, h, type, a.word(0x14));
             if (type > 64) return st::INVALID_PARAMETER;  // how many there are
             for (u32 i = 0; i < type; ++i) {              // {Flags, Handle, ObjectType, DesiredAccess}
                 u32* one = gp<u32>(h + i * 0x10);
@@ -561,43 +610,57 @@ Received receive(const Attached& from) {
     return {o ? handles().insert(o, access) : 0, from.type, access};
 }
 
-void give(Port* p, Incoming& in, u64 msg, u64 attrs) {
-    std::memcpy(gp<void>(msg), in.data.data(), in.data.size());
+// What a message takes in the buffer of the one who asks.
+u64 room_for(size_t size, bool brief) { return size - (brief ? pm::Size - pm32::Size : 0); }
+
+void give(Port* p, Incoming& in, u64 msg, u64 attrs, bool brief) {
+    if (brief) {
+        const u64 size = room_for(in.data.size(), true);
+        std::memcpy(gp<void>(msg), in.data.data(), 8);
+        *gp<u16>(msg + pm::TotalLength) = static_cast<u16>(size);
+        *gp<u32>(msg + pm32::ClientId) = static_cast<u32>(in.pid);
+        *gp<u32>(msg + pm32::ClientId + 4) = static_cast<u32>(in.tid);
+        *gp<u32>(msg + pm32::MessageId) = in.id;
+        *gp<u32>(msg + pm32::CallbackId) = 0;
+        std::memcpy(gp<void>(msg + pm32::Size), in.data.data() + pm::Size, in.data.size() - pm::Size);
+    } else {
+        std::memcpy(gp<void>(msg), in.data.data(), in.data.size());
+    }
     if (!attrs) return;
     u32 valid = 0;
-    if (u64 a = attribute(attrs, ATTR_CONTEXT)) {
-        *gp<u64>(a) = in.port_context;
-        *gp<u64>(a + 8) = in.context;
-        *gp<u32>(a + 0x10) = in.sequence;
-        *gp<u32>(a + 0x14) = in.id;
-        *gp<u32>(a + 0x18) = 0;
+    if (Attribute a = attribute(attrs, ATTR_CONTEXT)) {
+        a.wide(0, in.port_context);
+        a.wide(8, in.context);
+        a.word(0x10, in.sequence);
+        a.word(0x14, in.id);
+        a.word(0x18, 0);
         valid |= ATTR_CONTEXT;
     }
-    if (u64 a = attribute(attrs, ATTR_VIEW); a && in.view) {
-        *gp<u32>(a) = 0;
-        *gp<u64>(a + 8) = 0;
-        *gp<u64>(a + 0x10) = in.view;
-        *gp<u64>(a + 0x18) = in.view_size;
+    if (Attribute a = attribute(attrs, ATTR_VIEW); a && in.view) {
+        a.word(0, 0);
+        a.wide(8, 0);
+        a.wide(0x10, in.view);
+        a.wide(0x18, in.view_size);
         valid |= ATTR_VIEW;
     }
     // ATTR_TOKEN is never valid. rpcrt4 asks for it with a buffer that has no room for it.
-    if (u64 a = attribute(attrs, ATTR_HANDLE); a && !in.attached.empty()) {
+    if (Attribute a = attribute(attrs, ATTR_HANDLE); a && !in.attached.empty()) {
         std::vector<Received> got;
         for (const Attached& one : in.attached) got.push_back(receive(one));
         valid |= ATTR_HANDLE;
         if (p->flags & PORT_INDIRECT_HANDLES) {
-            *gp<u32>(a) = 0x40000;
-            *gp<u64>(a + 8) = 0;
-            *gp<u32>(a + 0x10) = static_cast<u32>(got.size());
-            *gp<u32>(a + 0x14) = 0;
+            a.word(0, 0x40000);
+            a.wide(8, 0);
+            a.word(0x10, static_cast<u32>(got.size()));
+            a.word(0x14, 0);
             std::lock_guard lk(g_received_mutex);
             if (g_received.size() >= 256) g_received.erase(g_received.begin());  // never asked for
             g_received[in.id] = std::move(got);
         } else {
-            *gp<u32>(a) = 0;
-            *gp<u64>(a + 8) = got[0].handle;
-            *gp<u32>(a + 0x10) = got[0].type;
-            *gp<u32>(a + 0x14) = got[0].access;
+            a.word(0, 0);
+            a.wide(8, got[0].handle);
+            a.word(0x10, got[0].type);
+            a.word(0x14, got[0].access);
         }
     }
     *gp<u32>(attrs + 4) = valid;
@@ -645,12 +708,12 @@ void trace(const char* what, Port* p, u32 id, u16 type, size_t n) {
 NTSTATUS send_message(Port* p, u32 flags, u64 send, u64 attrs, u32& wait_id) {
     int side = p->kind != Port::Client;
     Outgoing o;
-    NTSTATUS s = gather(send, attrs, o);
+    NTSTATUS s = gather(send, attrs, o, short_message(flags));
     if (!nt_success(s)) return s;
     std::lock_guard lk(wait_mutex());
     Guard g;
     if (p->disconnected) return st2::PORT_DISCONNECTED;
-    u32 id = *gp<u32>(send + pm::MessageId);
+    u32 id = message_id(send, short_message(flags));
     AlpcMessage* m = nullptr;
     if (id) {
         auto it = alpc().messages.find(id);
@@ -679,12 +742,12 @@ NTSTATUS send_message(Port* p, u32 flags, u64 send, u64 attrs, u32& wait_id) {
     trace("sends to", p, m->id, m->type, m->data.size());
     if (flags & ALPC_MSGFLG_SYNC_REQUEST) wait_id = m->id;
     // What the program sent now has its identity.
-    *gp<u32>(send + pm::MessageId) = m->id;
+    message_id(send, short_message(flags)) = m->id;
     // Its context too: rpcrt4 cancels an asynchronous call by it, and waits until it is there.
-    if (u64 a = attribute(attrs, ATTR_CONTEXT); a && (*gp<u32>(attrs + 4) & ATTR_CONTEXT)) {
-        *gp<u32>(a + 0x10) = 0;
-        *gp<u32>(a + 0x14) = m->id;
-        *gp<u32>(a + 0x18) = 0;
+    if (Attribute a = attribute(attrs, ATTR_CONTEXT); a && (*gp<u32>(attrs + 4) & ATTR_CONTEXT)) {
+        a.word(0x10, 0);
+        a.word(0x14, m->id);
+        a.word(0x18, 0);
     }
     deliver(m);
     wake_self();
@@ -708,7 +771,7 @@ std::shared_ptr<Object> connect_monitor(bool power) {
         p->connection->refs++;
         p->pid = 4;
         p->tid = 8;
-        p->token = 1;  // the system
+        p->token = system_token_state();
         p->cell = ke::new_port_cell();  // no process holds it, so it stays
         p->cell->port = p;
         AlpcMessage* m = new_message(p, true);
@@ -757,7 +820,7 @@ void stand_in_connect(u64 pid, Port::StandIn as) {
         p->connection->refs++;
         p->pid = pid;
         p->tid = pid + 4;
-        p->token = as == Port::Logon ? user_token_state() : system_token_state();
+        p->token = as == Port::Logon ? user_token_state() : system_token_state(pid == ke::csrss_pid(0) ? 0 : 1);
         p->cell = ke::new_port_cell();  // no process holds it, so it stays
         p->cell->port = p;
         AlpcMessage* m = new_message(p, true);
@@ -772,6 +835,18 @@ void stand_in_connect(u64 pid, Port::StandIn as) {
         deliver(m);
         wake_self();
     }
+}
+
+// The power dependency coordinator, a driver that keeps the system awake for who asks. Android decides that here: every
+// request comes back as it was, which its clients take for a yes.
+NTSTATUS pdc_send(Call& c) {
+    u64 send = c.arg(2), recv = c.arg(4);
+    if (!send) return wait_until(c, c.arg(7), false, [] { return false; });
+    PN_TRACE("    power dependency coordinator, %u bytes", *gp<u16>(send + pm::DataLength));
+    if (!recv) return st::SUCCESS;
+    if (recv != send) std::memmove(gp<void>(recv), gp<void>(send), *gp<u16>(send + pm::TotalLength));
+    *gp<u16>(recv + pm::Type) = LPC_REPLY;
+    return st::SUCCESS;
 }
 
 NTSTATUS sessions_send(Call& c) {
@@ -789,8 +864,8 @@ NTSTATUS sessions_send(Call& c) {
         if (*gp<u32>(recv + 0x30) == ~0u) *gp<u32>(recv + 0x30) = 1;  // the only one with a user
         bool user = *gp<u32>(recv + 0x30) != 0;
         *gp<u64>(recv + 0x138) = user ? 0x40 : 0x30;
-        *gp<u64>(recv + 0x140) = user ? 0x38 : 0x28;
-        std::thread(stand_in_connect, user ? 0x38 : 0x28, Port::Csrss).detach();
+        *gp<u64>(recv + 0x140) = ke::csrss_pid(user);
+        std::thread(stand_in_connect, ke::csrss_pid(user), Port::Csrss).detach();
         if (user) std::thread(stand_in_connect, 0x40, Port::Terminal).detach();
     }
     return st::SUCCESS;
@@ -849,24 +924,30 @@ NTSTATUS connect(Call& c, u64 out, const std::u16string& name, u64 port_attrs, u
     if (name == u"\\ThemeApiPort") return st::SUCCESS;
     std::u16string upper = upcase(name);
     if (upper == u"\\SERMCOMMANDPORT" || upper == u"\\POWERPORT") {
-        *gp<u64>(out) = handles().insert(connect_monitor(upper == u"\\POWERPORT"), 0x1F0001);
+        put_word(out, handles().insert(connect_monitor(upper == u"\\POWERPORT"), 0x1F0001));
         return st::SUCCESS;
     }
-    if (upper == u"\\SESSIONS\\1\\WINDOWS\\DWMAPIPORT") {  // dwmapi.dll came with NtConnectPort before 26H2
+    if (upper == (process().session ? u"\\SESSIONS\\1\\WINDOWS\\DWMAPIPORT" : u"\\WINDOWS\\DWMAPIPORT")) {
         auto port = std::make_shared<PortObject>(nullptr);
         port->dwm = true;
-        *gp<u64>(out) = handles().insert(port, 0x1F0001);
+        put_word(out, handles().insert(port, 0x1F0001));
+        return st::SUCCESS;
+    }
+    if (upper == u"\\PDCPORT") {
+        auto port = std::make_shared<PortObject>(nullptr);
+        port->pdc = true;
+        put_word(out, handles().insert(port, 0x1F0001));
         return st::SUCCESS;
     }
     if (upper == u"\\SMAPIPORT") {
         auto port = std::make_shared<PortObject>(nullptr);
         port->sessions = true;
-        *gp<u64>(out) = handles().insert(port, 0x1F0001);
+        put_word(out, handles().insert(port, 0x1F0001));
         return st::SUCCESS;
     }
     Outgoing o;
     if (msg) {
-        NTSTATUS s = gather(msg, out_attrs, o);
+        NTSTATUS s = gather(msg, out_attrs, o, short_message(flags));
         if (!nt_success(s)) return s;
     } else {
         o.data.assign(pm::Size, 0);
@@ -909,7 +990,7 @@ NTSTATUS connect(Call& c, u64 out, const std::u16string& name, u64 port_attrs, u
         wake_self();
     }
     if (!(flags & ALPC_SYNC_CONNECTION)) {
-        *gp<u64>(out) = handles().insert(obj, 0x1F0001);
+        put_word(out, handles().insert(obj, 0x1F0001));
         return st::SUCCESS;
     }
     Incoming in;
@@ -935,10 +1016,12 @@ NTSTATUS connect(Call& c, u64 out, const std::u16string& name, u64 port_attrs, u
     }
     if (!ok) return st2::PORT_CONNECTION_REFUSED;
     if (msg && in.data.size() >= pm::Size) {
-        if (!len_ptr || *gp<u64>(len_ptr) >= in.data.size()) give(p, in, msg, in_attrs);
-        if (len_ptr) *gp<u64>(len_ptr) = in.data.size();
+        const bool brief = short_message(flags);
+        const u64 size = room_for(in.data.size(), brief);
+        if (!len_ptr || *gp<u64>(len_ptr) >= size) give(p, in, msg, in_attrs, brief);
+        if (len_ptr) *gp<u64>(len_ptr) = size;
     }
-    *gp<u64>(out) = handles().insert(obj, 0x1F0001);
+    put_word(out, handles().insert(obj, 0x1F0001));
     return st::SUCCESS;
 }
 
@@ -1030,6 +1113,7 @@ NTSYS(NtAlpcCreatePort) {
     if (!path.empty() && ke::find_name(path)) return st::OBJECT_NAME_COLLISION;
     Port* p = shm_new<Port>();
     p->pid = process().pid;
+    p->server_session = process().session;
     if (u64 a = c.arg(2)) {
         p->flags = *gp<u32>(a);
         p->max_message = *gp<u64>(a + 0x10);
@@ -1037,7 +1121,7 @@ NTSYS(NtAlpcCreatePort) {
     auto o = make_port(p);
     if (!path.empty()) ke::set_name(p->cell, path);
     PN_INFO("[port] created %s", narrow(path).c_str());
-    *gp<u64>(c.arg(0)) = handles().insert(o, 0x1F0001);
+    put_word(c.arg(0), handles().insert(o, 0x1F0001));
     return st::SUCCESS;
 }
 
@@ -1063,9 +1147,9 @@ NTSYS(NtAlpcAcceptConnectPort) {
     u64 msg = c.arg(6);
     bool accept = c.flag(8);
     Outgoing o;
-    NTSTATUS s = gather(msg, c.arg(7), o);
+    NTSTATUS s = gather(msg, c.arg(7), o, short_message(c.arg32(2)));
     if (!nt_success(s)) return s;
-    u32 id = *gp<u32>(msg + pm::MessageId);
+    u32 id = message_id(msg, short_message(c.arg32(2)));
     auto request = [&]() -> AlpcMessage* {
         auto it = alpc().messages.find(id);
         return it == alpc().messages.end() || (it->second->type & 0xFFF) != LPC_CONNECTION_REQUEST ? nullptr : it->second;
@@ -1097,7 +1181,7 @@ NTSYS(NtAlpcAcceptConnectPort) {
     }
     // The handle has to be in place before the client hears of it: its first request may reach another
     // thread of the server while this one is still on its way out.
-    if (accept) *gp<u64>(c.arg(0)) = handles().insert(obj, 0x1F0001);
+    if (accept) put_word(c.arg(0), handles().insert(obj, 0x1F0001));
     {
         std::lock_guard lk(wait_mutex());
         Guard g;
@@ -1120,7 +1204,7 @@ NTSYS(NtAlpcSendWaitReceivePort) {
     NTSTATUS s;
     auto po = port_of(c.arg(0), s);
     if (!po) return s;
-    if (!po->port) return po->sessions ? sessions_send(c) : po->dwm ? dwm_send(c) : po->monitor ? monitor_send(c) : csr_send(c);
+    if (!po->port) return po->pdc ? pdc_send(c) : po->sessions ? sessions_send(c) : po->dwm ? dwm_send(c) : po->monitor ? monitor_send(c) : csr_send(c);
     Port* p = po->port;
     u32 flags = c.arg32(1);
     u64 recv = c.arg(4), len_ptr = c.arg(5);
@@ -1156,8 +1240,9 @@ NTSYS(NtAlpcSendWaitReceivePort) {
             }
             m = p->queue.front();
         }
-        if (len_ptr) *gp<u64>(len_ptr) = m->data.size();
-        if (m->data.size() > room) {
+        const u64 size = room_for(m->data.size(), short_message(flags));
+        if (len_ptr) *gp<u64>(len_ptr) = size;
+        if (size > room) {
             result = st::BUFFER_TOO_SMALL;
             return true;
         }
@@ -1182,7 +1267,7 @@ NTSYS(NtAlpcSendWaitReceivePort) {
         return s;
     }
     if (result != st::SUCCESS) return result;
-    give(p, in, recv, c.arg(6));
+    give(p, in, recv, c.arg(6), short_message(flags));
     return st::SUCCESS;
 }
 
@@ -1205,7 +1290,7 @@ NTSYS(NtAlpcCancelMessage) {
     if (!po || !po->port) return s;
     std::lock_guard lk(wait_mutex());
     Guard g;
-    const u32 id = *gp<u32>(c.arg(2) + 0x14);
+    const u32 id = Attribute{c.arg(2), true, programs_own(c.arg(2))}.word(0x14);
     auto it = alpc().messages.find(id);
     // The answer came first, and another thread has just taken it. Of what this can return, rpcrt4 goes on with the answer only
     // for this status and for STATUS_PENDING; it ends the process, or frees the call twice, for the others.
@@ -1261,7 +1346,7 @@ NTSYS(NtAlpcQueryInformation) {
     std::shared_ptr<PortObject> po;
     if (c.arg(0)) {
         po = port_of(c.arg(0), s);
-        if (!po || !po->port) return s;
+        if (!po || (!po->port && cls != 12)) return s;
     }
     switch (cls) {
         case 0:  // AlpcBasicInformation {Flags, SequenceNo, PortContext}
@@ -1275,10 +1360,17 @@ NTSYS(NtAlpcQueryInformation) {
             return st::SUCCESS;
         case 12: {  // AlpcServerSessionInformation {SessionId, ProcessId}
             if (len < 8 || !po) return st::INFO_LENGTH_MISMATCH;
-            Guard g;
-            Port* conn = po->port->connection ? po->port->connection : po->port;
-            *gp<u32>(info) = 1;
-            *gp<u32>(info + 4) = static_cast<u32>(conn->pid);
+            if (po->port) {
+                Guard g;
+                Port* conn = po->port->connection ? po->port->connection : po->port;
+                *gp<u32>(info) = conn->server_session;
+                *gp<u32>(info + 4) = static_cast<u32>(conn->pid);
+            } else {
+                // The kernel answers for System, smss and the per-session CSR server.
+                if (po->dwm) return st::NOT_SUPPORTED;
+                *gp<u32>(info) = po->monitor || po->sessions ? 0 : process().session;
+                *gp<u32>(info + 4) = po->monitor ? 4 : po->sessions ? 0x20 : ke::csrss_pid(process().session);
+            }
             if (ret) *ret = 8;
             return st::SUCCESS;
         }
@@ -1295,7 +1387,7 @@ NTSYS(NtAlpcQueryInformationMessage) {
     u64 token = 0;
     {
         Guard g;
-        auto it = alpc().messages.find(*gp<u32>(c.arg(1) + pm::MessageId));
+        auto it = alpc().messages.find(message_id(c.arg(1)));
         if (it != alpc().messages.end()) token = it->second->token;
     }
     switch (cls) {
@@ -1316,7 +1408,7 @@ NTSYS(NtAlpcQueryInformationMessage) {
             if (ret) *ret = 0x14;
             if (len < 0x14) return st::INFO_LENGTH_MISMATCH;
             std::lock_guard lk(g_received_mutex);
-            auto it = g_received.find(*gp<u32>(c.arg(1) + pm::MessageId));
+            auto it = g_received.find(message_id(c.arg(1)));
             if (it == g_received.end() || gp<u32>(info)[0] >= it->second.size()) return st::INVALID_PARAMETER;
             const Received& one = it->second[gp<u32>(info)[0]];
             gp<u32>(info)[1] = 0;
@@ -1339,7 +1431,7 @@ static NTSTATUS impersonate(Call& c) {
     u64 token = 0;
     {
         Guard g;
-        auto it = c.arg(1) ? alpc().messages.find(*gp<u32>(c.arg(1) + pm::MessageId)) : alpc().messages.end();
+        auto it = c.arg(1) ? alpc().messages.find(message_id(c.arg(1))) : alpc().messages.end();
         if (it != alpc().messages.end()) token = it->second->token;
         else if (po->port->peer) token = po->port->peer->token;
         else return st::INVALID_PARAMETER;
@@ -1356,25 +1448,25 @@ NTSYS(NtAlpcImpersonateClientContainerOfPort) { return st::SUCCESS; }
 
 // NtAlpcOpenSenderProcess(ProcessHandle, PortHandle, PortMessage, Flags, DesiredAccess, ObjectAttributes)
 NTSYS(NtAlpcOpenSenderProcess) {
-    u64 pid = *gp<u64>(c.arg(2) + pm::ClientId);
+    const u64 pid = message_client(c.arg(2)).first;
     std::shared_ptr<Object> p = pid == process().pid ? process_ref() : ke::open_process(pid);
     if (!p) return st::INVALID_CID;
-    *gp<u64>(c.arg(0)) = handles().insert(p, c.arg32(4));
+    put_word(c.arg(0), handles().insert(p, c.arg32(4)));
     return st::SUCCESS;
 }
 
 // NtAlpcOpenSenderThread(ThreadHandle, PortHandle, PortMessage, Flags, DesiredAccess, ObjectAttributes)
 NTSYS(NtAlpcOpenSenderThread) {
-    u64 pid = *gp<u64>(c.arg(2) + pm::ClientId), tid = *gp<u64>(c.arg(2) + pm::ClientId + 8);
+    const auto [pid, tid] = message_client(c.arg(2));
     auto t = open_thread(pid, tid);
     if (!t) return st::INVALID_CID;
-    *gp<u64>(c.arg(0)) = handles().insert(t, c.arg32(4));
+    put_word(c.arg(0), handles().insert(t, c.arg32(4)));
     return st::SUCCESS;
 }
 
 // NtAlpcCreateSecurityContext(PortHandle, Flags, ALPC_SECURITY_ATTR {Flags, QoS, ContextHandle})
 NTSYS(NtAlpcCreateSecurityContext) {
-    *gp<u64>(c.arg(2) + 0x10) = new_security_context();
+    Attribute{c.arg(2), false, programs_own(c.arg(2))}.wide(0x10, new_security_context());
     return st::SUCCESS;
 }
 NTSYS(NtAlpcDeleteSecurityContext) {  // (PortHandle, Flags, ContextHandle)
@@ -1393,8 +1485,8 @@ NTSYS(NtAlpcCreatePortSection) {
         return st::NOT_SUPPORTED;
     }
     Guard g;
-    *gp<u64>(c.arg(4)) = ++alpc().next_section;
-    *gp<u64>(c.arg(5)) = align_up(c.arg(3), kAllocationGranularity);
+    put_word(c.arg(4), ++alpc().next_section);
+    put_word(c.arg(5), align_up(c.arg(3), kAllocationGranularity));
     return st::SUCCESS;
 }
 NTSYS(NtAlpcDeletePortSection) { return st::SUCCESS; }
@@ -1404,15 +1496,15 @@ NTSYS(NtAlpcCreateSectionView) {
     NTSTATUS s;
     auto po = port_of(c.arg(0), s);
     if (!po || !po->port) return s;
-    u64 a = c.arg(2);
-    u64 size = align_up(*gp<u64>(a + 0x18), kPage);
+    const Attribute a{c.arg(2), false, programs_own(c.arg(2))};
+    u64 size = align_up(a.wide(0x18), kPage);
     if (!size || size > (64u << 20)) return st::INVALID_PARAMETER;
     u64 block = shm_alloc(size + kPage);
     u64 base = align_up(block, kPage);
     Guard g;
     alpc().views[base] = View{block, size, 1, po->port};
-    *gp<u64>(a + 0x10) = base;
-    *gp<u64>(a + 0x18) = size;
+    a.wide(0x10, base);
+    a.wide(0x18, size);
     return st::SUCCESS;
 }
 
@@ -1433,7 +1525,7 @@ NTSYS(NtAlpcDeleteSectionView) {
 // NtAlpcCreateResourceReserve(PortHandle, Flags, MessageSize, ResourceId)
 NTSYS(NtAlpcCreateResourceReserve) {
     static std::atomic<u32> next{1};
-    if (c.arg(3)) *gp<u64>(c.arg(3)) = next++;
+    if (c.arg(3)) put_word(c.arg(3), next++);
     return st::SUCCESS;
 }
 NTSYS(NtAlpcDeleteResourceReserve) { return st::SUCCESS; }

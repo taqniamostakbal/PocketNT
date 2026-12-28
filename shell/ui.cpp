@@ -6,12 +6,36 @@
 
 #include <string>
 
+#include "texts.hpp"
+
 namespace ui {
 
 static int g_dpi = 96;
 static LOGFONTW g_base;
 
+COLORREF kBar, kPanel, kBorder, kHover, kActive, kField, kText, kFaint, kAccent, kAlert;
+
+void keep_theme(const wchar_t *name) {
+    RegSetKeyValueW(HKEY_CURRENT_USER, kKey, L"Theme", REG_SZ, name, static_cast<DWORD>((wcslen(name) + 1) * sizeof(wchar_t)));
+}
+
+void load_theme() {
+    wchar_t name[16] = L"";
+    DWORD size = sizeof name;
+    RegGetValueW(HKEY_CURRENT_USER, kKey, L"Theme", RRF_RT_REG_SZ, nullptr, name, &size);
+    if (!wcscmp(name, L"light")) {
+        kBar = RGB(243, 243, 243), kPanel = RGB(255, 255, 255), kBorder = RGB(200, 200, 200), kHover = RGB(229, 229, 229);
+        kActive = RGB(212, 212, 212), kField = RGB(255, 255, 255), kText = RGB(27, 27, 27);
+        kFaint = RGB(96, 96, 96), kAccent = RGB(0, 103, 192), kAlert = RGB(255, 208, 160);
+    } else {
+        kBar = RGB(28, 28, 28), kPanel = RGB(36, 36, 36), kBorder = RGB(66, 66, 66), kHover = RGB(56, 56, 56);
+        kActive = RGB(66, 66, 66), kField = RGB(28, 28, 28), kText = RGB(242, 242, 242);
+        kFaint = RGB(160, 160, 160), kAccent = RGB(76, 194, 255), kAlert = RGB(120, 66, 24);
+    }
+}
+
 void init() {
+    load_theme();
     g_dpi = static_cast<int>(GetDpiForSystem());
     NONCLIENTMETRICSW metrics{};
     metrics.cbSize = sizeof metrics;
@@ -72,7 +96,7 @@ const wchar_t *word(Word w) {
         HMODULE m = LoadLibraryExW(from.file, nullptr, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
         int n = m ? LoadStringW(m, from.id, text, 200) : 0;
         if (n > 0) CharUpperBuffW(text, 1);  // "pinned" in English
-        s = n > 0 ? text : from.fallback;
+        s = n > 0 ? text : *from.file ? from.fallback : text_of(Text::Menu);
         if (m) FreeLibrary(m);
     }
     return s.c_str();
@@ -85,7 +109,9 @@ bool to_android(const wchar_t *verb, const wchar_t *what) {
     std::wstring text = std::wstring(verb) + L"\t" + what;
     DWORD got = 0;
     BOOL ok = DeviceIoControl(h, 0x222000, text.data(), static_cast<DWORD>(text.size() * sizeof(wchar_t)), nullptr, 0, &got, nullptr);
+    const DWORD why = GetLastError();
     CloseHandle(h);
+    SetLastError(why);
     return ok;
 }
 

@@ -38,6 +38,35 @@ public:
     bool get_physical_device_queue_families(u64 device, std::vector<QueueFamilyPropsPayload>& out_queues);
     bool get_physical_device_memory_properties(u64 device, MemoryPropertiesPayload& out_memory);
     bool get_physical_device_features(u64 device, PhysicalDeviceFeaturesPayload& out_features);
+    bool run_triangle_test(u64 physical_device, TriangleTestPayload& out_result);
+
+    // Real Vulkan resource lifecycle helpers forwarded to the pntvk daemon.
+    bool create_shader_module(u64 device, const void* code, u32 code_size, u64& out_handle);
+    bool destroy_shader_module(u64 device, u64 handle);
+    bool create_buffer(u64 device, u64 size, u32 usage, u32 sharing_mode, u64& out_handle);
+    bool destroy_buffer(u64 device, u64 handle);
+    bool get_buffer_memory_requirements(u64 device, u64 buffer, MemoryRequirementsPayload& out_req);
+    bool allocate_memory(u64 device, u64 size, u32 memory_type_index, u32 flags, u64& out_handle);
+    bool free_memory(u64 device, u64 handle);
+    bool bind_buffer_memory(u64 device, u64 buffer, u64 memory, u64 offset);
+    bool create_image(const CreateImageReq& req, u64& out_handle);
+    bool destroy_image(u64 device, u64 handle);
+    bool get_image_memory_requirements(u64 device, u64 image, MemoryRequirementsPayload& out_req);
+    bool bind_image_memory(u64 device, u64 image, u64 memory, u64 offset);
+    bool create_image_view(const CreateImageViewReq& req, u64& out_handle);
+    bool destroy_image_view(u64 device, u64 handle);
+    bool create_fence(u64 device, u32 flags, u64& out_handle);
+    bool destroy_fence(u64 device, u64 handle);
+    bool get_fence_status(u64 device, u64 fence, i32& out_vk_result);
+    bool wait_for_fence(u64 device, u64 fence, u64 timeout_ns, i32& out_vk_result);
+    bool reset_fence(u64 device, u64 fence);
+    bool create_semaphore(u64 device, u64& out_handle);
+    bool destroy_semaphore(u64 device, u64 handle);
+    bool create_command_pool(u64 device, u32 queue_family_index, u32 flags, u64& out_handle);
+    bool destroy_command_pool(u64 device, u64 handle);
+    bool reset_command_pool(u64 device, u64 pool, u32 flags);
+    bool device_wait_idle(u64 device);
+    bool queue_wait_idle(u64 device);
 
     // Maps a page-aligned host-allocated memory FD (e.g. dma_buf / memfd) into guest memory.
     bool map_memory(u32 flags, u64 size, u32& out_id, u64& out_guest_addr);

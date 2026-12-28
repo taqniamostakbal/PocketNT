@@ -35,6 +35,7 @@ The **keyboard** appears when you tap where text goes, in Edge too, with a row f
 | two fingers move | the wheel, or a zoom of the view |
 | two fingers apart or together | zoom |
 | tap with two fingers | the right button |
+| tap twice away from a pointer that rests | opens what is under the finger |
 | three fingers move | panning the view, when zoomed in |
 
 A small dock holds the left and right buttons and the wheel. The round button with the arrow folds it to one small button;
@@ -50,19 +51,23 @@ What you connect to the phone works in Windows. On a trackpad two fingers scroll
 do that. Android keeps some shortcuts for itself; from Android 17 on, Win and Alt+Tab come to Windows. A keyboard types with the layout chosen in Android.
 
 *Mouse and trackpad for Windows only* is in the menu while one is connected. Android then keeps no gestures and no edges of the screen for
-itself, and the pointer is the one of the virtual mouse. Choose it again to go back.
+itself, and the pointer is the one of the virtual mouse. Choose it again to go back. Games that keep the mouse in their window need this; a
+finger can still tap outside of it.
 
 ## Display
 
 *Display* in the menu has the size of texts and windows, and:
 
 - *Turn the desktop with the phone*, for an upright desktop;
+- *Shape of the desktop*: as the screen, or 16:9, 16:10 or 4:3 as on a PC, with black bars beside it;
+- the resolution Windows draws in: a lower one makes slow phones and games faster, and is stretched to the screen;
+- *Theme*, for the app, Start and the taskbar: as Android is, light or dark. Programs have their own setting;
 - *Keep clear of the camera and the gesture bar*, where they cover a part of the desktop;
 - a line that says which GPU draws Windows. Task Manager does not list it.
 
 ## The menu
 
-The button with three lines in the taskbar opens it, or the handle at the left edge: the keyboard, keeping the screen on, the display, the mouse, a window of
+The button with three lines in the taskbar opens it. While the taskbar is covered, by a program with the whole screen, say, a pale handle at the left edge does: the keyboard, keeping the screen on, the display, the mouse, a window of
 its own, a shortcut, the phone's storage, installing Windows again, the log, the app's language, and help and feedback.
 
 - **Keep the screen on** does so while PocketNT is in front. While a program plays a video the screen stays on by itself.
@@ -73,6 +78,8 @@ its own, a shortcut, the phone's storage, installing Windows again, the log, the
 - **App language** is for PocketNT's own menus and messages, from Android 13 on. Windows keeps the language it was installed in.
 - **Phone storage** asks Android for access and gives Windows the phone's files as drive D:. Without it, files can be opened in
   PocketNT from other apps, and handed to them with *Open in Android* and *Share with Android* in Explorer's menu.
+- **Disc images** (`.iso`): open one in Explorer, and its files are in drive E:. It stays there until you choose *Eject* in the drive's menu or open
+  another one. Leave the `.iso` where it is meanwhile. Protected video DVDs do not play.
 - **Install Windows again** gives you a new Windows, in another language if you like. What is on the desktop and in Documents,
   Downloads, Pictures, Music and Videos stays; programs and settings go.
 - **Help and feedback** → *Report a problem* shows a report about the phone and the last start of Windows. *Save and open GitHub* puts
@@ -82,8 +89,7 @@ its own, a shortcut, the phone's storage, installing Windows again, the log, the
 ## Programs
 
 Download programs with Edge, or on the phone, and open them as on a PC. Take the ARM64 version where there is one, else the one for x64.
-32-bit programs do not run; PocketNT says so when you open one, and can take out the 64-bit program that many 32-bit installers bring. [Programs that work](programs.md) says what to get, and how to do without a
-32-bit installer.
+32-bit programs run too, since 0.2.5. [Programs that work](programs.md) says what to get.
 
 ## Start, without the desktop
 
@@ -96,6 +102,10 @@ program on the home screen. The list comes from Start: it is there after the des
 A double tap opens a file in the best program that is installed: videos and music in VLC, pages and PDFs in Chrome, text in Notepad++ or
 Notepad, pictures in PocketNT's own viewer. What nothing here opens goes to Android's apps. **Open with** in the menu of a file lists the
 programs, and *Always use it* keeps the choice for the type. An installer that registers its own program for a type is respected.
+
+Android's file manager shows Windows' files, too, also while Windows does not run: **PocketNT** is in its menu twice, once with the user's own
+folders (`C:\Users\user`) and once with the whole drive C:. Copy, move, rename and delete there as anywhere else; other apps can open and
+save files there as well. What is in `C:\Windows` can only be read.
 
 ## Start and the taskbar
 

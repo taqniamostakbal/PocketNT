@@ -15,6 +15,14 @@ NTSTATUS nsi_ioctl(u32 code, u64 in, u32 in_len, u64 out, u32 out_len, u64& info
 // Sends an echo request (nt/icmp.cpp). `key` and `data` are the row's; the answer comes as a change of it.
 NTSTATUS icmp_echo(bool v6, u64 key, u64 data);
 
+// A socket of a program in this session (nt/afd.cpp).
+struct ListedSocket {
+    u64 pid = 0;
+    bool tcp = false, listening = false;
+    sockaddr_in6 local{}, remote{};  // or sockaddr_in
+};
+std::vector<ListedSocket> listed_sockets();
+
 struct Interface {
     std::string name;   // the host's
     u32 index = 0;

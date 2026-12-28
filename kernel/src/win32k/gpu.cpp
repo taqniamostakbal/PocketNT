@@ -19,6 +19,7 @@
 #include "../log.hpp"
 #include "../spawn.hpp"
 #include "../vm.hpp"
+#include "dxgk.hpp"
 
 namespace pn::win32k {
 
@@ -68,7 +69,7 @@ NTSTATUS connect(Escape& e) {
         g_header = reinterpret_cast<Header*>(base);
     }
     if (!wait_word(&g_header->ready, 0, 5000) || g_header->lost) {
-        logf("[gpu] the Vulkan process did not start");
+        logf(g_header->lost ? "[gpu] the Vulkan process has ended: see above" : "[gpu] the Vulkan process does not answer");
         return st::UNSUCCESSFUL;
     }
     e.p = g_ring_at;
@@ -94,11 +95,21 @@ NTSTATUS add_arena(Escape& e) {
 
 }  // namespace
 
+u32 gpu_submitted() { return g_header ? __atomic_load_n(&g_header->submitted, __ATOMIC_ACQUIRE) : 0; }
+bool gpu_done(u32 serial) { return !g_header || g_header->lost || static_cast<i32>(g_header->completed - serial) >= 0; }
+void gpu_wait(u32 serial) {
+    while (!gpu_done(serial)) {
+        Escape e{Escape::kMagic, Escape::Wait, serial, 1000, 0};
+        gpu_escape(e);
+    }
+}
+
 NTSTATUS gpu_escape(Escape& e) {
     if (e.op == Escape::Connect) return connect(e);
     if (!g_header) return st::INVALID_PARAMETER;
     switch (e.op) {
     case Escape::AddArena: return add_arena(e);
+    case Escape::Known: e.b = dxgk::shared_known(e.a); return st::SUCCESS;
     case Escape::Wake:
         syscall(SYS_futex, &g_header->sleeping, FUTEX_WAKE, 1, nullptr, nullptr, 0);
         return st::SUCCESS;

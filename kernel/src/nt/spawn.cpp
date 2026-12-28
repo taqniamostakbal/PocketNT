@@ -21,6 +21,7 @@
 #include "../spawn.hpp"
 #include "../syscall.hpp"
 #include "../win32k/host.hpp"
+#include "disc.hpp"
 #include "condrv.hpp"
 #include "token.hpp"
 
@@ -39,7 +40,7 @@ constexpr u32 THREAD_CREATE_FLAGS_CREATE_SUSPENDED = 0x1;
 constexpr u32 kObjInherit = 0x2;  // OBJ_INHERIT
 
 // PS_ATTRIBUTE numbers (the low 16 bits of the attribute value).
-constexpr u32 PsAttributeToken = 2, PsAttributeClientId = 3, PsAttributeTebAddress = 4, PsAttributeImageName = 5, PsAttributeImageInfo = 6, PsAttributePriorityClass = 8, PsAttributeStdHandleInfo = 10, PsAttributeHandleList = 11, PsAttributeJobList = 19;
+constexpr u32 PsAttributeToken = 2, PsAttributeClientId = 3, PsAttributeTebAddress = 4, PsAttributeImageName = 5, PsAttributeImageInfo = 6, PsAttributePriorityClass = 8, PsAttributeStdHandleInfo = 10, PsAttributeHandleList = 11, PsAttributeProtectionLevel = 17, PsAttributeJobList = 19, PsAttributeMachineType = 28;
 
 // PS_CREATE_INFO
 constexpr u32 PsCreateFailOnFileOpen = 1, PsCreateFailOnSectionCreate = 2, PsCreateFailExeFormat = 3, PsCreateSuccess = 6;
@@ -163,6 +164,7 @@ static NTSTATUS start_child(const BootSpec& spec, std::vector<int> fds, const st
     proc->remote = true;
     proc->host_pid = pid;
     proc->pid = static_cast<u64>(pid) * 8;
+    proc->session = token_session(spec.token);
     proc->peb = ready.peb;
     proc->params = ready.params;
     proc->main_tid = ready.tid;
@@ -213,7 +215,7 @@ NTSTATUS start_console_host(const std::shared_ptr<File>& server) {
 static u16 machine_of(const std::u16string& nt_path) {
     ResolvedPath rp;
     if (!nt_success(resolve_nt_path(nt_path, rp)) || !rp.exists) return 0;
-    const int fd = ::open(rp.host.c_str(), O_RDONLY | O_CLOEXEC);
+    const int fd = disc_fill(rp.host) ? ::open(rp.host.c_str(), O_RDONLY | O_CLOEXEC) : -1;
     if (fd < 0) return 0;
     u8 dos[0x40], pe[6];
     u32 at = 0;
@@ -256,7 +258,9 @@ NTSYS(NtCreateUserProcess) {
     std::shared_ptr<Object> token;
     std::vector<u64> list;  // the handles to inherit, if not all that can be
     bool listed = false;
+    u16 machine = 0;  // the view that is wanted of a program with two
     u32 std_info = 0, std_subsystem = 0;
+    u8 protection = 0;
     std::vector<std::shared_ptr<Object>> jobs;
     u8 priority = priority_class(getpid());
     if (priority == 2) priority = 0;  // only what stays behind passes that on
@@ -280,6 +284,12 @@ NTSYS(NtCreateUserProcess) {
                     break;
                 case PsAttributeTebAddress:
                     if (size >= 8) teb_out = val;
+                    break;
+                case PsAttributeMachineType:
+                    machine = static_cast<u16>(val);
+                    break;
+                case PsAttributeProtectionLevel:  // a PS_PROTECTION, by value
+                    protection = static_cast<u8>(val);
                     break;
                 case PsAttributePriorityClass:
                     if (size) priority = *gp<u8>(val);
@@ -322,7 +332,7 @@ NTSYS(NtCreateUserProcess) {
         if (machine) wrong_machine(image_nt, machine);
         return s;
     }
-    if (!sec->img.runs() && !(x64_allowed() && (sec->img.machine == IMAGE_FILE_MACHINE_AMD64 || sec->img.machine == IMAGE_FILE_MACHINE_ARM64))) {
+    if (!sec->img.runs() && !(sec->img.machine == IMAGE_FILE_MACHINE_I386 && x86_allowed()) && !(x64_allowed() && (sec->img.machine == IMAGE_FILE_MACHINE_AMD64 || sec->img.machine == IMAGE_FILE_MACHINE_ARM64))) {
         set_create_state(ci, PsCreateFailExeFormat);
         PN_INFO("[process] cannot start (for another processor, machine %x) %s", sec->img.machine, narrow(image_nt).c_str());
         wrong_machine(image_nt, sec->img.machine);
@@ -335,6 +345,7 @@ NTSYS(NtCreateUserProcess) {
     spec.child = true;
     spec.parent_pid = process().pid;
     spec.token = token_state(token ? token.get() : process_token().get());
+    if (pflags & 0x40) spec.protection = protection;  // PROCESS_CREATE_FLAGS_PROTECTED_PROCESS
     spec.image = image_nt.rfind(u"\\??\\", 0) == 0 ? image_nt.substr(4) : image_nt;
     spec.cmdline = ustr(pp, kCmdLine, normalized);
     spec.cwd = ustr(pp, kCurDir, normalized);
@@ -345,6 +356,7 @@ NTSYS(NtCreateUserProcess) {
     spec.runtime_data = ustr_bytes(pp, kRuntimeData, normalized);
     spec.window.assign(gp<char>(pp + kStartingX), kShowWindow + 4 - kStartingX);
     spec.process_flags = pflags;
+    spec.machine = machine;
     if (u64 env = *gp<u64>(pp + kEnvironment)) {
         if (!normalized) env += pp;
         u64 bytes = *gp<u64>(pp + kEnvironmentSize);
@@ -367,7 +379,13 @@ NTSYS(NtCreateUserProcess) {
         if (!(std_info & 16)) spec.std_err = *gp<u64>(mine + kStdErr);
     }
     spec.console = *gp<u64>(pp + kConsoleHandle);
+    spec.console_flags = *gp<u32>(pp + 0x18);
     spec.console_windows = g_config.console_windows;
+    if (!spec.console_windows) {  // the host of a pseudoconsole, or a program in one
+        auto hosted = [](const std::shared_ptr<Object>& o) { return o && o->type == ObjType::File && static_cast<File&>(*o).dev == Device::ConDrv; };
+        spec.console_windows = hosted(handles().get(spec.console));
+        for (u64 h : list) spec.console_windows |= hosted(handles().get(h));
+    }
     if (console_enabled()) {
         ConsoleState cs = console_state();
         spec.cursor_x = cs.cx;
@@ -427,8 +445,8 @@ NTSYS(NtCreateUserProcess) {
             if (!ke::in_job(proc->cell, o->cell->job)) ke::join(proc->cell, o->cell->job);
     }
 
-    *gp<u64>(c.arg(0)) = handles().insert(proc, paccess ? paccess : 0x1FFFFF);
-    *gp<u64>(c.arg(1)) = handles().insert(th, taccess ? taccess : 0x1FFFFF);
+    put_word(c.arg(0), handles().insert(proc, paccess ? paccess : 0x1FFFFF));
+    put_word(c.arg(1), handles().insert(th, taccess ? taccess : 0x1FFFFF));
     if (client_id) {
         *gp<u64>(client_id) = proc->pid;
         *gp<u64>(client_id + 8) = th->tid;

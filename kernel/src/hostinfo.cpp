@@ -116,6 +116,24 @@ static CpuTimes used_here() {
     return sum;
 }
 
+// How long a processor was idle, out of the time that Windows knows. Linux' own count can hold more than that: on some phones what
+// they slept is in it, too. So only its steps count, each no longer than the time that went by.
+static u64 idle_within(u32 cpu, u64 idle, u64 up) {
+    struct Seen { u64 idle, up, sum; };
+    static std::mutex mu;
+    static std::map<u32, Seen> seen;
+    std::lock_guard lk(mu);
+    auto [at, first] = seen.try_emplace(cpu, Seen{idle, up, std::min(idle, up)});
+    Seen& s = at->second;
+    if (first) return s.sum;
+    if (up > s.up) {
+        s.sum += std::min(idle > s.idle ? idle - s.idle : 0, up - s.up);
+        s.idle = idle;
+        s.up = up;
+    }
+    return s.sum;
+}
+
 std::vector<CpuTimes> cpu_times() {
     std::vector<CpuTimes> out(g_config.cpus);
     std::string stat = slurp("/proc/stat");
@@ -141,7 +159,7 @@ std::vector<CpuTimes> cpu_times() {
                 t.idle += strtoull(s.c_str(), nullptr, 10) * 10;
             }
             if (t.idle) {
-                t.idle = std::min(t.idle, up);
+                t.idle = idle_within(i, t.idle, up);
                 t.user = up - t.idle;
             } else {
                 if (!asked) ours = used_here();

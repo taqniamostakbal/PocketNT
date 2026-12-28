@@ -65,6 +65,23 @@ public:
         return slots_.size() > 1 ? (slots_.size() - 1) - free_list_.size() : 0;
     }
 
+    // Atomically removes and returns all live objects matching `pred` so callers
+    // can destroy underlying driver handles outside the table lock.
+    template <typename Pred>
+    std::vector<std::shared_ptr<T>> take_if(Pred pred) {
+        std::vector<std::shared_ptr<T>> removed;
+        std::lock_guard lk(mu_);
+        for (u32 i = 1; i < static_cast<u32>(slots_.size()); ++i) {
+            Slot& s = slots_[i];
+            if (s.obj && pred(*s.obj)) {
+                removed.push_back(std::move(s.obj));
+                s.gen = s.gen == 0xFFFFFFFFu ? 1u : s.gen + 1u;
+                free_list_.push_back(i);
+            }
+        }
+        return removed;
+    }
+
 private:
     struct Slot {
         u32 gen = 1;

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "narrow.hpp"
 #include "../boot.hpp"
 #include "../log.hpp"
 #include "../nls.hpp"
@@ -15,7 +16,7 @@ namespace {
 
 constexpr u32 WM_QUIT = 0x12, WM_PAINT = 0x0F, WM_TIMER = 0x113, WM_SYSTIMER = 0x118;
 constexpr u32 QS_INPUT = 0x7, QS_POSTMESSAGE = 0x8, QS_TIMER = 0x10, QS_PAINT = 0x20, QS_SENDMESSAGE = 0x40,
-              QS_ALLPOSTMESSAGE = 0x100;
+              QS_ALLPOSTMESSAGE = 0x100, QS_RAWINPUT = 0x400;
 
 // CLIENTTHREADINFO, which user32 reads for GetFocus, GetActiveWindow, GetInputState.
 namespace cti {
@@ -74,7 +75,7 @@ u32 self(Call& c) { return static_cast<u32>(c.th->tid); }
 u32 queue_bits(Queue& q) {
     u32 b = 0;
     if (!q.posted.empty() || q.quit) b |= QS_POSTMESSAGE | QS_ALLPOSTMESSAGE;
-    if (!q.input.empty()) b |= QS_INPUT;
+    if (!q.input.empty()) b |= QS_INPUT | QS_RAWINPUT;
     if (!q.sent.empty()) b |= QS_SENDMESSAGE;
     if (q.paint_pending) b |= QS_PAINT;
     u64 t = now_ms();
@@ -137,6 +138,7 @@ void process_gone(u32 pid) {
     menus_gone(pid);
     cursors_gone(pid);
     accels_gone(pid);
+    mode_gone(pid);
 }
 
 // Programs read the foreground window from shared memory.
@@ -188,6 +190,27 @@ static void sync_cti(Call& c, Queue& q) {
     *gp<u64>(q.cti + cti::hwndFocus) = q.focus;
     *gp<u64>(q.cti + cti::hwndActive) = q.active;
     *gp<u32>(q.cti + cti::fsWakeBits) = queue_bits(q) | (q.timers.empty() ? 0 : QS_TIMER);
+}
+
+// The table of the 32-bit ntdll, which has as wide entries: where DefWindowProc is the second, the fifth and the sixth.
+static u64 table32(const char* def) {
+    const u32 proc = static_cast<u32>(pe_export(g_ntdll32, def));
+    const u64 end = g_ntdll32 + 0x4000;
+    for (u64 at = g_ntdll32 + 0x1000; proc && at < end; at += 8)
+        if (*gp<u64>(at) == proc && *gp<u64>(at + 0x18) == proc && *gp<u64>(at + 0x20) == proc) return at - 8;
+    logf("[win32k] %s is in no table", def);
+    return 0;
+}
+
+void find_narrow_procedures() {
+    g_pfn_a = table32("NtdllDefWindowProc_A"), g_pfn_w = table32("NtdllDefWindowProc_W");
+    if (!g_pfn_a || !g_pfn_w) return;
+    // The same addresses: the 32-bit ntdll.dll is at the same place in every process, and nobody else reads these.
+    const u64 psi = server_info();
+    std::memcpy(gp<void>(psi + srv::apfnClientA), gp<void>(g_pfn_a), 24 * 8);
+    std::memcpy(gp<void>(psi + srv::apfnClientW), gp<void>(g_pfn_w), 24 * 8);
+    std::memcpy(gp<void>(psi + srv::apfnClientWorker), gp<void>(g_pfn_w + 24 * 8), 11 * 8);
+    std::memcpy(gp<void>(psi + srv::apfnClientNtdll), gp<void>(g_pfn_w + 24 * 8), 18 * 8);
 }
 
 u64 client_pfn(Call& c, int index, bool ansi) {
@@ -257,6 +280,7 @@ static u64 call_window(Call& c, Window* w, u32 msg, u64 wp, u64 lp) {
 
 u64 call_client_proc(Call& c, Window* w, u64 proc, bool ansi, u32 msg, u64 wp, u64 lp) {
     u64 pfn = client_pfn(c, PFN_DispatchMessage, ansi);
+    const Narrow narrow(msg, wp, lp);
     struct {
         u64 pwnd;
         u32 msg, pad;
@@ -633,7 +657,7 @@ bool resolve_mouse(Call& c, Queue& q, Msg& m) {
                 if (k->exstyle() & WS_EX_NOPARENTNOTIFY) continue;
                 Rect pc = p->client();
                 send_message(c, p, 0x210 /*WM_PARENTNOTIFY*/, m.message,
-                             u64(u32(m.x - pc.left) & 0xFFFF) | (u64(u32(m.y - pc.top) & 0xFFFF) << 16));
+                             u64(u32(client_x(p, m.x)) & 0xFFFF) | (u64(u32(m.y - pc.top) & 0xFFFF) << 16));
                 if (w->dead) return false;
             }
             Window* t = w->top();
@@ -657,7 +681,7 @@ bool resolve_mouse(Call& c, Queue& q, Msg& m) {
     u32 msg = m.message;
     if (hit == 1) {
         Rect cl = w->client();
-        m.lParam = u64(u32(m.x - cl.left) & 0xFFFF) | (u64(u32(m.y - cl.top) & 0xFFFF) << 16);
+        m.lParam = u64(u32(client_x(w, m.x)) & 0xFFFF) | (u64(u32(m.y - cl.top) & 0xFFFF) << 16);
     } else {
         m.message = msg - 0x200 + 0xA0;
         m.wParam = hit;
@@ -730,6 +754,12 @@ bool take_input(Call& c, Queue& q, u64 hwnd, u32 lo, u32 hi, bool remove, Msg& m
                 if ((vk == 0x11 || vk == 0x12) && (m.lParam & (1 << 24))) vk = vk == 0x11 ? 0xA3 : 0xA5;
                 set_key(q.keys, vk, !(m.message & 1));
             }
+            // A tap is let go before anyone looks: with the press the button is down all the same, or DirectUI drops the click.
+            if (mouse) {
+                const u32 which = m.message - (m.message >= 0x200 ? 0x200 : 0xA0);  // 1 down, 2 up, 3 twice, then the same for the others
+                static constexpr u8 kVk[] = {1, 2, 4};  // VK_LBUTTON, VK_RBUTTON, VK_MBUTTON
+                if (which >= 1 && which <= 9) set_key(q.keys, kVk[(which - 1) / 3], which % 3 != 2);
+            }
             // Nothing more to come: the thread's view of the keyboard is the current one.
             if (q.input.empty()) std::memcpy(q.keys, input_state().keys, sizeof q.keys);
         }
@@ -777,7 +807,7 @@ bool next_message(Call& c, Queue& q, u64 hwnd, u32 lo, u32 hi, bool remove, Msg&
             cursor_pos(x, y);
             Rect cl = w->client();
             post_message(w, 0x2A1 /*WM_MOUSEHOVER*/, mouse_keys(),
-                         u64(u32(x - cl.left) & 0xFFFF) | (u64(u32(y - cl.top) & 0xFFFF) << 16));
+                         u64(u32(client_x(w, x)) & 0xFFFF) | (u64(u32(y - cl.top) & 0xFFFF) << 16));
         }
     }
     for (auto& tm : q.timers) {
@@ -1166,14 +1196,30 @@ NTSYS(NtUserReleaseCapture) {
     return 1;
 }
 
+// The windows of one tree share the focus, also where they are of several threads, as a browser's page is in the window of
+// the program that shows it: the thread of the top one, which gets the keys, knows it, and so does the one that has it.
+static void store_focus(Queue& q, u64 hwnd) {
+    q.focus = hwnd;
+    if (q.cti) *gp<u64>(q.cti + cti::hwndFocus) = hwnd;
+}
+
 void set_focus(Call& c, Window* w) {
-    Queue& q = queue_of(w32(c).tid);
-    u64 old = q.focus, h = w ? w->hwnd : 0;
-    if (old == h) return;
+    Queue& me = queue_of(w32(c).tid);
+    Window* in = w ? w : window(me.focus);
+    Window* top = in ? in->top() : nullptr;
+    Queue& q = top && top->tid ? queue_of(top->tid) : me;
+    const u64 old = q.focus, h = w ? w->hwnd : 0;
+    Queue* its = w ? &queue_of(w->tid) : nullptr;
+    const u64 left = its && its->focus != old ? its->focus : 0;  // it had the focus in another tree
+    if (old == h && !left) return;
     if (h && (call_hooks(c, WH_CBT, HCBT_SETFOCUS, h, old) || w->dead)) return;
-    q.focus = h;
-    sync_cti(c, q);
-    if (Window* o = window(old)) send_message(c, o, 0x08 /*WM_KILLFOCUS*/, h, 0);
+    if (Window* o = window(old))
+        if (Queue* oq = find_queue(o->tid); oq && oq->focus == old) store_focus(*oq, 0);
+    store_focus(q, h);
+    if (its) store_focus(*its, h);
+    sync_cti(c, me);
+    if (Window* o = window(left)) send_message(c, o, 0x08 /*WM_KILLFOCUS*/, h, 0);
+    if (Window* o = window(old); o && old != h) send_message(c, o, 0x08 /*WM_KILLFOCUS*/, h, 0);
     if (q.focus != h) return;  // the focus moved again meanwhile
     if (w && !w->dead) send_message(c, w, 0x07 /*WM_SETFOCUS*/, window(old) ? old : 0, 0);
     if (h) window_event(EVENT_FOCUS, h, -4 /*OBJID_CLIENT*/);
@@ -1215,6 +1261,7 @@ void activate(Call* c, Window* w, bool mouse) {
         if (call_hooks(*c, WH_CBT, HCBT_ACTIVATE, h, reinterpret_cast<u64>(&a)) || w->dead) return;
     }
     in.foreground = q.tid;
+    if (before != q.tid) in.clip_tid = 0;  // its program may set it anew when it hears of this
     publish_foreground();
     window_event(EVENT_FOREGROUND, w->hwnd);
     shell_event(kShellActivated, w);
@@ -1248,10 +1295,10 @@ NTSYS(NtUserSetFocus) {
     Queue& q = queue_of(w32(c).tid);
     u64 old = q.focus, h = c.arg(0);
     Window* w = h ? window(h) : nullptr;
-    if (h && (!w || w->tid != q.tid || !enabled(w))) return 0;
+    if (h && (!w || (w->tid != q.tid && w->top()->tid != q.tid) || !enabled(w))) return 0;
     if (w) {
         Window* t = w->top();
-        if (q.active != t->hwnd && t->top_level() && !(t->style() & WS_MINIMIZE)) {
+        if (queue_of(t->tid).active != t->hwnd && t->top_level() && !(t->style() & WS_MINIMIZE)) {
             activate(&c, t);
             if (w->dead) return 0;
         }

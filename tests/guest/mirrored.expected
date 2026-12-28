@@ -1,0 +1,27 @@
+the child, on the screen: 390, 70, 490, 130
+it is mirrored too: 1
+0, 0 on the screen: 500, 50
+and back: 0, 0
+the child, in its parent: 10, 20, 110, 80
+a part of it, in its parent: 15, 25, 35, 35
+moved by 20: 370, 70, 470, 130
+its scroll bar is on the left
+after its parent became wider: 470, 70, 570, 130
+layout of its DC: 1
+and of one like it: 1
+filled from 0 to 10: columns 30 to 39
+a pixel at 3: columns 36 to 36
+a line from 5 to 15: columns 25 to 34
+clipped to 0 to 4: 0, 0, 4, 20
+filled in that: columns 36 to 39
+filled within a region from 4 to 12: columns 28 to 35
+the region it has: 4, 0, 12, 20
+from 0 to 10 with the viewport at 6: columns 24 to 33
+3, 4 is 30, 4 on the device and 3, 4 again
+a text is as wide as it says: 1
+of one like the screen: 0
+copied to one from the left: columns 0 to 9
+copied to one from the right: columns 30 to 39
+copied as it is: columns 30 to 39
+by the process's layout: 1
+[exit 0]

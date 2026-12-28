@@ -3,6 +3,7 @@ package com.pocketnt.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -22,11 +23,9 @@ import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.RoundedCorner;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.WindowManager;
@@ -47,19 +46,28 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     protected PanelView panel;
     protected LinearLayout bar;
     private MouseDock mouseDock;
-    private KeyboardBubble keyboardBubble;
     private boolean keyboardShown;
     protected final Handler main = new Handler(Looper.getMainLooper());
     private boolean shown;
     private static boolean keepsCrashes;
     private LocaleList language;
-    private View handle;
+    private String theme;
+    private TextView handle;
+    private KeyRow keys;
+    private KeyboardBubble keyboardBubble;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Older.themed(base));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         session = Session.get(this);
         language = getResources().getConfiguration().getLocales();
+        theme = theme(getResources().getConfiguration());
+        session.setTheme(theme);
         if (!keepsCrashes) Report.keepCrashes(getApplicationContext());
         keepsCrashes = true;
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -76,19 +84,48 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     @Override
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        if (!theme(c).equals(theme)) {
+            theme = theme(c);
+            session.setTheme(theme);
+            onLook();
+        }
         if (c.getLocales().equals(language)) return;
         language = c.getLocales();
-        onLanguage();
+        onLook();
         Language.changed(this, session);
     }
 
-    /** The texts that stay on the screen are to be in another language. */
-    protected void onLanguage() {
+    /** Android's theme, or the one chosen for this app, by the name that the shell knows it by (shell/ui.cpp). */
+    private static String theme(Configuration c) {
+        return (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light";
+    }
+
+    /** What stays on the screen is to be in another language, or to have other colours. */
+    protected void onLook() {
         if (panel == null) return;
         handle.setContentDescription(getString(R.string.bar_handle));
+        colorBar();
+        keys.color();
+        mouseDock.color();
         bar.setVisibility(View.GONE);
         bar.removeAllViews();
         fillBar();
+    }
+
+    private void colorBar() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(getColor(R.color.bar));
+        bg.setStroke(dp(1), getColor(R.color.bar_line));
+        bg.setCornerRadius(dp(12));
+        bar.setBackground(bg);
+        GradientDrawable grip = new GradientDrawable();
+        grip.setColor(getColor(R.color.grip));
+        grip.setStroke(dp(1), getColor(R.color.grip_line));
+        float r = dp(8);
+        grip.setCornerRadii(new float[] {0, 0, r, r, r, r, 0, 0});
+        handle.setTextColor(getColor(R.color.ink));
+        handle.setBackground(new InsetDrawable(grip, -dp(1), 0, dp(12), 0));
+        handle.setPadding(0, 0, dp(12), dp(4));  // after the background, which brings its own
     }
 
     /** What the bar has, in the language of now. */
@@ -128,12 +165,12 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     @Override
     public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
+        if (focused) session.nowAt(this);  // also during the setup: the focus does not come again when the desktop takes its place
         if (panel == null) return;
         if (!focused) {
             panel.releaseKeys();
             return;
         }
-        session.nowAt(this);
         session.sendClipboard();
         if (link() != null) link().focus();
         matchCapture();
@@ -215,6 +252,9 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     protected static final String PREF_DISPLAY_SCALE = "display_scale_percent";
     protected static final String PREF_SMOOTH_ZOOM = "display_smooth_zoom";
+    protected static final String PREF_RES_SCALE = "display_res_percent";
+    protected static final String PREF_RES_W = "display_res_w";
+    protected static final String PREF_RES_H = "display_res_h";
     protected static final int MIN_SCALE_PERCENT = 100;
     protected static final int MAX_SCALE_PERCENT = 350;
     private static volatile boolean sessionCustomScale;
@@ -235,8 +275,23 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         return getSharedPreferences("app", MODE_PRIVATE).getBoolean(PREF_SMOOTH_ZOOM, true);
     }
 
+    /** Saved render resolution percent (100 = Native, 75, 50, 35, 25, or 0 = Custom WxH). */
+    protected int savedResScale() {
+        int r = getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_RES_SCALE, 100);
+        if (r == 0 || r == 25 || r == 35 || r == 50 || r == 75 || r == 100) return r;
+        return 100;
+    }
+
+    protected int savedCustomResW() {
+        return Math.max(320, Math.min(4096, getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_RES_W, 1280)));
+    }
+
+    protected int savedCustomResH() {
+        return Math.max(240, Math.min(4096, getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_RES_H, 720)));
+    }
+
     /** How large Windows shows things: on a phone's screen about twice as large as on a monitor, so that they can be touched. */
-    private float scale() {
+    protected float scale() {
         if ((getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_DESK) return 1;
         return Math.max(1, getResources().getDisplayMetrics().density / 1.4f);
     }
@@ -251,7 +306,16 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     protected int configuredDpi() {
         int pct = savedDisplayScale();
         if (pct > 0) return Math.max(96, Math.min(480, Math.round(96f * pct / 100f)));
-        return autoDpi();
+        int baseDpi = autoDpi();
+        int res = savedResScale();
+        if (res == 0) {
+            int pw = (panel != null && panel.getWidth() > 0) ? panel.getWidth() : getResources().getDisplayMetrics().widthPixels;
+            int ph = (panel != null && panel.getHeight() > 0) ? panel.getHeight() : getResources().getDisplayMetrics().heightPixels;
+            float ratio = Math.min(1f, Math.min(savedCustomResW() / (float) Math.max(1, pw), savedCustomResH() / (float) Math.max(1, ph)));
+            return Math.max(96, Math.min(480, Math.round(baseDpi * ratio)));
+        }
+        if (res < 100) return Math.max(96, Math.min(480, Math.round(baseDpi * res / 100f)));
+        return baseDpi;
     }
 
     /** The DPI for Windows, in the steps it has itself, so that a pixel of its is one of the screen: text is sharp then. */
@@ -265,13 +329,33 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     /** Windows' pixels for the panel. */
     protected int[] desktopSize() {
+        if (panel == null) return new int[] {0, 0};
         int w = panel.getWidth(), h = panel.getHeight();
         if (w <= 0 || h <= 0) return new int[] {0, 0};
+        int resPct = savedResScale();
+        if (resPct == 0) resPct = 100;  // Custom WxH applies to the main desktop, not popped-out windows
         boolean custom = session.running() ? sessionCustomScale : savedDisplayScale() > 0;
-        if (custom) return new int[] {Math.max(320, w), Math.max(320, h)};
-        float each = Math.max(1, scale() * 96 / desktopDpi());
+        if (custom) {
+            int rw = Math.round(w * resPct / 100f), rh = Math.round(h * resPct / 100f);
+            return new int[] {Math.max(320, rw), Math.max(240, rh)};
+        }
+        float each = Math.max(1, scale() * 96 / autoDpi());
         if (each < 1.2f) each = 1;  // things are a little larger or smaller, but sharp
-        return new int[] {Math.max(320, Math.round(w / each)), Math.max(320, Math.round(h / each))};
+        int rw = Math.round(w / each * resPct / 100f), rh = Math.round(h / each * resPct / 100f);
+        return new int[] {Math.max(320, rw), Math.max(240, rh)};
+    }
+
+    /** The largest size of a shape such as 16:9 within another one, turned like that. A shape of 0:0 is any. */
+    static int[] shaped(int w, int h, int across, int down) {
+        if (across <= 0 || down <= 0 || w <= 0 || h <= 0) return new int[] {w, h};
+        if (h > w) {  // upright
+            int turned = across;
+            across = down;
+            down = turned;
+        }
+        if ((long) w * down > (long) h * across) w = Math.round(h * (float) across / down);
+        else h = Math.round(w * (float) down / across);
+        return new int[] {w, h};
     }
 
     /**
@@ -282,15 +366,12 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         WindowInsets in = panel.getRootWindowInsets();
         int[] size = desktopSize();
         if (in == null || size[0] <= 0) return 0;
-        double r = 0, scale = panel.getWidth() / (double) size[0];
-        for (int at : new int[] {RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT,
-                RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT}) {
-            RoundedCorner c = in.getRoundedCorner(at);
-            if (c != null) r = Math.max(r, c.getRadius() / scale);
-        }
+        double scale = Math.min(panel.getWidth() / (double) size[0], panel.getHeight() / (double) size[1]), r = Older.corner(in) / scale;
         // The lowest line of the clock is 8 pixels above the edge, and the taskbar leaves 12 beside it anyway, at 96 DPI.
-        double unit = desktopDpi() / 96.0, up = Math.max(0, r - 8 * unit);
-        return (int) Math.max(0, Math.ceil(r - Math.sqrt(r * r - up * up) - 12 * unit));
+        // Black bars around the desktop keep it from the corners, too.
+        double beside = Math.max(0, panel.getWidth() / scale - size[0]) / 2, below = Math.max(0, panel.getHeight() / scale - size[1]) / 2;
+        double unit = desktopDpi() / 96.0, up = Math.max(0, r - below - 8 * unit);
+        return (int) Math.max(0, Math.ceil(r - Math.sqrt(r * r - up * up) - beside - 12 * unit));
     }
 
     // ---- The camera and Android's gesture bar ----
@@ -303,8 +384,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     protected void keepClear(WindowInsets in) {
-        clear = in == null || !staysClear() ? Insets.NONE : Insets.max(in.getInsets(WindowInsets.Type.displayCutout()),
-                Insets.of(0, 0, 0, in.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom));
+        clear = in == null || !staysClear() ? Insets.NONE : Insets.max(Older.camera(in), Insets.of(0, 0, 0, Older.navigation(in)));
         placePanel(beside);
     }
 
@@ -340,32 +420,16 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
         bar.setPadding(dp(6), dp(6), dp(6), dp(6));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColors(new int[] {0xF2FFFFFF, 0xE6E9DFFF, 0xE6FFDFF2});
-        bg.setOrientation(GradientDrawable.Orientation.TL_BR);
-        bg.setCornerRadius(dp(28));
-        bg.setStroke(dp(1), 0xFFB79CFF);
-        bar.setBackground(bg);
         bar.setVisibility(View.GONE);
         ScrollView all = new ScrollView(this);  // for a low screen
-        all.setVerticalScrollBarEnabled(true);
-        all.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        all.setScrollbarFadingEnabled(false);
         all.addView(bar);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
         lp.leftMargin = dp(24);
         frame.addView(all, lp);
         // The bar would cover a part of the desktop: a handle at the edge shows and hides it, by a tap or drawn out.
-        GradientDrawable grip = new GradientDrawable();
-        grip.setColors(new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899});
-        grip.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-        grip.setStroke(dp(1), 0xFFFFFFFF);
-        float r = dp(8);
-        grip.setCornerRadii(new float[] {0, 0, r, r, r, r, 0, 0});
-        TextView handle = text("\u203A", 24, Color.WHITE);
+        handle = text("\u203A", 16, getColor(R.color.ink));
         handle.setGravity(Gravity.CENTER);
-        handle.setPadding(0, 0, dp(8), dp(4));
-        handle.setBackground(new InsetDrawable(grip, -dp(1), 0, dp(8), 0));
+        colorBar();
         handle.setContentDescription(getString(R.string.bar_handle));
         handle.setOnClickListener(v -> showBar(bar.getVisibility() != View.VISIBLE));
         handle.setOnTouchListener(new View.OnTouchListener() {
@@ -373,7 +437,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
             @Override
             public boolean onTouch(View v, MotionEvent e) {
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) from = e.getRawX();
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    from = e.getRawX();
+                    handle.setAlpha(1);
+                }
+                if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) quietHandle();
                 if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
                 float way = e.getRawX() - from;
                 if (Math.abs(way) < dp(12)) v.performClick();
@@ -381,8 +449,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
                 return true;
             }
         });
-        this.handle = handle;
-        frame.addView(handle, new FrameLayout.LayoutParams(dp(24), dp(64), Gravity.START | Gravity.CENTER_VERTICAL));
+        frame.addView(handle, new FrameLayout.LayoutParams(dp(26), dp(56), Gravity.LEFT | Gravity.CENTER_VERTICAL));
+        // Drawing it out is not Android's gesture to go back.
+        handle.addOnLayoutChangeListener((v, l, t, right, b, ol, ot, oldRight, ob) ->
+                v.setSystemGestureExclusionRects(java.util.Collections.singletonList(new android.graphics.Rect(0, 0, right - l, b - t))));
+        quietHandle();
         panel.onTouched(() -> {
             if (bar.getVisibility() == View.VISIBLE) barLeft = SystemClock.uptimeMillis();
             showBar(false);
@@ -392,8 +463,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END | Gravity.CENTER_VERTICAL);
         bubbleAt.rightMargin = dp(4);
         frame.addView(keyboardBubble, bubbleAt);
-
-        KeyRow keys = new KeyRow(this, panel);
+        keys = new KeyRow(this, panel);
         FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(-1, dp(32), Gravity.BOTTOM);
         frame.addView(keys, kp);
 
@@ -417,26 +487,52 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         refreshMouseDock();
 
         frame.setOnApplyWindowInsetsListener((v, in) -> {
-            // The camera can cover the handle even when Windows uses the whole screen.
-            int left = in.getInsets(WindowInsets.Type.displayCutout()).left;
-            handle.setTranslationX(left);
-            all.setTranslationX(left);
-            if (hint != null) hint.setTranslationX(left);
+            // The camera can cover the bar even when Windows uses the whole screen. The handle stays at the edge, above the camera.
+            all.setTranslationX(Older.camera(in).left);
+            v.post(() -> {  // once the size is known
+                handle.setTranslationY(besideCamera(in, v.getHeight()));
+            });
             keepClear(in);
             return v.onApplyWindowInsets(in);
         });
-        getWindow().setDecorFitsSystemWindows(false);
+        Older.wholeScreen(getWindow());
         setContentView(frame);
-        hideSystemBars();
+        Older.hideBars(getWindow());
         panel.requestFocus();
         matchAwake();
+    }
+
+    /** How far the handle goes from the middle of the left edge, so that the camera is not on it. */
+    private float besideCamera(WindowInsets in, int height) {
+        android.view.DisplayCutout cut = in.getDisplayCutout();
+        if (cut == null || height == 0) return 0;
+        android.graphics.Rect hole = cut.getBoundingRectLeft();
+        int half = dp(28), gap = dp(8), middle = height / 2;
+        if (hole.isEmpty() || hole.bottom + gap < middle - half || hole.top - gap > middle + half) return 0;
+        int above = hole.top - gap - half;
+        return (above >= half ? above : hole.bottom + gap + half) - middle;
+    }
+
+    /** On the desktop the taskbar's button opens the bar, and the handle is there only while that cannot be reached. */
+    void matchHandle() {
+        if (handle != null) handle.setVisibility(taskbarButton() > 0 ? View.GONE : View.VISIBLE);
+    }
+
+    /** See Session.menuButton. */
+    protected int taskbarButton() {
+        return 0;
+    }
+
+    /** Hardly to be seen, once the user knows it: the taskbar has a button for the bar too. */
+    private void quietHandle() {
+        handle.setAlpha(getSharedPreferences("app", MODE_PRIVATE).getBoolean("knows the bar", false) ? .4f : 1);
     }
 
     private long barLeft;  // when a touch beside the bar hid it
     private View hint;
 
     protected void showBar(boolean on) {
-        if (keyboardBubble != null) {
+        if (keyboardBubble != null) {  // menu and keyboard never fight for the screen
             if (on) {
                 panel.hideKeyboard();
                 keyboardBubble.animate().alpha(0f).translationX(dp(36)).setDuration(180)
@@ -448,8 +544,8 @@ abstract class PanelActivity extends Activity implements Link.Listener {
                         .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
             }
         }
-        if (on) {
-            bar.setVisibility(View.VISIBLE);
+        bar.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) {  // spring-in with staggered rows
             bar.setAlpha(0f); bar.setTranslationX(-dp(36)); bar.setScaleX(0.94f); bar.setScaleY(0.94f);
             bar.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(340)
                     .setInterpolator(new android.view.animation.OvershootInterpolator(0.9f)).start();
@@ -458,11 +554,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
                 child.setAlpha(0f); child.setTranslationX(-dp(18));
                 child.animate().alpha(1f).translationX(0f).setStartDelay(35L * i).setDuration(300).start();
             }
-        } else if (bar.getVisibility() == View.VISIBLE) {
-            bar.animate().alpha(0f).translationX(-dp(28)).setDuration(180)
-                    .withEndAction(() -> bar.setVisibility(View.GONE)).start();
         }
         matchCapture();
+        if (on) handle.setAlpha(1);
+        else quietHandle();
+        matchHandle();
         if (!on) return;
         if (hint != null) ((ViewGroup) hint.getParent()).removeView(hint);
         hint = null;
@@ -487,16 +583,28 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (l != null) l.start(program);
     }
 
-    /** A 32-bit program was started: what that means, and what may help. */
+    /** A 32-bit program was started, and Windows' part for them is not there: what that means, and what may help. */
     void wrongProcessor(String program) {
         if (isFinishing()) return;
+        if (Programs32.working()) {  // it says how far that is
+            Programs32.show(this);
+            return;
+        }
         int sep = Math.max(program.lastIndexOf('\\'), program.lastIndexOf('/'));
         String shown = sep >= 0 ? program.substring(sep + 1) : program;
         boolean hasPath = program.length() > 3 && program.charAt(1) == ':' && (program.charAt(2) == '\\' || program.charAt(2) == '/');
         AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle(R.string.x86_title).setMessage(getString(R.string.x86_about, shown))
                 .setNegativeButton(R.string.close, null);
         if (hasPath) d.setPositiveButton(R.string.x86_unpack, (dlg, which) -> Programs.unpack(this, session.kernel.root(), program));
+        if (Programs32.missing(session.kernel)) d.setNeutralButton(R.string.add32_add, (dlg, which) -> Programs32.show(this));
         d.show();
+    }
+
+    /** A program could not start without this file, and would otherwise end without a word. */
+    void missingFile(String program, String file) {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this).setTitle(R.string.missing_title).setMessage(getString(R.string.missing_about, program, file))
+                .setNegativeButton(R.string.close, null).show();
     }
 
     /** Says where the bar is, until the user has opened it once. */
@@ -505,14 +613,20 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         TextView t = text(getString(R.string.bar_hint), 14, Color.WHITE);
         t.setPadding(dp(14), dp(10), dp(14), dp(10));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColors(new int[] {0xFF7C3AED, 0xFFEC4899});
-        bg.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
-        bg.setCornerRadius(dp(24));
+        bg.setColor(0xF01565C0);
+        bg.setCornerRadius(dp(10));
         t.setBackground(bg);
         t.setOnClickListener(v -> showBar(true));
-        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
-        at.leftMargin = dp(28);
-        t.setTranslationX(handle.getTranslationX());
+        FrameLayout.LayoutParams at;
+        if (taskbarButton() > 0) {  // above the button
+            at = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.BOTTOM);
+            at.leftMargin = Math.max(dp(8), panel.getWidth() * taskbarButton() / 1000 - dp(24));
+            at.bottomMargin = dp(60);
+        } else {
+            at = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            at.leftMargin = dp(28);
+            t.setTranslationY(handle.getTranslationY());
+        }
         ((ViewGroup) panel.getParent()).addView(t, at);
         hint = t;
         main.postDelayed(() -> t.setVisibility(View.GONE), 15000);
@@ -536,13 +650,6 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             Toast.makeText(this, session.wantsAwake() ? R.string.awake_on : R.string.awake_off, Toast.LENGTH_LONG).show();
         });
         matchAwake();
-    }
-
-    private void hideSystemBars() {
-        WindowInsetsController c = getWindow().getInsetsController();
-        if (c == null) return;
-        c.hide(WindowInsets.Type.systemBars());
-        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
     }
 
     /** The bar's mouse button: touches become a trackpad with a pointer, or the desktop is touched directly. */
@@ -613,6 +720,13 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         });
     }
 
+    @Override
+    public void onCursorClip(Rect clip) {
+        main.post(() -> {
+            if (panel != null) panel.setCursorClip(clip);
+        });
+    }
+
     void askForMicrophone() {
         if (!isDestroyed() && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 1);
@@ -630,12 +744,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         } catch (IOException e) {
             sb.append(e.getMessage());
         }
-        TextView t = text(sb.toString(), 11, 0xFFCFD8DC);
+        TextView t = text(sb.toString(), 11, getColor(R.color.log_ink));
         t.setTypeface(android.graphics.Typeface.MONOSPACE);
         t.setTextIsSelectable(true);
         ScrollView s = new ScrollView(this);
-        s.setVerticalScrollBarEnabled(true); s.setScrollbarFadingEnabled(false);
-        s.setBackgroundColor(0xFF241447);
+        s.setBackgroundColor(getColor(R.color.back));
         s.addView(t);
         new AlertDialog.Builder(this).setTitle(R.string.log_title).setView(s)
                 .setNeutralButton(R.string.help_report, (d, w) -> Report.show(this))
@@ -662,29 +775,15 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     protected View barButton(int label, Runnable r) {
-        TextView t = text(getString(label), 13, 0xFFF7F2FF);
+        TextView t = text(getString(label), 13, getColor(R.color.ink));
         t.setPadding(dp(10), dp(8), dp(10), dp(8));
         t.setGravity(Gravity.CENTER);
-        t.setTypeface(getResources().getFont(R.font.cairo), android.graphics.Typeface.BOLD);
-        GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xE63A2470, 0xD9241447});
-        pill.setCornerRadius(dp(20)); pill.setStroke(dp(1), 0xFF8B5CF6);
-        t.setBackground(pill);
-        t.setOnTouchListener((v, e) -> {
-            if (e.getAction() == MotionEvent.ACTION_DOWN) v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start();
-            else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL)
-                v.animate().scaleX(1f).scaleY(1f).setDuration(240)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
-            return false;
-        });
         t.setOnClickListener(v -> {
             showBar(false);
             r.run();
         });
         t.setFocusable(false);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.bottomMargin = dp(6);
-        bar.addView(t, blp);
+        bar.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return t;
     }
 

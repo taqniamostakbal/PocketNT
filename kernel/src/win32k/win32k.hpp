@@ -16,6 +16,7 @@ NTSTATUS user_connect(u64 info, u32 size);
 
 // Makes the calling thread a GUI thread (before its first win32k call).
 void thread_attach(Call& c);
+u32 thread_dpi_context();  // for CLIENTINFO of a new thread (misc.cpp)
 // What the calling thread sees of composition until its next win32k call. Programs are told the
 // desktop is composited, and it is, but by no DWM: DXGI has to put its frames in windows itself.
 void show_composition(bool on);

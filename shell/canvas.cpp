@@ -2,8 +2,28 @@
 
 #include "ui.hpp"
 
+#include <windowsx.h>
+
 #include <cmath>
 #include <initializer_list>
+
+bool Canvas::from_right;
+
+POINT Canvas::pointer(HWND window, LPARAM where) {
+    POINT p{GET_X_LPARAM(where), GET_Y_LPARAM(where)};
+    RECT r;
+    if (from_right && GetClientRect(window, &r)) p.x = r.right - 1 - p.x;
+    return p;
+}
+
+POINT Canvas::on_screen(HWND window, POINT p) {
+    RECT r;
+    if (from_right && GetClientRect(window, &r)) p.x = r.right - 1 - p.x;
+    ClientToScreen(window, &p);
+    return p;
+}
+
+UINT Canvas::menu(UINT flags) { return from_right ? (flags ^ TPM_RIGHTALIGN) | TPM_LAYOUTRTL : flags; }
 
 Canvas::Canvas(int w, int h) : width(w), height(h) {
     BITMAPINFO info{};
@@ -25,7 +45,8 @@ Canvas::~Canvas() {
     DeleteDC(dc);
 }
 
-void Canvas::fill(const RECT &r, COLORREF color) {
+void Canvas::fill(RECT r, COLORREF color) {
+    r = turned(r);
     SetDCBrushColor(dc, color);
     FillRect(dc, &r, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
 }
@@ -50,7 +71,8 @@ static uint32_t mix(uint32_t under, uint32_t over, float k) {
 
 static uint32_t pixel(COLORREF c) { return GetRValue(c) << 16 | GetGValue(c) << 8 | GetBValue(c); }
 
-void Canvas::round(const RECT &r, int radius, COLORREF color, int alpha) {
+void Canvas::round(RECT r, int radius, COLORREF color, int alpha) {
+    r = turned(r);
     GdiFlush();
     RECT all{0, 0, width, height}, part;
     if (!pixels_ || !IntersectRect(&part, &r, &all)) return;
@@ -67,16 +89,26 @@ void Canvas::round(const RECT &r, int radius, COLORREF color, int alpha) {
 void Canvas::text(const wchar_t *text, RECT r, COLORREF color, HFONT font, UINT format) {
     SelectObject(dc, font);
     SetTextColor(dc, color);
+    if (from_right) {
+        r = turned(r);
+        format |= DT_RTLREADING;
+        if (!(format & DT_CENTER)) format ^= DT_RIGHT;
+    }
     if (!(format & DT_WORDBREAK)) format |= DT_SINGLELINE | DT_VCENTER;
     DrawTextW(dc, text, -1, &r, format | DT_NOPREFIX | DT_END_ELLIPSIS);
 }
 
 void Canvas::icon(HICON icon, int x, int y, int size) {
-    if (icon) DrawIconEx(dc, x, y, icon, size, size, 0, nullptr, DI_NORMAL);
+    if (icon) DrawIconEx(dc, from_right ? width - x - size : x, y, icon, size, size, 0, nullptr, DI_NORMAL);
+}
+
+void Canvas::picture(const Canvas &from, int x, int y) {
+    BitBlt(dc, from_right ? width - x - from.width : x, y, from.width, from.height, from.dc, 0, 0, SRCCOPY);
 }
 
 void Canvas::symbol(wchar_t c, RECT r, COLORREF color, int size) {
     const wchar_t s[] = {c, 0};
+    r = turned(r);
     SelectObject(dc, ui::symbols(size));
     SetTextColor(dc, color);
     DrawTextW(dc, s, 1, &r, DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_NOPREFIX | DT_NOCLIP);
@@ -102,7 +134,7 @@ void Canvas::panel(int radius, COLORREF border) {
 }
 
 void Canvas::show(HWND window, int x, int y, int alpha) const {
-    POINT to{x, y}, from{0, 0};
+    POINT to{from_right ? GetSystemMetrics(SM_CXSCREEN) - x - width : x, y}, from{0, 0};
     SIZE size{width, height};
     BLENDFUNCTION blend{AC_SRC_OVER, 0, static_cast<BYTE>(alpha), AC_SRC_ALPHA};
     UpdateLayeredWindow(window, nullptr, &to, &size, dc, &from, 0, &blend, ULW_ALPHA);

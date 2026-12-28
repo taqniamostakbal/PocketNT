@@ -152,7 +152,7 @@ int main() {
 
     // Hooks of another thread do not concern this one.
     HHOOK other = nullptr;
-    HANDLE t = CreateThread(nullptr, 0, [](void *p) -> DWORD {
+    HANDLE t = CreateThread(nullptr, 0, [](void *p) WINAPI -> DWORD {
         g_quiet = false;
         *static_cast<HHOOK *>(p) = SetWindowsHookExW(WH_CBT, cbt, nullptr, GetCurrentThreadId());
         return 0;

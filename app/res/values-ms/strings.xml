@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone">Telefon</string>
+
+    <!-- Buttons in many places -->
+    <string name="cancel">Batal</string>
+    <string name="close">Tutup</string>
+    <string name="later">Nanti</string>
+    <string name="next">Teruskan</string>
+    <string name="back">Kembali</string>
+
+    <!-- The language of the app itself -->
+    <string name="language_name">Bahasa Melayu</string>
+    <string name="language_app">Bahasa apl</string>
+    <string name="language_phone">Ikut bahasa telefon</string>
+
+    <!-- Setup: the language -->
+    <string name="language_title">Selamat datang ke PocketNT</string>
+    <string name="language_about">Jalankan program Windows untuk Arm pada telefon anda. Windows patut menggunakan bahasa apa?</string>
+    <string name="language_note">Untuk menukarnya kemudian, Windows perlu dipasang semula.</string>
+    <string name="again_title">Pasang semula Windows</string>
+    <string name="again_about">Windows bermula dari awal. Kandungan desktop serta folder Dokumen, Muat Turun, Gambar, Muzik dan Video dikekalkan. Program yang dipasang dan tetapan akan dibuang.</string>
+    <string name="again_back">Kembali ke Windows</string>
+
+    <!-- Setup: the license -->
+    <string name="agree_title">Sebelum anda bermula</string>
+    <string name="agree_windows">PocketNT memerlukan Windows 11 daripada Microsoft. Windows bukan sebahagian daripada apl ini.</string>
+    <string name="agree_space">Persediaan memerlukan %1$s ruang kosong. Anda ada %2$s.</string>
+    <string name="agree_box">Saya mempunyai lesen Windows 11 dan menerima terma lesen Microsoft.</string>
+    <string name="agree_first">Terima terma untuk meneruskan.</string>
+    <string name="agree_read">Baca terma</string>
+
+    <!-- Setup: the file -->
+    <string name="get_title">Dapatkan Windows 11</string>
+    <string name="get_about">Windows 11 Pro %1$s untuk Arm, %2$s. PocketNT dibuat untuk versi ini.</string>
+    <string name="get_change">Tukar bahasa</string>
+    <string name="get_download">Muat turun daripada Microsoft</string>
+    <string name="get_download_about">%1$s, Wi-Fi disyorkan</string>
+    <string name="get_download_button">Muat turun dan pasang</string>
+    <string name="get_part_about">%1$s daripada %2$s sudah ada pada telefon ini</string>
+    <string name="get_part_button">Sambung muat turun</string>
+    <string name="get_here">Sudah ada pada telefon ini</string>
+    <string name="get_here_about">%1$s, %2$s</string>
+    <string name="get_here_button">Pasang</string>
+    <string name="get_own">Saya ada fail ESD</string>
+    <string name="get_own_about">Contohnya, dimuat turun pada komputer</string>
+    <string name="get_own_link">Salin pautan</string>
+    <string name="get_own_button">Pilih fail</string>
+    <string name="get_tar">Import rootfs.tar</string>
+    <string name="link_copied">Pautan ke fail Microsoft telah disalin.</string>
+    <string name="metered_title">Gunakan data mudah alih?</string>
+    <string name="metered_about">Sambungan ini mungkin dikenakan caj. %1$s akan dimuat turun.</string>
+    <string name="metered_button">Muat turun</string>
+    <string name="other_file_title">Windows 11 %1$s</string>
+    <string name="other_file_about">Anda memilih %1$s, tetapi fail ini ialah %2$s. Pasang fail ini?</string>
+    <string name="install">Pasang</string>
+
+    <!-- Setup: at work -->
+    <string name="work_title">Menyediakan Windows</string>
+    <string name="work_about">Anda boleh menggunakan apl lain sementara menunggu.</string>
+    <string name="work_download">Muat turun</string>
+    <string name="work_check">Semak fail</string>
+    <string name="work_install">Pasang</string>
+    <string name="work_amount">%1$s daripada %2$s</string>
+    <string name="work_waiting">Menunggu sambungan…</string>
+    <string name="work_pause">Jeda</string>
+    <string name="discard_title">Hentikan muat turun?</string>
+    <string name="discard_about">Bahagian yang sudah dimuat turun akan dipadamkan. Jika anda memilih “Jeda”, bahagian itu disimpan.</string>
+    <string name="discard_button">Hentikan dan padam</string>
+
+    <!-- Setup: done -->
+    <string name="ready_title">Windows sudah sedia</string>
+    <string name="ready_about">Permulaan kali pertama mengambil masa lebih lama sedikit.</string>
+    <string name="ready_tap">Ketik untuk klik, tekan lama untuk klik kanan</string>
+    <string name="ready_scroll">Satu jari untuk menatal, dua jari untuk mengezum</string>
+    <string name="ready_bar">Butang ☰ pada bar tugas membuka papan kekunci dan banyak lagi</string>
+    <string name="ready_kept">Fail persediaan disimpan untuk kegunaan akan datang: %1$s, %2$s</string>
+    <string name="ready_delete">Padam</string>
+    <string name="ready_deleted">Fail persediaan telah dipadamkan.</string>
+    <string name="ready_open">Buka desktop</string>
+
+    <!-- Setup: what can go wrong -->
+    <string name="error_connection">Tiada sambungan ke pelayan Microsoft. Bahagian yang sudah dimuat turun disimpan.</string>
+    <string name="error_gone">Microsoft tidak lagi menawarkan fail ini. PocketNT yang lebih baharu mungkin tahu tempat untuk mendapatkan fail lain. Jika anda ada fail ESD, anda boleh menggunakannya.</string>
+    <string name="error_space">Ruang tidak mencukupi: %1$s diperlukan, %2$s kosong.</string>
+    <string name="error_space_button">Tetapan storan</string>
+    <string name="error_other_file">PocketNT tidak dapat menggunakan fail ini. Fail yang diperlukan ialah fail ESD Windows 11 %1$s untuk Arm dalam salah satu bahasa yang ditawarkan di sini; “Salin pautan” memberikan alamatnya.</string>
+    <string name="error_damaged">Fail ini rosak. Sila muat turun semula.</string>
+    <string name="error_open">Fail tidak dapat dibuka.</string>
+    <string name="error_no_chooser">Telefon ini tiada apl untuk memilih fail.</string>
+    <string name="error_no_browser">Tiada penyemak imbas. Alamat halaman itu ialah %1$s</string>
+    <string name="error_setup">Persediaan terhenti: %1$s</string>
+
+    <!-- The bar -->
+    <string name="bar_handle">Tunjukkan atau sembunyikan menu</string>
+    <string name="bar_hint">Ketik di sini untuk menu: papan kekunci, program dan banyak lagi</string>
+    <string name="bar_awake">Biarkan skrin hidup</string>
+    <string name="x86_title">Program 32-bit</string>
+    <string name="x86_about">%1$s ialah program 32-bit (x86). Komponen yang diperlukan oleh Windows untuk program seperti ini belum ada pada telefon ini. Komponen itu boleh ditambah.\n\nSelalunya hanya pemasang yang 32-bit, bukan program di dalamnya. PocketNT juga boleh mengeluarkan program itu dan memulakannya.</string>
+    <string name="x86_unpack">Keluarkan program</string>
+    <string name="missing_title">Satu fail tiada</string>
+    <string name="missing_about">%1$s tidak dapat dimulakan kerana memerlukan %2$s, dan fail ini tidak ditemukan.\n\nJika anda menyalin program itu ke telefon, salin seluruh foldernya. Jika fail itu milik perisian lain yang diperlukan oleh program tersebut, pasang perisian itu dahulu.</string>
+    <string name="awake_on">Skrin kekal hidup selagi PocketNT dibuka.</string>
+    <string name="awake_off">Skrin akan mati mengikut tetapan Android, tetapi tidak semasa program seperti pemain video memerlukannya.</string>
+    <string name="bar_keyboard">Papan kekunci</string>
+    <string name="bar_display">Paparan</string>
+    <string name="display_auto">Auto</string>
+    <string name="display_presets">Pratetap</string>
+    <string name="display_scale_auto_value">Skala: Auto (%1$d%% · %2$d DPI)</string>
+    <string name="display_scale_custom_value">Skala: %1$d%% (%2$d DPI)</string>
+    <string name="display_smooth_zoom">Penskalaan licin apabila dizum</string>
+    <string name="display_smooth_zoom_about">Paparan 1:1 sentiasa jelas. Matikan jika anda mahu piksel yang tajam walaupun semasa dizum masuk.</string>
+    <string name="display_turn">Putar desktop bersama telefon</string>
+    <string name="display_clear">Elakkan kawasan kamera dan bar gerak isyarat</string>
+    <string name="display_gpu">Direct3D 11 dilukis oleh GPU telefon: %1$s</string>
+    <string name="display_no_gpu">Direct3D dilukis oleh pemproses, tanpa GPU telefon</string>
+    <string name="display_shape">Bentuk desktop</string>
+    <string name="shape_screen">Seperti skrin</string>
+    <string name="display_theme">Tema</string>
+    <string name="theme_android">Ikut Android</string>
+    <string name="theme_light">Cerah</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="display_apply">Gunakan</string>
+    <string name="display_restart_about">Skala paparan baharu akan berkuat kuasa selepas Windows dimulakan semula.</string>
+    <string name="bar_mouse">Tetikus</string>
+    <string name="bar_capture">Tetikus dan pad jejak untuk Windows sahaja</string>
+    <string name="capture_on">Gerak isyarat tiga dan empat jari pada pad jejak, serta tepi skrin, kini untuk Windows. Ketik skrin atau butang menu pada bar tugas untuk mendapatkan semula penuding.</string>
+    <string name="capture_off">Tetikus kembali dikongsi dengan Android.</string>
+    <string name="bar_own_window">Buka dalam tetingkap sendiri</string>
+    <string name="bar_shortcut">Tambah pada skrin utama</string>
+    <string name="bar_storage">Storan telefon</string>
+    <string name="bar_again">Pasang semula Windows</string>
+    <string name="bar_log">Log</string>
+    <string name="bar_desktop">Ke desktop</string>
+    <string name="no_window">Buka program dahulu.</string>
+    <string name="no_shortcuts">Skrin utama ini tidak menerima pintasan.</string>
+
+    <!-- The mouse dock -->
+    <string name="mouse_dock">Butang tetikus</string>
+    <string name="mouse_dock_off">Ketik: butang kiri. Dua jari: butang kanan. Tekan lama: seret.</string>
+    <string name="mouse_left">Kiri</string>
+    <string name="mouse_right">Kanan</string>
+
+    <!-- Windows starts and ends -->
+    <string name="starting">Memulakan %1$s…</string>
+    <string name="not_started">Windows tidak dapat dimulakan</string>
+    <string name="lost_title">Windows terhenti</string>
+    <string name="lost_about">Sesi tamat secara tidak dijangka. Butirannya ada dalam laporan.</string>
+    <string name="lost_killed">Android menamatkan Windows untuk mengosongkan memori atau kerana prosesnya terlalu banyak. Menutup apl lain dan membuka lebih sedikit program serentak mungkin membantu. Jika ini kerap berlaku, hidupkan “Lumpuhkan sekatan proses anak” (Disable child process restrictions) dalam pilihan pembangun Android, jika ada pada telefon anda.</string>
+    <string name="lost_forbidden">Android pada telefon ini melarang sesuatu yang diperlukan oleh PocketNT. Sila laporkan supaya perkara ini dapat dibaiki.</string>
+    <string name="lost_crashed">PocketNT ranap (isyarat %1$d). Sila laporkan supaya perkara ini dapat dibaiki.</string>
+    <string name="lost_fatal">PocketNT tidak dapat diteruskan: %1$s</string>
+    <string name="lost_space">Storan telefon sudah penuh. Windows memerlukan sedikit ruang kosong untuk berjalan.</string>
+    <string name="unfit_pages">Telefon ini menggunakan halaman memori %1$d KB. Windows memerlukan halaman 4 KB, jadi PocketNT tidak dapat berjalan di sini.</string>
+    <string name="slow_title">Ini mengambil masa lebih lama daripada biasa</string>
+    <string name="slow_about">Windows sedang berjalan, tetapi desktopnya belum muncul. Permulaan kali pertama boleh mengambil masa pada telefon yang lebih perlahan.</string>
+    <string name="slow_wait">Terus tunggu</string>
+    <string name="gpu_title">GPU telefon ini belum disokong</string>
+    <string name="gpu_about">Desktop dan program biasa berfungsi seperti biasa. Program yang menggunakan Direct3D, seperti Edge dan permainan, lebih perlahan kerana grafiknya dilukis oleh pemproses.\n\nLaporan anda membantu kami menyokong GPU ini.</string>
+    <string name="lost_again">Mulakan semula</string>
+    <string name="log_title">Log PocketNT</string>
+    <string name="running">Windows sedang berjalan</string>
+    <string name="turn_off">Matikan</string>
+    <string name="channel_setup">Persediaan</string>
+
+    <!-- Files -->
+    <string name="drive_about">Pemacu D: akan tersedia selepas Windows dimulakan semula.</string>
+    <string name="drive_restart">Mulakan semula sekarang</string>
+    <string name="storage_about">Windows boleh memaparkan fail telefon sebagai pemacu D:, dan setiap program boleh membaca serta mengubah fail itu di situ. Android memanggilnya “Akses semua fail”.</string>
+    <string name="storage_allow">Benarkan</string>
+    <string name="storage_not_now">Bukan sekarang</string>
+    <string name="text_brought">Teks ada pada papan keratan Windows.</string>
+    <string name="open_title">Buka %1$s dalam Windows?</string>
+    <string name="open_about">Program boleh mengubah dan menghantar fail anda. Buka hanya yang anda percayai.</string>
+    <string name="open_button">Buka</string>
+    <string name="file_folder">%1$s bukan fail. Folder tidak boleh dikongsi.</string>
+    <string name="file_elsewhere">%1$s tidak berada pada pemacu Windows.</string>
+    <string name="file_unreadable">Fail tidak dapat dibaca.</string>
+
+    <!-- Help: pages on the web -->
+    <string name="help">Bantuan dan maklum balas</string>
+    <string name="help_report">Laporkan masalah</string>
+    <string name="gpu_off">Gambar tidak betul? Lukis tanpa GPU</string>
+    <string name="gpu_on">Lukis dengan GPU semula</string>
+    <string name="gpu_next_start">Mulai permulaan Windows yang seterusnya</string>
+
+    <string name="old_title">PocketNT memerlukan Android 10 atau lebih baharu</string>
+    <string name="old_about">Peranti ini menggunakan Android %1$s. Selepas dikemas kini kepada Android 10 atau lebih baharu, PocketNT boleh berjalan di sini.</string>
+
+    <!-- New versions, and the report -->
+    <string name="help_updates">Semak versi baharu (ini %1$s)</string>
+    <string name="report_title">Semak dahulu, kemudian hantar</string>
+    <string name="report_github">Simpan dan buka GitHub</string>
+    <string name="report_share">Kongsi</string>
+    <string name="report_saved">Log telah disimpan</string>
+    <string name="report_attach">Ini ialah fail teks pada telefon anda:\n\n%1$s\n\nSila lampirkan fail ini pada medan terakhir borang di GitHub: ketik medan itu, kemudian “Paste, drop, or click to add files”. Nama fail anda dan alamat web telah dibuang; anda boleh membukanya sebelum menghantarnya.</string>
+    <string name="report_open">Buka GitHub</string>
+    <string name="report_copied">Laporan telah disalin. Tampalkannya dalam medan terakhir borang.</string>
+    <string name="update_title">PocketNT %1$s sudah keluar</string>
+    <string name="update_about">Anda ada %1$s. Windows dan fail anda dikekalkan.</string>
+    <string name="update_save">Pemasangan akan menamatkan Windows, jadi simpan kerja anda di sana dahulu.</string>
+    <string name="update_no_news">Maklumat tentang perkara baharu tidak dapat dibaca. Maklumat itu ada di halaman muat turun.</string>
+    <string name="update_now">Kemas kini</string>
+    <string name="update_loading">Memuat turun PocketNT %1$s</string>
+    <string name="update_failed">Kemas kini tidak dapat dimuat turun</string>
+    <string name="update_get">Halaman muat turun</string>
+    <string name="update_skip">Langkau versi ini</string>
+    <string name="update_looking">Mencari versi baharu…</string>
+    <string name="update_none">Anda sudah ada versi terbaharu</string>
+    <string name="update_unknown">GitHub tidak dapat dihubungi</string>
+    <string name="update_yours">Ini PocketNT %1$s.</string>
+    <string name="update_is_on">PocketNT mencari versi baharu sekali sehari.</string>
+    <string name="update_is_off">PocketNT tidak mencari versi baharu secara automatik.</string>
+    <string name="update_turn_off">Matikan</string>
+    <string name="update_turn_on">Hidupkan</string>
+    <string name="bar_programs">Dapatkan program</string>
+    <string name="bar_features">Ciri Windows</string>
+    <string name="program_browser">Semak imbas web</string>
+    <string name="program_video">Mainkan video dan muzik</string>
+    <string name="program_text">Tulis dan edit teks</string>
+    <string name="program_archives">Buka ZIP dan arkib lain</string>
+    <string name="program_there">dipasang</string>
+    <string name="program_size">%1$d MB</string>
+    <string name="program_about">Program ini dimuat turun daripada %1$s (kira-kira %2$d MB), kemudian dipasang dalam Windows. Pemasangan memerlukan sehingga %3$d MB ruang kosong; sebahagiannya kosong semula selepas itu.</string>
+    <string name="program_get">Pasang</string>
+    <string name="program_again">Pasang semula</string>
+    <string name="program_loading">Memuat turun…</string>
+    <string name="program_space">Ruang kosong pada telefon tidak mencukupi: kira-kira %1$d MB diperlukan.</string>
+    <string name="program_failed">%1$s tidak dipasang</string>
+    <string name="program_broken">Muat turun tidak lengkap. Sila cuba lagi.</string>
+    <string name="features_keep">Simpan</string>
+    <string name="features_usual">Disyorkan</string>
+    <string name="features_restart">Ini berkuat kuasa apabila Windows dimulakan semula. Semua yang dibuka dalam Windows akan ditutup.</string>
+    <string name="feature_install">Pasang dan buang program</string>
+    <string name="feature_install_about">Untuk program dalam bentuk pakej MSI</string>
+    <string name="feature_packages">Apl moden</string>
+    <string name="feature_packages_about">Untuk apl dalam bentuk pakej MSIX atau APPX</string>
+    <string name="feature_look">Rupa tetingkap</string>
+    <string name="feature_look_about">Tema dan warna</string>
+    <string name="feature_health">Maklumat sistem dan log peristiwa</string>
+    <string name="feature_health_about">Untuk program yang memeriksa atau mengurus Windows</string>
+    <string name="feature_devices">Cari peranti pada rangkaian</string>
+    <string name="feature_devices_about">TV, pelayan media dan peranti lain yang berdekatan</string>
+    <string name="feature_reports">Laporan ralat</string>
+    <string name="feature_reports_about">Windows mengumpulkan butiran apabila program ranap</string>
+    <string name="feature_place">Lokasi dan telefon</string>
+    <string name="feature_place_about">Hanya sedikit program memerlukannya; kebanyakannya berfungsi tanpanya</string>
+    <string name="feature_fingerprint">Log masuk dengan cap jari dan wajah</string>
+    <string name="feature_fingerprint_about">Untuk Windows sahaja; penderia telefon tidak digunakan</string>
+
+    <!-- The list of Windows' programs in Android -->
+    <string name="no_window_yet">%1$s belum membuka tetingkap.</string>
+    <string name="apps_title">Mula</string>
+    <string name="apps_search">Cari program</string>
+    <string name="apps_pinned">Disemat</string>
+    <string name="apps_all">Semua</string>
+    <string name="apps_desktop">Desktop</string>
+    <string name="apps_off">Matikan Windows? Apa-apa yang belum disimpan dalam programnya akan hilang.</string>
+    <string name="apps_none">Senarai program dibuat selepas desktop Windows dimulakan.</string>
+
+    <string name="bar_32">Program 32-bit</string>
+    <string name="add32_here">Windows kini boleh menjalankan program 32-bit juga. Komponen yang diperlukan ada dalam fail Windows pada telefon ini dan mengambil ruang sebanyak %1$s.</string>
+    <string name="add32_download">Windows kini boleh menjalankan program 32-bit juga. Untuk itu, %1$s dimuat turun daripada pelayan Microsoft; pada telefon, ruang yang digunakan ialah %2$s. Anda boleh terus menggunakan Windows sementara itu.</string>
+    <string name="add32_add">Tambah</string>
+    <string name="add32_begins">Menambah komponen yang diperlukan oleh program 32-bit. Anda boleh terus menggunakan Windows.</string>
+    <string name="add32_done">Program 32-bit kini boleh dijalankan.</string>
+    <string name="add32_failed">Komponen untuk program 32-bit tidak ditambah: %1$s</string>
+    <string name="add32_working">%1$d %% selesai.</string>
+    <string name="add32_stop">Hentikan</string>
+    <string name="add32_again">Windows ini bukan versi yang kini dipasang oleh PocketNT. Gunakan “Pasang semula Windows” untuk mendapatkan Windows yang boleh menjalankan program 32-bit.</string>
+    <string name="display_res_label">Resolusi: %1$d × %2$d</string>
+    <string name="display_res_native">Asli</string>
+    <string name="display_res_custom">Tersuai</string>
+</resources>

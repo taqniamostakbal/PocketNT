@@ -16,8 +16,7 @@ def images():
     text = SOURCE.read_text(encoding="utf-8")
     server = re.search(r'SERVER = "([^"]+)"', text)[1]
     builds = dict(re.findall(r'(BUILD_\w+) = "([^"]+)"', text))
-    text = text[text.index("static final WindowsImage[] ALL"):text.index("};", text.index("static final WindowsImage[] ALL"))]
-    found = re.findall(r'new WindowsImage\(\w+, (BUILD_\w+), "(\w+)",\s*"([^"]+)",\s*"([^"]+)",\s*(\d+)L', text)
+    found = re.findall(r'new WindowsImage\(\w+, (BUILD_\w+), "([\w-]+)", "[^"]+", "[^"]+",\s*"([^"]+)",\s*"([^"]+)",\s*(\d+)L', text)
     if not found or len(found) != text.count("new WindowsImage("):
         sys.exit(f"{SOURCE.name} is not as this script expects it")
     return [(f"{build[6:]} {language}", f"{server}{ident}/{builds[build]}{culture}.esd", int(size))

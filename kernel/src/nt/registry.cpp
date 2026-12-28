@@ -324,6 +324,15 @@ static bool setup_for_lsass(const std::u16string& value) {
     return making_accounts() && upcase(value) == u"SYSTEMSETUPINPROGRESS";
 }
 
+// services.exe asks whether a service is to start after the others. One that a program installed always is: Windows' own come
+// first, and programs that use COM wait for all that start by themselves.
+static bool starts_later(const std::u16string& name, RegNode& key) {
+    static const bool asks = narrow(process().image_path).ends_with("services.exe");
+    if (!asks || key.hive || upcase(name) != u"DELAYEDAUTOSTART") return false;
+    const RegValue *start = reg_value(key, u"Start"), *group = reg_value(key, u"Group");
+    return start && !group && start->data.size() == 4 && start->data[0] == 2;
+}
+
 NTSYS(NtQueryValueKey) {
     // (KeyHandle, ValueName, KeyValueInformationClass, KeyValueInformation, Length, ResultLength)
     NTSTATUS s;
@@ -333,6 +342,8 @@ NTSYS(NtQueryValueKey) {
     RegistryLock lk;
     const RegValue* v = reg_value(*k->node, name);
     PN_TRACE("    value %s\\%s%s", narrow(k->name).c_str(), narrow(name).c_str(), v ? "" : " (none)");
+    static const RegValue kLater{u"DelayedAutostart", reg::REG_DWORD, {1, 0, 0, 0}};
+    if (!v && starts_later(name, *k->node)) v = &kLater;
     if (!v) return st::OBJECT_NAME_NOT_FOUND;
     std::vector<u8> blob;
     u32 fixed;

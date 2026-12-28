@@ -3,6 +3,8 @@
 #include "files.hpp"
 #include "logon.hpp"
 #include "native.hpp"
+#include "startup.hpp"
+#include "packages.hpp"
 #include "programs.hpp"
 #include "taskbar.hpp"
 #include "viewer.hpp"
@@ -88,6 +90,23 @@ static int run(const wchar_t *path) {
     BOOL ok = ShellExecuteExW(&info);
     CoUninitialize();
     return ok ? 0 : 1;
+}
+
+// user PATH: a program without an administrator's rights, as Windows starts everything until it is asked for more.
+static int as_user(const wchar_t *path) {
+    HANDLE mine = nullptr, less = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mine) ||
+        !CreateRestrictedToken(mine, LUA_TOKEN, 0, nullptr, 0, nullptr, 0, nullptr, &less))
+        return 1;
+    std::wstring line = L"\"" + std::wstring(path) + L"\"", folder(path);
+    folder.resize(std::min(folder.rfind(L'\\') + 1, folder.size()));
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessAsUserW(less, path, line.data(), nullptr, nullptr, FALSE, CREATE_NEW_CONSOLE, nullptr, folder.empty() ? nullptr : folder.c_str(), &si, &pi)) return 1;
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return 0;
 }
 
 // start PATH: a program of the list in Android. The desktop starts it, as it does those chosen in Start: some need more than
@@ -237,23 +256,27 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
     if (args && count == 4 && !wcscmp(args[1], L"android")) return ui::to_android(args[2], args[3]) ? 0 : 1;  // open|share PATH
     if (args && count == 3 && !wcscmp(args[1], L"run")) return run(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"start")) return start(args[2]);
+    if (args && count == 3 && !wcscmp(args[1], L"user")) return as_user(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"show")) return show(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"open")) return files::open(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"with")) return files::open_with(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"unpack")) return files::unpack(args[2]);
+    if (args && count == 3 && !wcscmp(args[1], L"mount")) return files::mount(args[2]);  // a disc image
+    if (args && count >= 3 && !wcscmp(args[1], L"msi")) return packages::install(args[2]);  // msi PATH, and what msiexec.exe takes
     if (args && count == 3 && !wcscmp(args[1], L"view")) return viewer::run(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"background")) return files::background(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"settings")) return files::settings(args[2]);
     // One shell per session: a second one's desktop would lie on top of all windows. Held until this process ends.
     CreateMutexW(nullptr, TRUE, L"Local\\PocketNT.Shell");
     const bool first = GetLastError() != ERROR_ALREADY_EXISTS;
-    // edge PIXELS: how much of the left and the right is lost to the round corners of the screen.
-    if (args && count == 3 && !wcscmp(args[1], L"edge")) {
+    // edge PIXELS [dark|light]: how much of the left and the right is lost to the round corners of the screen, and the colours.
+    if (args && (count == 3 || count == 4) && !wcscmp(args[1], L"edge")) {
         int edge = std::max(0, _wtoi(args[2]));
+        if (count == 4) ui::keep_theme(args[3]);
         // One that starts at this moment has no taskbar yet.
         for (int i = 0; !first && i < 100 && !FindWindowW(L"Shell_TrayWnd", nullptr); ++i) Sleep(100);
         if (HWND bar = FindWindowW(L"Shell_TrayWnd", nullptr)) {
-            SendMessageW(bar, taskbar::edge_message(), edge, 0);
+            SendMessageW(bar, taskbar::look_message(), edge, 0);
             return 0;
         }
         taskbar::set_edge(edge);
@@ -280,6 +303,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
     }
     set_up_folders();
     native::start();
+    startup::start();
     loop(desktop);
     OleUninitialize();
     return 0;

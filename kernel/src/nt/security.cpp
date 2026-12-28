@@ -18,14 +18,14 @@ namespace pn {
 namespace {
 
 constexpr char kSecurity[] = "user.nt.security";
-constexpr u32 kOwner = 1, kGroup = 2, kDacl = 4;
+constexpr u32 kOwner = 1, kGroup = 2, kDacl = 4, kLabel = 0x10;
 constexpr u32 kProtectDacl = 0x80000000, kUnprotectDacl = 0x20000000;
-constexpr u16 kDaclPresent = 0x4, kDaclBits = 0x4 | 0x8 | 0x100 | 0x400 | 0x1000, kDaclProtected = 0x1000, kSelfRelative = 0x8000;
+constexpr u16 kSaclPresent = 0x10, kDaclPresent = 0x4, kDaclBits = 0x4 | 0x8 | 0x100 | 0x400 | 0x1000, kDaclProtected = 0x1000, kSelfRelative = 0x8000;
 constexpr size_t kMax = 3000;  // what the host keeps with the file at most
 
 struct Descriptor {
     u16 control = 0;  // of the DACL only
-    std::string owner, group, dacl;
+    std::string owner, group, dacl, label;
 };
 
 u32 sid_size(u64 sid) { return 8 + 4u * gp<u8>(sid)[1]; }
@@ -63,6 +63,10 @@ std::string write_descriptor(const Descriptor& d, u32 what) {
     if (what & kDacl) {
         control |= d.control;
         part(16, d.dacl);
+    }
+    if ((what & kLabel) && !d.label.empty()) {
+        control |= kSaclPresent;
+        part(12, d.label);
     }
     std::memcpy(&out[2], &control, 2);
     return out;
@@ -105,6 +109,30 @@ bool has_descriptor(u64 handle) {
     return handles().get(handle) || handle == kCurrentProcess || handle == kCurrentThread || win32k::desktop_or_station(handle);
 }
 
+// Tokens, processes and threads always have a mandatory label, and programs count on it: the sandbox of Chromium takes the
+// first ACE without looking whether there is one. Files have one only if somebody gave it to them.
+std::string label_of(u64 handle) {
+    u32 mask = 3;  // SYSTEM_MANDATORY_LABEL_NO_WRITE_UP, NO_READ_UP
+    std::shared_ptr<Token> token;
+    if (handle != kCurrentProcess && handle != kCurrentThread) {
+        auto o = handles().get(handle);
+        if (!o) return {};
+        if (o->type == ObjType::Token) token = std::static_pointer_cast<Token>(o), mask = 1;
+        else if (o->type != ObjType::Process && o->type != ObjType::Thread) return {};
+    }
+    if (!token) token = process_token();
+    u8 b[40] = {};
+    const u32 sid = write_sid(reinterpret_cast<u64>(b) + 16, 16, {integrity(*token)});
+    const u16 ace = static_cast<u16>(8 + sid), acl = static_cast<u16>(8 + ace), count = 1;
+    b[0] = 2;  // ACL_REVISION
+    std::memcpy(b + 2, &acl, 2);
+    std::memcpy(b + 4, &count, 2);
+    b[8] = 0x11;  // SYSTEM_MANDATORY_LABEL_ACE_TYPE
+    std::memcpy(b + 10, &ace, 2);
+    std::memcpy(b + 12, &mask, 4);
+    return std::string(reinterpret_cast<char*>(b), acl);
+}
+
 }  // namespace
 
 void set_file_security(const std::string& path, u64 sd, u32 what) {
@@ -125,7 +153,9 @@ void set_file_security(const std::string& path, u64 sd, u32 what) {
 // NtQuerySecurityObject(Handle, SecurityInformation, Descriptor, Length, LengthNeeded)
 NTSYS(NtQuerySecurityObject) {
     if (!has_descriptor(c.arg(0))) return st::INVALID_HANDLE;
-    std::string sd = write_descriptor(descriptor_of(path_of(c.arg(0))), c.arg32(1));
+    Descriptor d = descriptor_of(path_of(c.arg(0)));
+    if (c.arg32(1) & kLabel) d.label = label_of(c.arg(0));
+    std::string sd = write_descriptor(d, c.arg32(1));
     if (c.arg(4)) *gp<u32>(c.arg(4)) = static_cast<u32>(sd.size());
     if (c.arg32(3) < sd.size()) return st::BUFFER_TOO_SMALL;
     std::memcpy(gp<void>(c.arg(2)), sd.data(), sd.size());

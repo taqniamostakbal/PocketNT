@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <optional>
+#include <string_view>
 
 #include "../boot.hpp"
 #include "../ke.hpp"
@@ -20,34 +21,57 @@ namespace pn {
 
 // ---- object names ---------------------------------------------------------------------------
 
-// All programs are in one session, so its BaseNamedObjects and the global one are the same
-// directory, and Global\\, Local\\ and Session\\n\\ in front of a name change nothing.
-static void simplify(std::u16string& p) {
-    static const std::u16string own = u"\\SESSIONS\\1\\BASENAMEDOBJECTS", base = u"\\BASENAMEDOBJECTS";
-    std::u16string up = upcase(p);
-    if (up.compare(0, own.size(), own) == 0) {
-        p.erase(0, 11);  // "\\Sessions\\1"
-        up.erase(0, 11);
+// CSR gives Win32 the appropriate directory handle. Resolve links relative to
+// that directory, including when a different process passed us the handle.
+// Leave a final link intact for NtOpenSymbolicLinkObject and NtOpenDirectoryObject.
+static NTSTATUS resolve_named_objects(std::u16string& path) {
+    constexpr std::u16string_view global = u"\\BASENAMEDOBJECTS", sessions = u"\\SESSIONS\\",
+                                  links = u"\\SESSIONS\\BNOLINKS";
+    if (path.size() <= global.size() || path.front() != u'\\') return st::SUCCESS;
+    const auto upper = upcase(path);
+    std::u16string_view rest = upper;
+    if (rest.starts_with(links)) rest.remove_prefix(links.size());
+    else if (rest.starts_with(global)) rest.remove_prefix(global.size());
+    else if (rest.starts_with(sessions)) {
+        rest.remove_prefix(sessions.size());
+        const auto slash = rest.find(u'\\');
+        if (slash == rest.npos || !rest.substr(slash).starts_with(global)) return st::SUCCESS;
+        const auto id = rest.substr(0, slash);
+        rest.remove_prefix(slash + global.size());
+        if (rest.empty() || rest.front() != u'\\') return st::SUCCESS;
+        if (id == u"0") path.erase(0, sessions.size() + 1);
+        else if (id != u"1") return st::OBJECT_PATH_NOT_FOUND;
+    } else return st::SUCCESS;
+
+    // Each link consumes a component of the original name. Use the same
+    // targets as directory handles opened through NtOpenDirectoryObject.
+    bool numbered = upper.starts_with(links);
+    while (!rest.empty() && rest.front() == u'\\') {
+        const auto end = rest.find(u'\\', 1);
+        if (end == rest.npos) break;
+        const auto part = rest.substr(1, end - 1);
+        if (numbered) {
+            if (part != u"0" && part != u"1") return st::OBJECT_PATH_NOT_FOUND;
+        } else if (part != u"GLOBAL" && part != u"LOCAL" && part != u"SESSION") break;
+        rest.remove_prefix(end);
+        const auto length = path.size() - rest.size();
+        auto link = Namespace::get().lookup(path.substr(0, length));
+        if (!link || link->type != ObjType::SymbolicLink) return st::OBJECT_PATH_NOT_FOUND;
+        path.replace(0, length, static_cast<SymbolicLink*>(link.get())->target);
+        numbered = part == u"SESSION";
     }
-    if (up.compare(0, base.size() + 1, base + u"\\") != 0) return;
-    for (;;) {
-        size_t at = base.size() + 1, n = 0;
-        if (up.compare(at, 7, u"GLOBAL\\") == 0) n = 7;
-        else if (up.compare(at, 6, u"LOCAL\\") == 0) n = 6;
-        else if (up.compare(at, 8, u"SESSION\\") == 0) {
-            size_t e = up.find(u'\\', at + 8);
-            if (e != std::u16string::npos) n = e + 1 - at;
-        }
-        if (!n) return;
-        p.erase(at, n);
-        up.erase(at, n);
-    }
+    return st::SUCCESS;
 }
 
 static NTSTATUS object_path_raw(u64 attrs, std::u16string& out);
 NTSTATUS object_path(u64 attrs, std::u16string& out) {
     NTSTATUS s = object_path_raw(attrs, out);
-    if (nt_success(s)) simplify(out);
+    return nt_success(s) ? resolve_named_objects(out) : s;
+}
+
+NTSTATUS new_object_path(u64 attrs, std::u16string& out) {
+    const NTSTATUS s = object_path(attrs, out);
+    if (nt_success(s) && attrs && read_ustr(gp<ObjectAttributes>(attrs)->ObjectName).empty()) out.clear();
     return s;
 }
 
@@ -114,7 +138,7 @@ template <typename T, typename Make>
 static NTSTATUS create_named(Call& c, u64 handle_out, u32 access, u64 attrs, ObjType type, Make make,
                              bool open_only = false) {
     std::u16string path;
-    NTSTATUS s = object_path(attrs, path);
+    NTSTATUS s = open_only ? object_path(attrs, path) : new_object_path(attrs, path);
     if (!nt_success(s)) return s;
     if (!path.empty()) PN_TRACE("    object %s", narrow(path).c_str());
     if (type == ObjType::Event && !path.empty()) event_of_services(path);
@@ -148,7 +172,7 @@ static NTSTATUS create_named(Call& c, u64 handle_out, u32 access, u64 attrs, Obj
             }
         }
     }
-    *gp<u64>(handle_out) = handles().insert(obj, access, oattr);
+    put_word(handle_out, handles().insert(obj, access, oattr));
     (void)c;
     return result;
 }
@@ -196,12 +220,12 @@ NTSYS(NtOpenEvent) {
                                [] { return std::shared_ptr<Event>(); }, true);
 }
 
-static NTSTATUS event_op(Call& c, int op) {  // 0 set, 1 reset, 2 pulse
+static NTSTATUS event_op(Call& c, int op, bool tells = true) {  // 0 set, 1 reset, 2 pulse; tells what it was, by the second argument
     NTSTATUS s;
     auto ev = ref_as<Event>(c.arg(0), ObjType::Event, s);
     if (!ev) return s;
     std::lock_guard lk(wait_mutex());
-    if (c.arg(1)) *gp<u32>(c.arg(1)) = ev->get();
+    if (tells && c.arg(1)) *gp<u32>(c.arg(1)) = ev->get();
     ev->set(op != 1);
     if (op == 0 && making_accounts()) accounts_event(ev->name);
     if (op == 2) ev->set(false);  // waiters that run before this see the pulse; good enough
@@ -219,7 +243,8 @@ NTSYS(NtClearEvent) {
     ev->set(false);
     return st::SUCCESS;
 }
-NTSYS(NtSetEventBoostPriority) { return event_op(c, 0); }
+NTSYS(NtSetEventBoostPriority) { return event_op(c, 0, false); }
+NTSYS(NtSetEventEx) { return event_op(c, 0, false); }  // (event, lock): the lock is a hint, as for NtAlertThreadByThreadIdEx. wow64.dll's way to wake
 
 NTSYS(NtQueryEvent) {
     NTSTATUS s;
@@ -262,8 +287,11 @@ NTSYS(NtReleaseMutant) {
 NTSYS(NtCreateSemaphore) {
     int32_t init = static_cast<int32_t>(c.arg32(3)), max = static_cast<int32_t>(c.arg32(4));
     if (max <= 0 || init < 0 || init > max) return st::INVALID_PARAMETER;
-    return create_named<Semaphore>(c, c.arg(0), c.arg32(1), c.arg(2), ObjType::Semaphore,
-                                   [&] { return std::make_shared<Semaphore>(init, max); });
+    return create_named<Semaphore>(c, c.arg(0), c.arg32(1), c.arg(2), ObjType::Semaphore, [&] {
+        auto sem = std::make_shared<Semaphore>(init, max);
+        if (max == 40 && c.th) c.th->chain_slot = sem;
+        return sem;
+    });
 }
 
 NTSYS(NtOpenSemaphore) {
@@ -390,18 +418,23 @@ NTSYS(NtWaitForSingleObject) {
     return s;
 }
 
-NTSYS(NtWaitForMultipleObjects) {
+template <typename Handle>
+static NTSTATUS wait_for_multiple(Call& c) {
     u32 n = c.arg32(0);
     if (!n || n > 64) return st::INVALID_PARAMETER;
     std::vector<std::shared_ptr<Object>> v;
     for (u32 i = 0; i < n; ++i) {
         NTSTATUS s;
-        auto o = wait_object(gp<u64>(c.arg(1))[i], s);
+        auto o = wait_object(static_cast<u64>(static_cast<i64>(gp<Handle>(c.arg(1))[i])), s);
         if (!o) return s;
         v.push_back(o);
     }
     return wait_objects(c, v, c.arg32(2) == 0, c.flag(3), c.arg(4));
 }
+
+NTSYS(NtWaitForMultipleObjects) { return wait_for_multiple<i64>(c); }
+
+NTSYS(NtWaitForMultipleObjects32) { return wait_for_multiple<i32>(c); }  // of a 32-bit program: so are the handles in its array
 
 NTSYS(NtSignalAndWaitForSingleObject) {
     auto sig = handles().get(c.arg(0));
@@ -616,7 +649,7 @@ NTSYS(NtDuplicateObject) {
             if (nt_success(result) && out) *gp<u64>(out) = a.a[0];
         }
     } else if (out) {
-        *gp<u64>(out) = handles().insert(obj, access, c.arg32(5));
+        put_word(out, handles().insert(obj, access, c.arg32(5)));
     }
     if ((options & DUPLICATE_CLOSE_SOURCE) && !src_proc) handles().close(src);
     return result;
@@ -672,7 +705,9 @@ NTSYS(NtQueryObject) {
                 extern std::u16string file_device_path(Object*);
                 name = file_device_path(obj.get());
             }
-            return put_name(name, 0);
+            const NTSTATUS s = put_name(name, 0);
+            // Of files the file system tells the name, and says in its own way that there is more of it.
+            return s == st::INFO_LENGTH_MISMATCH && obj->type == ObjType::File && len >= sizeof(UnicodeString) ? st::BUFFER_OVERFLOW : s;
         }
         case 2: {  // ObjectTypeInformation: a UNICODE_STRING name then fixed fields
             std::u16string tn = widen(type_name(obj->type));

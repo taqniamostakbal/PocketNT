@@ -2,7 +2,9 @@
 rem A package made here is installed and removed by the Windows Installer.
 del C:\t\sample.msi 2>nul
 cscript //nologo C:\t\msi.vbs
-msiexec /i C:\t\sample.msi /qn
+rem It is opened as by a double click: without Windows' 32-bit part our shell finds a way around the package's,
+rem which the installer remembers.
+pntshell msi C:\t\sample.msi /qn
 echo install %errorlevel%
 type "C:\Program Files\PNTTEST\payload.txt"
 echo.

@@ -200,9 +200,7 @@ public final class AppsActivity extends Activity {
         setContentView(whole);
         page.setAlpha(0f); page.setTranslationY(dp(22)); page.setScaleX(0.98f); page.setScaleY(0.98f);
         page.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-        WindowInsetsController bars = getWindow().getInsetsController();  // there is none before the content
-        int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-        if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : light, light);
+        Older.colourBars(getWindow(), dark);
         page.requestFocus();
     }
 

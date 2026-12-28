@@ -66,18 +66,22 @@ NTSYS(NtUserLoadUserApiHook) {
         std::memcpy(in.text + 260, api_hook().init, sizeof api_hook().init);
     }
     // The callback runs in this address space and can read the strings where they are.
-    auto point = [](UnicodeString& us, const char16_t* text) {
-        us.Length = static_cast<u16>(std::char_traits<char16_t>::length(text) * 2);
-        us.MaximumLength = us.Length + 2;
-        us.Buffer = reinterpret_cast<u64>(text);
-    };
-    point(in.dll, in.text);
-    point(in.init, in.text + 260);
     thread_local bool busy = false;
     if (busy) return 0;
     busy = true;
+    // A 32-bit one only sees what is low.
+    const u64 low = g_wow ? heap_alloc(sizeof in.text) : 0;
+    if (low) std::memcpy(gp<void>(low), in.text, sizeof in.text);
+    auto point = [&](UnicodeString& us, const char16_t* text) {
+        us.Length = static_cast<u16>(std::char_traits<char16_t>::length(text) * 2);
+        us.MaximumLength = us.Length + 2;
+        us.Buffer = low ? low + static_cast<u64>(text - in.text) * 2 : reinterpret_cast<u64>(text);
+    };
+    point(in.dll, in.text);
+    point(in.init, in.text + 260);
     std::vector<u8> out;
     user_callback(c, CB_ClientLoadLibrary, &in, sizeof in, &out);
+    if (low) heap_free(low);
     busy = false;
     u64 module = 0;
     if (out.size() >= 8) std::memcpy(&module, out.data(), 8);
@@ -98,7 +102,7 @@ NTSYS(NtUserBroadcastThemeChangeEvent) {
 // Draws a picture in nine pieces: the corners as they are, the edges and the middle stretched or
 // tiled to fit.
 namespace {
-enum : u32 { DS_STRETCH = 1, DS_TILE = 2, DS_ALPHA = 4, DS_COLORKEY = 8 };
+enum : u32 { DS_STRETCH = 1, DS_TILE = 2, DS_ALPHA = 4, DS_COLORKEY = 8, DS_MIRROR = 0x10 };
 
 struct NineGrid {
     Rect clip, src;
@@ -120,9 +124,27 @@ u32 over(u32 p, u32 q) {  // p's colours are multiplied by its alpha already
     return out;
 }
 
+// For a window laid out from the right: the clip comes with its sides swapped, and the picture is drawn as in a mirror.
+void mirror(Dc& from, NineGrid& n) {
+    if (n.clip.left > n.clip.right) std::swap(n.clip.left, n.clip.right);
+    const Rect all{0, 0, from.surface->width, from.surface->height}, r = intersect(n.src, all);
+    auto turned = std::make_shared<Bitmap>();
+    turned->width = r.width();
+    turned->height = r.height();
+    turned->bpp = 32;
+    turned->pixels.resize(size_t(r.width()) * r.height());
+    for (i32 y = 0; y < r.height(); ++y) {
+        const u32* in = from.surface->row(r.top + y) + r.left;
+        std::reverse_copy(in, in + r.width(), turned->row(y));
+    }
+    from.surface = turned;
+    n.src = Rect{0, 0, r.width(), r.height()};
+    std::swap(n.left, n.right);
+}
+
 void draw_nine(Dc& d, Dc& from, const Rect& to, const NineGrid& n) {
     std::vector<Rect> clips = d.clips;
-    Rect limit = offset(n.clip, d.org_x, d.org_y);
+    Rect limit = on_surface(d, n.clip);
     for (Rect& r : d.clips) r = intersect(r, limit);
     std::erase_if(d.clips, [](const Rect& r) { return r.empty(); });
 
@@ -187,7 +209,10 @@ NTSYS(NtGdiDrawStream) {
             std::memcpy(&n, p + i, sizeof n);
             i += sizeof n / 4;
             if (!d || !from.surface) return 0;
+            const auto picture = from.surface;
+            if (n.options & DS_MIRROR && !d->mirrored()) mirror(from, n);  // on a mirrored DC every picture is
             draw_nine(*d, from, to, n);
+            from.surface = picture;
         } else {
             PN_INFO("[gdi] draw stream command %u is unknown", what);
             return 0;

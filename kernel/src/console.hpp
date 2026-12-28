@@ -22,6 +22,7 @@ struct ConsoleState {
 
 // True when the host terminal should be presented as a Windows console.
 bool console_enabled();
+void console_off();  // a child of a pseudoconsole: the terminal is not its console
 void console_init(bool force, const ConsoleState* inherited = nullptr);
 // A console nobody sees, for console programs without a terminal: its screen and input exist, but the
 // standard handles stay the files and pipes they are.

@@ -1,0 +1,5 @@
+a megabyte more: 1
+itself: counters 1, has read: 1; working set 1, sensible: 1
+another: counters 1, has read: 1; working set 1, sensible: 1
+registry: 1, room for 8 MB: 1
+[exit 0]

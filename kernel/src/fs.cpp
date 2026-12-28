@@ -31,9 +31,9 @@ std::u16string Volume::name() const {
 
 const std::vector<Volume>& volumes() { return g_volumes; }
 
-bool add_drive(const std::string& spec) {
+bool add_drive(const std::string& spec, bool optical) {
     if (spec.size() < 3 || spec[1] != '=' || spec[0] < 'D' || spec[0] > 'Y' || g_volumes.size() > 6) return false;
-    Volume v{static_cast<char16_t>(spec[0]), static_cast<u32>(g_volumes.size() + 2), spec.substr(2), u"", true, true};
+    Volume v{static_cast<char16_t>(spec[0]), static_cast<u32>(g_volumes.size() + 2), spec.substr(2), u"", true, true, optical};
     if (const size_t at = v.host.find('='); at != std::string::npos) {
         v.label = widen(v.host.substr(at + 1));
         v.host.resize(at);
@@ -41,7 +41,7 @@ bool add_drive(const std::string& spec) {
     while (v.host.size() > 1 && v.host.back() == '/') v.host.pop_back();
     for (Volume& o : g_volumes) {
         if (o.letter == v.letter) return false;
-        if (o.letter == u'Z') o.listed = false;
+        if (o.letter == u'Z' && !optical) o.listed = false;
     }
     g_volumes.insert(g_volumes.end() - 1, v);  // Z: has everything, and comes last
     return true;
@@ -163,15 +163,8 @@ static void hear_changes() {
 }
 
 // Finds the entry of dir whose name matches comp case-insensitively.
-static bool find_entry(const std::string& dir, const std::string& comp, std::string& out) {
-    struct stat sb;
-    std::string exact = dir + "/" + comp;
-    if (lstat(exact.c_str(), &sb) == 0) {
-        out = comp;
-        return true;
-    }
+static bool find_entry(const std::string& dir, const struct stat& sb, const std::string& comp, std::string& out) {
     const char* path = dir.empty() ? "/" : dir.c_str();
-    if (stat(path, &sb) != 0) return false;
     std::u16string want = fold(widen(comp));
     std::lock_guard lk(g_listings_mu);
     hear_changes();
@@ -222,7 +215,7 @@ static bool device_name(const std::u16string& name, std::u16string& dev) {
     return false;
 }
 
-NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out) {
+NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out, struct stat* info) {
     out = {};
     std::u16string p = nt_in;
     for (auto& c : p)
@@ -250,6 +243,10 @@ NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out) {
             out.device = u"NamedPipe\\" + rest.substr(5);
             return st::SUCCESS;
         }
+        if (ieq(rest, u"PhysicalDrive0")) {
+            p = u"\\??\\C:";
+            out.disk = true;
+        }
         // The names the mount manager gives volumes (nt/mount.cpp).
         if (starts_with_i(rest, u"Volume{"))
             for (auto& v : g_volumes)
@@ -261,12 +258,19 @@ NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out) {
     } else if (starts_with_i(p, u"\\SystemRoot")) {
         drive = u'C';
         drive_rel = u"\\Windows" + p.substr(11);
+    } else if (starts_with_i(p, u"\\OSDataRoot")) {  // the drive with what Windows itself keeps
+        drive = u'C';
+        drive_rel = p.size() == 11 ? u"\\" : p.substr(11);
     } else if (starts_with_i(p, u"\\Device\\HarddiskVolume")) {
         size_t s = p.find(u'\\', 8);
         drive = u'C';
         for (auto& v : g_volumes)
             if (ieq(p.substr(0, s), v.device())) drive = v.letter;
         drive_rel = s == std::u16string::npos ? u"\\" : p.substr(s);
+    } else if (starts_with_i(p, u"\\Device\\Harddisk0\\DR0")) {
+        drive = u'C';
+        drive_rel.clear();
+        out.disk = true;
     } else if (starts_with_i(p, u"\\Device\\")) {
         out.device = p.substr(8);
         return st::SUCCESS;
@@ -299,42 +303,142 @@ NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out) {
         i = j;
     }
 
-    std::string cur = volume->host;
-    out.parent_exists = true;
-    for (size_t k = 0; k < comps.size(); ++k) {
-        std::string name = narrow(comps[k]);
-        std::string real;
-        std::string dir = cur.empty() ? "/" : cur;
-        bool last = k + 1 == comps.size();
-        if (find_entry(dir == "/" ? "" : cur, name, real)) {
-            cur = cur + "/" + real;
-        } else {
-            if (!last) {
-                out.parent_exists = false;
-                out.host = cur + "/" + name;
-                return st::OBJECT_PATH_NOT_FOUND;
-            }
-            cur = cur + "/" + name;
-            out.host = cur;
-            out.exists = false;
-            return st::SUCCESS;
-        }
+    // Let the host walk the whole path once when the spelling matches. On a miss
+    // we still need to resolve case and distinguish a missing leaf from a missing parent.
+    std::string cur = volume->host == "/" && !comps.empty() ? "" : volume->host;
+    for (const auto& comp : comps) {
+        cur += '/';
+        cur += narrow(comp);
     }
     if (cur.empty()) cur = "/";
-    struct stat sb;
+    struct stat local;
+    struct stat& sb = info ? *info : local;
+    out.parent_exists = true;
+    bool found = lstat(cur.c_str(), &sb) == 0;
+    if (!found && !comps.empty()) {
+        // Often only the leaf is missing or has different case. If the parent
+        // matches, use its metadata for the directory listing straight away.
+        std::string dir = cur.substr(0, cur.rfind('/'));
+        struct stat parent;
+        bool have_parent = stat(dir.empty() ? "/" : dir.c_str(), &parent) == 0;
+        if (!have_parent) cur = volume->host;
+        for (size_t k = have_parent ? comps.size() - 1 : 0; k < comps.size(); ++k) {
+            std::string name = narrow(comps[k]);
+            if (!have_parent) {
+                dir = cur == "/" ? "" : cur;
+                cur = dir + "/" + name;
+                found = lstat(cur.c_str(), &sb) == 0;
+                if (found) continue;
+                have_parent = stat(dir.empty() ? "/" : dir.c_str(), &parent) == 0;
+            }
+            std::string real;
+            if (!have_parent || !find_entry(dir, parent, name, real)) {
+                out.host = std::move(cur);
+                out.parent_exists = k + 1 == comps.size();
+                return out.parent_exists ? st::SUCCESS : st::OBJECT_PATH_NOT_FOUND;
+            }
+            cur = dir + "/" + real;
+            have_parent = false;
+            if (k + 1 == comps.size()) found = lstat(cur.c_str(), &sb) == 0;
+        }
+    }
+    Link link;
+    out.link = found && S_ISLNK(sb.st_mode) && read_link(cur, link);
+    out.exists = (found && !S_ISLNK(sb.st_mode)) || stat(cur.c_str(), &sb) == 0;
+    auto redirect = [&](const std::string& ours) {
+        struct stat replacement;
+        if (stat(ours.c_str(), &replacement) == 0) {
+            cur = ours;
+            sb = replacement;
+            out.exists = true;
+        }
+    };
     // Windows' own library for audio devices needs its audio service, and that a sound card's driver:
     // who loads it gets ours (driver/audio).
     // An x64 program gets the x64 ones of our libraries.
+    if (drive == u'C' && comps.size() == 3 && ieq(comps[1], u"SysWOW64") && ieq(comps[2], u"MMDevAPI.dll")) {
+        const std::string ours = cur.substr(0, cur.rfind('/') + 1) + "pntaudio.dll";
+        redirect(ours);
+    }
     if (drive == u'C' && comps.size() == 3 && ieq(comps[1], u"System32")) {
         const bool audio = ieq(comps[2], u"MMDevAPI.dll") || (g_ec && ieq(comps[2], u"pntaudio.dll"));
         if (audio || (g_ec && ieq(comps[2], u"pntd3d.dll"))) {
             std::string ours = cur.substr(0, cur.rfind('/') + 1) + (audio ? "pntaudio" : "pntd3d") + (g_ec ? "64.dll" : ".dll");
-            if (stat(ours.c_str(), &sb) == 0) cur = ours;
+            redirect(ours);
         }
     }
-    out.host = cur;
-    out.exists = stat(cur.c_str(), &sb) == 0;
+    // The Windows Update Agent ends the program that asks it if its other files are missing, as in a root made before 0.2.6:
+    // there, there is no such agent, which programs take for an answer.
+    struct stat agent;
+    if (drive == u'C' && comps.size() == 3 && ieq(comps[2], u"wuapi.dll") && (ieq(comps[1], u"System32") || ieq(comps[1], u"SysWOW64")) &&
+        stat((volume->host + "/Windows/UUS/uusp.json").c_str(), &agent) != 0)
+        out.exists = false;
+    out.host = std::move(cur);
     return st::SUCCESS;
+}
+
+bool read_link(const std::string& host, Link& out) {
+    char text[4096];
+    const ssize_t n = readlink(host.c_str(), text, sizeof text);
+    if (n < 3 || n == sizeof text) return false;
+    std::string s(text, static_cast<size_t>(n));
+    out = {};
+    if (s.compare(0, 3, "///") == 0) out.tag = kSymbolicLink, s.erase(0, 2);
+    else if (s.compare(0, 2, "//") == 0) out.tag = kJunction, s.erase(0, 1);
+    else if (s.compare(0, 2, "./") == 0) out.tag = kSymbolicLink, out.relative = true, s.erase(0, 2);
+    else return false;
+    out.directory = out.tag == kJunction || s.back() == '/';
+    if (s.size() > 1 && s.back() == '/') s.pop_back();
+    out.target = std::move(s);
+    return true;
+}
+
+bool make_link(const std::string& host, const Link& link) {
+    std::string text = link.relative ? "./" : link.tag == kJunction ? "/" : "//";
+    text += link.target;
+    if (link.directory && link.tag == kSymbolicLink) text += '/';
+    // First beside it: not every file system has links, and then what is there stays.
+    const std::string beside = host + ".pnt-link";
+    ::unlink(beside.c_str());
+    if (symlink(text.c_str(), beside.c_str()) != 0) return false;
+    struct stat sb;
+    if (lstat(host.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode) && rmdir(host.c_str()) != 0) {
+        const int e = errno;
+        ::unlink(beside.c_str());
+        errno = e;
+        return false;
+    }
+    return rename(beside.c_str(), host.c_str()) == 0;
+}
+
+std::string follow_links(std::string host) {
+    const Volume* v = volume_of(host);
+    size_t at = v ? v->host.size() + 1 : std::string::npos;
+    for (int links = 0; at < host.size();) {
+        const size_t end = std::min(host.find('/', at), host.size());
+        Link link;
+        if (!read_link(host.substr(0, end), link)) {
+            at = end + 1;
+            continue;
+        }
+        if (++links > 40) break;
+        std::string to = link.target;
+        if (link.relative) {
+            to = host.substr(0, at - 1);
+            for (size_t i = 0; i < link.target.size();) {
+                const size_t j = std::min(link.target.find('/', i), link.target.size());
+                const std::string part = link.target.substr(i, j - i);
+                if (part == "..") to.resize(std::min(to.rfind('/'), to.size()));
+                else if (!part.empty() && part != ".") to += "/" + part;
+                i = j + 1;
+            }
+        }
+        host = to + host.substr(end);
+        v = volume_of(host);
+        if (!v) break;
+        at = v->host.size() + 1;
+    }
+    return host;
 }
 
 std::u16string host_to_dos(const std::string& host) {

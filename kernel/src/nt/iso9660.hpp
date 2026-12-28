@@ -10,7 +10,8 @@ namespace pn::optical {
 struct IsoEntry {
     std::string name;
     u32 lba = 0;
-    u32 size = 0;
+    u64 size = 0;
+    std::vector<DiscExtent> extents;  // in sectors from the start; more than one from 4 GB on
     bool is_dir = false;
 };
 
@@ -28,12 +29,13 @@ public:
     bool read_file(const IsoEntry& entry, u64 offset, u32 len, void* out, u32& out_read);
 
 private:
-    bool read_dir_record(u32 dir_lba, u32 dir_size, std::vector<IsoEntry>& out);
+    bool read_dir_record(u32 dir_lba, u64 dir_size, std::vector<IsoEntry>& out);
 
     BlockDevice& dev_;
     bool mounted_ = false;
     u32 sector_size_ = kSectorSize;
     u32 volume_sectors_ = 0;
+    bool joliet_ = false;  // long names, in UTF-16
     IsoEntry root_{};
     std::string volume_id_;
 };

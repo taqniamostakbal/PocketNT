@@ -66,14 +66,18 @@ void scroll_forget(u64 hwnd) {
     for (u64 b = 0; b < 3; ++b) bars().by_key.erase(hwnd << 2 | b);
 }
 
+bool bar_on_left(const Window* w) { return ((w->exstyle() & 0x4000 /*WS_EX_LEFTSCROLLBAR*/) != 0) != mirrored(w); }
+
 Rect scroll_bar_rect(Window* w, u32 bar) {
     Rect cl = w->client();
     if (bar == 2) return cl;
+    if (bar == 1 && bar_on_left(w)) return Rect{cl.left - dp(17), cl.top, cl.left, cl.bottom};
     return bar == 1 ? Rect{cl.right, cl.top, cl.right + dp(17), cl.bottom} : Rect{cl.left, cl.bottom, cl.right, cl.bottom + dp(17)};
 }
 
-void draw_scroll_bar(Painter& p, Window* w, u32 bar, const Rect& r) {
-    if (r.empty()) return;
+void draw_scroll_bar(Painter& p, Window* w, u32 bar, const Rect& at) {
+    if (at.empty()) return;
+    const Rect r = in_frame(w, at);  // the painter turns it back
     const ScrollState& s = scroll_state(w->hwnd, bar);
     bool v = bar == 1 || (bar == 2 && (w->style() & 1 /*SBS_VERT*/));
     Geometry g = geometry(s, v ? r.height() : r.width());
@@ -114,7 +118,7 @@ void track_scroll_bar(Call& c, Window* w, u32 bar, i32 x, i32 y) {
     u32 msg = v ? 0x115 : 0x114;  // WM_VSCROLL, WM_HSCROLL
     auto along = [&](i32 px, i32 py) {
         Rect r = scroll_bar_rect(w, bar);
-        return v ? py - r.top : px - r.left;
+        return v ? py - r.top : mirrored(w) ? r.right - 1 - px : px - r.left;
     };
     auto length = [&] {
         Rect r = scroll_bar_rect(w, bar);

@@ -20,6 +20,14 @@ unsigned long processor_features();
 // memory is used as it is: a fault in it arrives as a signal while this runs.
 bool run_atomic(ucontext_t* uc);
 bool atomic_only_reads(u32 instruction);
+// The same for an address that is not aligned, which processors before ARMv8.4 refuse and x64 programs count on.
+bool run_unaligned_atomic(ucontext_t* uc);
+// Held for what reaches beyond 16 bytes, which no instruction changes at once. Those that hold it exclude each other; other
+// instructions see the two halves change one after the other.
+struct SplitLock {
+    SplitLock();
+    ~SplitLock();
+};
 
 // A signal for each of these instructions is slow, and Windows runs millions. So the copies of images that the kernel keeps
 // (image.cpp) are changed on such a processor: a jump stands in the place of the instruction, to a piece behind the image

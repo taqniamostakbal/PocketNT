@@ -101,6 +101,12 @@ struct Dc : GdiObject {
     bool bounds_on = false;
     i32 base_x = 0, base_y = 0;       // device origin on the surface
     i32 org_x = 0, org_y = 0;         // where the program's (0, 0) is: with its viewport and window origins
+    // LAYOUT_*: with LAYOUT_RTL (1) x counts from the right edge of the window or bitmap, `wide` pixels from the left one.
+    // Everything here stays as it is on the surface; what the program says goes through on_surface and pixel_x (draw.hpp).
+    u32 dir = 0;
+    i32 wide = 0;
+    bool mirrored() const { return (dir & 1) != 0; }
+    i32 axis() const { return 2 * base_x + wide - org_x; }
     // What may be drawn, in surface coordinates: for a window, what of it shows; then the
     // clip region the program selected (kept relative to the device origin).
     std::vector<Rect> clips;
@@ -121,6 +127,7 @@ struct Dc : GdiObject {
         bool has_region;
         u64 bitmap, font;
         float world[6];
+        u32 dir;
     };
     std::vector<Saved> saved;
 };

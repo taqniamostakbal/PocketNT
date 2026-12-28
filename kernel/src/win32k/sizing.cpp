@@ -104,8 +104,8 @@ void move_size_loop(Call& c, Window* w, u32 hit, bool keyboard, u64 from) {
                 send_rect(c, w, move ? 0x216 /*WM_MOVING*/ : 0x214 /*WM_SIZING*/, move ? 9 : edge[(hit - 10) & 7], r);
                 if (w->dead) return;
                 now = r;
-                Rect pc = w->child() && w->parent() ? w->parent()->client() : Rect{};
-                set_window_pos(c, w, 0, r.left - pc.left, r.top - pc.top, r.width(), r.height(), 0x14 | (move ? 1 : 0));
+                const Rect at = to_parent(w, r);
+                set_window_pos(c, w, 0, at.left, at.top, r.width(), r.height(), 0x14 | (move ? 1 : 0));
                 if (w->dead) return;
                 if (!move) update_now(c, w);
             }
@@ -120,8 +120,8 @@ void move_size_loop(Call& c, Window* w, u32 hit, bool keyboard, u64 from) {
     if (!again) return;
     if (q.capture == h) set_capture(q, 0);
     if (cancelled && moved) {
-        Rect pc = w->child() && w->parent() ? w->parent()->client() : Rect{};
-        set_window_pos(c, w, 0, start.left - pc.left, start.top - pc.top, start.width(), start.height(), 0x14);
+        const Rect at = to_parent(w, start);
+        set_window_pos(c, w, 0, at.left, at.top, start.width(), start.height(), 0x14);
     }
     if (!w->dead) send_message(c, w, 0x232 /*WM_EXITSIZEMOVE*/, 0, 0);
 }

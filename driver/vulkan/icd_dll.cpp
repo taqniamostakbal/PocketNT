@@ -31,6 +31,7 @@ using VkPhysicalDevice = void*;
 using PFN_vkVoidFunction = void (*)();
 
 constexpr VkResult VK_SUCCESS = 0;
+constexpr VkResult VK_TIMEOUT = 2;
 constexpr VkResult VK_INCOMPLETE = 5;
 constexpr VkResult VK_ERROR_OUT_OF_HOST_MEMORY = -1;
 constexpr VkResult VK_ERROR_INITIALIZATION_FAILED = -3;
@@ -356,6 +357,377 @@ void VKAPI_CALL pnt_vkDestroyDevice(VkInstance device, const void*) {
     delete obj;
 }
 
+struct VkShaderModuleCreateInfoAbi {
+    uint32_t sType;
+    const void* pNext;
+    VkFlags flags;
+    size_t codeSize;
+    const uint32_t* pCode;
+};
+
+struct VkBufferCreateInfoAbi {
+    uint32_t sType;
+    const void* pNext;
+    VkFlags flags;
+    VkDeviceSize size;
+    VkFlags usage;
+    uint32_t sharingMode;
+    uint32_t queueFamilyIndexCount;
+    const uint32_t* pQueueFamilyIndices;
+};
+
+struct VkMemoryAllocateInfoAbi {
+    uint32_t sType;
+    const void* pNext;
+    VkDeviceSize allocationSize;
+    uint32_t memoryTypeIndex;
+};
+
+struct VkMemoryRequirementsAbi {
+    VkDeviceSize size;
+    VkDeviceSize alignment;
+    uint32_t memoryTypeBits;
+};
+
+VkResult VKAPI_CALL pnt_vkCreateShaderModule(VkInstance device, const VkShaderModuleCreateInfoAbi* pCreateInfo,
+                                             const void*, uint64_t* pShaderModule) {
+    if (!device || !pCreateInfo || !pShaderModule || !pCreateInfo->pCode) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::u64 handle = 0;
+    if (!c->create_shader_module(dev->remote_handle, pCreateInfo->pCode, static_cast<pntvk::u32>(pCreateInfo->codeSize), handle)) {
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
+    *pShaderModule = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkDestroyShaderModule(VkInstance device, uint64_t shaderModule, const void*) {
+    if (!device || !shaderModule) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->destroy_shader_module(dev->remote_handle, shaderModule);
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkCreateBuffer(VkInstance device, const VkBufferCreateInfoAbi* pCreateInfo,
+                                       const void*, uint64_t* pBuffer) {
+    if (!device || !pCreateInfo || !pBuffer) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::u64 handle = 0;
+    if (!c->create_buffer(dev->remote_handle, pCreateInfo->size, pCreateInfo->usage, pCreateInfo->sharingMode, handle)) {
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
+    *pBuffer = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkDestroyBuffer(VkInstance device, uint64_t buffer, const void*) {
+    if (!device || !buffer) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->destroy_buffer(dev->remote_handle, buffer);
+    }
+}
+
+void VKAPI_CALL pnt_vkGetBufferMemoryRequirements(VkInstance device, uint64_t buffer,
+                                                  VkMemoryRequirementsAbi* pMemoryRequirements) {
+    if (!device || !buffer || !pMemoryRequirements) return;
+    std::memset(pMemoryRequirements, 0, sizeof(*pMemoryRequirements));
+    pntvk::IcdClient* c = get_client();
+    if (!c) return;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::MemoryRequirementsPayload req{};
+    if (c->get_buffer_memory_requirements(dev->remote_handle, buffer, req)) {
+        pMemoryRequirements->size = req.size;
+        pMemoryRequirements->alignment = req.alignment;
+        pMemoryRequirements->memoryTypeBits = req.memory_type_bits;
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkAllocateMemory(VkInstance device, const VkMemoryAllocateInfoAbi* pAllocateInfo,
+                                         const void*, uint64_t* pMemory) {
+    if (!device || !pAllocateInfo || !pMemory) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::u64 handle = 0;
+    if (!c->allocate_memory(dev->remote_handle, pAllocateInfo->allocationSize, pAllocateInfo->memoryTypeIndex, 0, handle)) {
+        return VK_ERROR_OUT_OF_HOST_MEMORY;
+    }
+    *pMemory = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkFreeMemory(VkInstance device, uint64_t memory, const void*) {
+    if (!device || !memory) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->free_memory(dev->remote_handle, memory);
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkBindBufferMemory(VkInstance device, uint64_t buffer, uint64_t memory, VkDeviceSize offset) {
+    if (!device || !buffer || !memory) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    return c->bind_buffer_memory(dev->remote_handle, buffer, memory, offset) ? VK_SUCCESS : VK_ERROR_INITIALIZATION_FAILED;
+}
+
+struct VkExtent3DAbi { uint32_t width, height, depth; };
+struct VkImageCreateInfoAbi {
+    uint32_t sType;
+    const void* pNext;
+    VkFlags flags;
+    uint32_t imageType;
+    uint32_t format;
+    VkExtent3DAbi extent;
+    uint32_t mipLevels;
+    uint32_t arrayLayers;
+    uint32_t samples;
+    uint32_t tiling;
+    VkFlags usage;
+    uint32_t sharingMode;
+    uint32_t queueFamilyIndexCount;
+    const uint32_t* pQueueFamilyIndices;
+    uint32_t initialLayout;
+};
+
+struct VkComponentMappingAbi { uint32_t r, g, b, a; };
+struct VkImageSubresourceRangeAbi {
+    VkFlags aspectMask;
+    uint32_t baseMipLevel;
+    uint32_t levelCount;
+    uint32_t baseArrayLayer;
+    uint32_t layerCount;
+};
+struct VkImageViewCreateInfoAbi {
+    uint32_t sType;
+    const void* pNext;
+    VkFlags flags;
+    uint64_t image;
+    uint32_t viewType;
+    uint32_t format;
+    VkComponentMappingAbi components;
+    VkImageSubresourceRangeAbi subresourceRange;
+};
+
+struct VkFenceCreateInfoAbi { uint32_t sType; const void* pNext; VkFlags flags; };
+struct VkCommandPoolCreateInfoAbi { uint32_t sType; const void* pNext; VkFlags flags; uint32_t queueFamilyIndex; };
+
+VkResult VKAPI_CALL pnt_vkCreateImage(VkInstance device, const VkImageCreateInfoAbi* ci, const void*, uint64_t* pImage) {
+    if (!device || !ci || !pImage) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::CreateImageReq req{dev->remote_handle, ci->imageType, ci->format, ci->extent.width, ci->extent.height,
+                             ci->extent.depth, ci->mipLevels, ci->arrayLayers, ci->samples, ci->tiling, ci->usage,
+                             ci->sharingMode, ci->initialLayout};
+    pntvk::u64 handle = 0;
+    if (!c->create_image(req, handle)) return VK_ERROR_INITIALIZATION_FAILED;
+    *pImage = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkDestroyImage(VkInstance device, uint64_t image, const void*) {
+    if (!device || !image) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->destroy_image(dev->remote_handle, image);
+    }
+}
+
+void VKAPI_CALL pnt_vkGetImageMemoryRequirements(VkInstance device, uint64_t image, VkMemoryRequirementsAbi* mr) {
+    if (!device || !image || !mr) return;
+    std::memset(mr, 0, sizeof(*mr));
+    pntvk::IcdClient* c = get_client();
+    if (!c) return;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::MemoryRequirementsPayload req{};
+    if (c->get_image_memory_requirements(dev->remote_handle, image, req)) {
+        mr->size = req.size;
+        mr->alignment = req.alignment;
+        mr->memoryTypeBits = req.memory_type_bits;
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkBindImageMemory(VkInstance device, uint64_t image, uint64_t memory, VkDeviceSize offset) {
+    if (!device || !image || !memory) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    return c->bind_image_memory(dev->remote_handle, image, memory, offset) ? VK_SUCCESS : VK_ERROR_INITIALIZATION_FAILED;
+}
+
+VkResult VKAPI_CALL pnt_vkCreateImageView(VkInstance device, const VkImageViewCreateInfoAbi* ci, const void*, uint64_t* pView) {
+    if (!device || !ci || !pView) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::CreateImageViewReq req{dev->remote_handle, ci->image, ci->viewType, ci->format,
+                                 ci->subresourceRange.aspectMask, ci->subresourceRange.baseMipLevel,
+                                 ci->subresourceRange.levelCount, ci->subresourceRange.baseArrayLayer,
+                                 ci->subresourceRange.layerCount, 0};
+    pntvk::u64 handle = 0;
+    if (!c->create_image_view(req, handle)) return VK_ERROR_INITIALIZATION_FAILED;
+    *pView = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkDestroyImageView(VkInstance device, uint64_t view, const void*) {
+    if (!device || !view) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->destroy_image_view(dev->remote_handle, view);
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkCreateFence(VkInstance device, const VkFenceCreateInfoAbi* ci, const void*, uint64_t* pFence) {
+    if (!device || !ci || !pFence) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::u64 handle = 0;
+    if (!c->create_fence(dev->remote_handle, ci->flags, handle)) return VK_ERROR_INITIALIZATION_FAILED;
+    *pFence = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkDestroyFence(VkInstance device, uint64_t fence, const void*) {
+    if (!device || !fence) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->destroy_fence(dev->remote_handle, fence);
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkGetFenceStatus(VkInstance device, uint64_t fence) {
+    if (!device || !fence) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::i32 res = VK_ERROR_DEVICE_LOST;
+    return c->get_fence_status(dev->remote_handle, fence, res) ? res : VK_ERROR_DEVICE_LOST;
+}
+
+// The daemon answers one question at a time, for all threads, and is given up after 10 seconds. So it never waits long: another
+// thread can submit what a fence is waiting for.
+VkResult VKAPI_CALL pnt_vkWaitForFences(VkInstance device, uint32_t fenceCount, const uint64_t* pFences,
+                                        VkBool32 waitAll, uint64_t timeout) {
+    if (!device || !fenceCount || !pFences) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    constexpr uint64_t kSlice = 5'000'000;
+    const ULONGLONG start = GetTickCount64();
+    for (;;) {
+        const uint64_t gone = (GetTickCount64() - start) * 1'000'000;
+        uint64_t slice = gone < timeout ? std::min(timeout - gone, kSlice) : 0;
+        const bool last = !slice;
+        uint32_t signaled = 0;
+        for (uint32_t i = 0; i < fenceCount; ++i) {
+            pntvk::i32 res = VK_ERROR_DEVICE_LOST;
+            if (!c->wait_for_fence(dev->remote_handle, pFences[i], slice, res)) return VK_ERROR_DEVICE_LOST;
+            if (res == VK_SUCCESS) {
+                if (!waitAll) return VK_SUCCESS;
+                ++signaled;
+            } else if (res == VK_TIMEOUT) {
+                slice = 0;  // one wait each round
+            } else {
+                return res;
+            }
+        }
+        if (signaled == fenceCount) return VK_SUCCESS;
+        if (last) return VK_TIMEOUT;
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkResetFences(VkInstance device, uint32_t fenceCount, const uint64_t* pFences) {
+    if (!device || !fenceCount || !pFences) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    for (uint32_t i = 0; i < fenceCount; ++i) {
+        if (!c->reset_fence(dev->remote_handle, pFences[i])) return VK_ERROR_INITIALIZATION_FAILED;
+    }
+    return VK_SUCCESS;
+}
+
+VkResult VKAPI_CALL pnt_vkCreateSemaphore(VkInstance device, const void*, const void*, uint64_t* pSemaphore) {
+    if (!device || !pSemaphore) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::u64 handle = 0;
+    if (!c->create_semaphore(dev->remote_handle, handle)) return VK_ERROR_INITIALIZATION_FAILED;
+    *pSemaphore = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkDestroySemaphore(VkInstance device, uint64_t semaphore, const void*) {
+    if (!device || !semaphore) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->destroy_semaphore(dev->remote_handle, semaphore);
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkCreateCommandPool(VkInstance device, const VkCommandPoolCreateInfoAbi* ci, const void*, uint64_t* pPool) {
+    if (!device || !ci || !pPool) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    pntvk::u64 handle = 0;
+    if (!c->create_command_pool(dev->remote_handle, ci->queueFamilyIndex, ci->flags, handle)) return VK_ERROR_INITIALIZATION_FAILED;
+    *pPool = handle;
+    return VK_SUCCESS;
+}
+
+void VKAPI_CALL pnt_vkDestroyCommandPool(VkInstance device, uint64_t pool, const void*) {
+    if (!device || !pool) return;
+    if (pntvk::IcdClient* c = get_client()) {
+        auto* dev = reinterpret_cast<DispatchableObject*>(device);
+        (void)c->destroy_command_pool(dev->remote_handle, pool);
+    }
+}
+
+VkResult VKAPI_CALL pnt_vkResetCommandPool(VkInstance device, uint64_t pool, VkFlags flags) {
+    if (!device || !pool) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    return c->reset_command_pool(dev->remote_handle, pool, flags) ? VK_SUCCESS : VK_ERROR_INITIALIZATION_FAILED;
+}
+
+VkResult VKAPI_CALL pnt_vkDeviceWaitIdle(VkInstance device) {
+    if (!device) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    return c->device_wait_idle(dev->remote_handle) ? VK_SUCCESS : VK_ERROR_DEVICE_LOST;
+}
+
+VkResult VKAPI_CALL pnt_vkQueueWaitIdle(VkInstance device) {
+    if (!device) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* dev = reinterpret_cast<DispatchableObject*>(device);
+    return c->queue_wait_idle(dev->remote_handle) ? VK_SUCCESS : VK_ERROR_DEVICE_LOST;
+}
+
+VkResult VKAPI_CALL pnt_vkRunTriangleTest(VkPhysicalDevice physicalDevice, pntvk::TriangleTestPayload* pOut) {
+    if (!physicalDevice || !pOut) return VK_ERROR_INITIALIZATION_FAILED;
+    pntvk::IcdClient* c = get_client();
+    if (!c) return VK_ERROR_DEVICE_LOST;
+    auto* obj = reinterpret_cast<DispatchableObject*>(physicalDevice);
+    if (!c->run_triangle_test(obj->remote_handle, *pOut)) return VK_ERROR_DEVICE_LOST;
+    return pOut->ok ? VK_SUCCESS : (pOut->vk_result ? pOut->vk_result : VK_ERROR_INITIALIZATION_FAILED);
+}
+
 PFN_vkVoidFunction lookup_proc(const char* name);
 
 PFN_vkVoidFunction VKAPI_CALL pnt_vkGetDeviceProcAddr(VkInstance, const char* pName) {
@@ -388,6 +760,60 @@ PFN_vkVoidFunction lookup_proc(const char* name) {
         return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkGetPhysicalDeviceMemoryProperties);
     if (std::strcmp(name, "vkGetPhysicalDeviceQueueFamilyProperties") == 0)
         return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkGetPhysicalDeviceQueueFamilyProperties);
+    if (std::strcmp(name, "vkCreateShaderModule") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkCreateShaderModule);
+    if (std::strcmp(name, "vkDestroyShaderModule") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDestroyShaderModule);
+    if (std::strcmp(name, "vkCreateBuffer") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkCreateBuffer);
+    if (std::strcmp(name, "vkDestroyBuffer") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDestroyBuffer);
+    if (std::strcmp(name, "vkGetBufferMemoryRequirements") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkGetBufferMemoryRequirements);
+    if (std::strcmp(name, "vkAllocateMemory") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkAllocateMemory);
+    if (std::strcmp(name, "vkFreeMemory") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkFreeMemory);
+    if (std::strcmp(name, "vkBindBufferMemory") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkBindBufferMemory);
+    if (std::strcmp(name, "vkCreateImage") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkCreateImage);
+    if (std::strcmp(name, "vkDestroyImage") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDestroyImage);
+    if (std::strcmp(name, "vkGetImageMemoryRequirements") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkGetImageMemoryRequirements);
+    if (std::strcmp(name, "vkBindImageMemory") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkBindImageMemory);
+    if (std::strcmp(name, "vkCreateImageView") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkCreateImageView);
+    if (std::strcmp(name, "vkDestroyImageView") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDestroyImageView);
+    if (std::strcmp(name, "vkCreateFence") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkCreateFence);
+    if (std::strcmp(name, "vkDestroyFence") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDestroyFence);
+    if (std::strcmp(name, "vkGetFenceStatus") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkGetFenceStatus);
+    if (std::strcmp(name, "vkWaitForFences") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkWaitForFences);
+    if (std::strcmp(name, "vkResetFences") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkResetFences);
+    if (std::strcmp(name, "vkCreateSemaphore") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkCreateSemaphore);
+    if (std::strcmp(name, "vkDestroySemaphore") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDestroySemaphore);
+    if (std::strcmp(name, "vkCreateCommandPool") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkCreateCommandPool);
+    if (std::strcmp(name, "vkDestroyCommandPool") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDestroyCommandPool);
+    if (std::strcmp(name, "vkResetCommandPool") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkResetCommandPool);
+    if (std::strcmp(name, "vkDeviceWaitIdle") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkDeviceWaitIdle);
+    if (std::strcmp(name, "vkQueueWaitIdle") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkQueueWaitIdle);
+    if (std::strcmp(name, "vk_pntRunTriangleTest") == 0)
+        return reinterpret_cast<PFN_vkVoidFunction>(pnt_vkRunTriangleTest);
     return nullptr;
 }
 

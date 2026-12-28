@@ -1,6 +1,9 @@
 #include "oldcpu.hpp"
 
+#include "vm.hpp"
+
 #include <asm/hwcap.h>
+#include <sched.h>
 #include <sys/auxv.h>
 
 #include <algorithm>
@@ -142,6 +145,55 @@ bool run_atomic(ucontext_t* uc) {
         const u64 was = size == 0 ? run((u8*)nullptr) : size == 1 ? run((u16*)nullptr) : size == 2 ? run((u32*)nullptr) : run((u64*)nullptr);
         set(compare ? s : t, was);
     }
+    m.pc += 4;
+    return true;
+}
+
+static std::atomic_flag g_split;
+SplitLock::SplitLock() {
+    while (g_split.test_and_set(std::memory_order_acquire)) sched_yield();
+}
+SplitLock::~SplitLock() {
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    g_split.clear(std::memory_order_release);
+}
+
+bool run_unaligned_atomic(ucontext_t* uc) {
+    using Both = unsigned __int128;  // the 16 bytes the value lies in: they change at once, so nobody sees half of it
+    auto& m = uc->uc_mcontext;
+    const u32 w = *reinterpret_cast<const u32*>(m.pc), op = w >> 12 & 0xF;
+    const bool compare = is_cas(w) && (w >> 23 & 1);  // not CASP
+    if (!compare && (!is_one(w) || (op > 3 && op != 8))) return false;
+    const u32 s = w >> 16 & 31, n = w >> 5 & 31, t = w & 31, bytes = 1u << (w >> 30);
+    const u64 at = n == 31 ? u64(m.sp) : u64(m.regs[n]);
+    if (!AddressSpace::get().writable(at, bytes)) return false;
+    const u64 low = ~0ull >> (64 - 8 * bytes);
+    auto get = [&](u32 r) { return r == 31 ? 0 : u64(m.regs[r]) & low; };
+    const u64 v = get(s), other = get(t);
+    auto after = [&](u64 was) {
+        if (compare) return was == v ? other : was;
+        return op == 0 ? (was + v) & low : op == 1 ? was & ~v : op == 2 ? was ^ v : op == 3 ? was | v : v;
+    };
+    u64 was = 0;
+    if ((at & 15) + bytes > 16) {
+        SplitLock lock;
+        std::memcpy(&was, reinterpret_cast<void*>(at), bytes);
+        const u64 now = after(was);
+        std::memcpy(reinterpret_cast<void*>(at), &now, bytes);
+    } else {
+        const u32 shift = 8 * (at & 15);
+        u64* p = reinterpret_cast<u64*>(at & ~15ull);
+        u64 is[2] = {__atomic_load_n(p, __ATOMIC_RELAXED), __atomic_load_n(p + 1, __ATOMIC_RELAXED)}, now[2], expected[2];
+        do {
+            const Both all = Both(is[1]) << 64 | is[0];
+            was = u64(all >> shift) & low;
+            const Both changed = (all & ~(Both(low) << shift)) | Both(after(was)) << shift;
+            now[0] = u64(changed), now[1] = u64(changed >> 64);
+            expected[0] = is[0], expected[1] = is[1];
+            cas_pair(p, is, now);
+        } while (is[0] != expected[0] || is[1] != expected[1]);
+    }
+    if (const u32 r = compare ? s : t; r != 31) m.regs[r] = was;
     m.pc += 4;
     return true;
 }

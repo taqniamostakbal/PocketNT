@@ -16,6 +16,7 @@ constexpr u32 FILE_DIRECTORY_FILE = 0x1;
 constexpr u32 FILE_NON_DIRECTORY_FILE = 0x40;
 constexpr u32 FILE_DELETE_ON_CLOSE = 0x1000;
 constexpr u32 FILE_OPEN_FOR_BACKUP_INTENT = 0x4000;
+constexpr u32 FILE_OPEN_REPARSE_POINT = 0x200000;
 
 enum class Device : u8 { Disk, Null, Pipe, Console, Random, Ksec, Afd, Nsi, Mount, CmNotify, Pcw, ConDrv, Sound, Android, Mmcss, Redirector };
 
@@ -34,6 +35,10 @@ struct File : Object {
     std::string host_path;
     std::u16string nt_path;
     bool directory = false;
+    bool link = false;     // a junction or symbolic link itself, not what it leads to
+    bool whole = false;    // a drive, not its root directory (nt/volume.cpp)
+    bool disk = false;     // ... or rather the disk that it is on
+    bool changed = false;  // something was written through it
     u32 access = 0;
     u32 options = 0;
     bool delete_on_close = false;
@@ -101,7 +106,7 @@ bool file_can_be_replaced(const std::string& host_path);
 // Named pipes (nt/pipe.cpp). `name` is what follows \Device\NamedPipe\.
 NTSTATUS pipe_open(const std::u16string& name, u32 access, u32 options, std::shared_ptr<File>& out);
 bool pipe_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written, NTSTATUS& s);
-std::string pipe_encode(const File& f);  // for a child that inherits it
+std::string pipe_encode(const File& f, int& channel);  // for a child that inherits it; what to send in place of the descriptor, or -1
 void pipe_decode(File& f, const std::string& s);
 
 }  // namespace pn

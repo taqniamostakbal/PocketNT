@@ -17,10 +17,11 @@ struct Wave {
     Wave(bool recording, const Format& format, const WAVEOPENDESC& d, DWORD flags)
         : recording(recording), desc(d), callback_type(HIWORD(flags & CALLBACK_TYPEMASK)), format(format) {}
 
+    static DWORD WINAPI start(void* p) { return static_cast<Wave*>(p)->run(), 0; }
     bool open() {
         if (!stream.open(recording, format)) return false;
         wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-        thread = CreateThread(nullptr, 0, [](void* p) -> DWORD { return static_cast<Wave*>(p)->run(), 0; }, this, 0, nullptr);
+        thread = CreateThread(nullptr, 0, start, this, 0, nullptr);
         SetThreadPriority(thread, THREAD_PRIORITY_TIME_CRITICAL);
         return true;
     }

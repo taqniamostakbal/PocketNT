@@ -68,7 +68,7 @@
     <string name="ready_about">يستغرق التشغيل الأول وقتاً أطول قليلاً.</string>
     <string name="ready_tap">المس للنقر، واضغط مطولاً للنقر بالزر الأيمن</string>
     <string name="ready_scroll">إصبع واحد للتمرير، وإصبعان للتكبير</string>
-    <string name="ready_bar">المقبض عند الحافة اليسرى يفتح لوحة المفاتيح وغيرها</string>
+    <string name="ready_bar">يفتح الزر ☰ في شريط المهام لوحة المفاتيح وغيرها</string>
     <string name="ready_kept">احتُفظ بملف الإعداد للمرة القادمة: %1$s، %2$s</string>
     <string name="ready_delete">حذف</string>
     <string name="ready_deleted">حُذف ملف الإعداد.</string>
@@ -79,7 +79,7 @@
     <string name="error_gone">لم تعد مايكروسوفت تقدم هذا الملف. قد يعرف إصدار أحدث من PocketNT من أين يُنزَّل غيره. وإن كان لديك ملف ESD فيمكنك استخدامه.</string>
     <string name="error_space">المساحة غير كافية: المطلوب %1$s والمتاح %2$s.</string>
     <string name="error_space_button">إعدادات التخزين</string>
-    <string name="error_other_file">لا يستطيع PocketNT استخدام هذا الملف. يحتاج إلى ملف ESD لويندوز 11 %1$s لمعالجات Arm، بالإنجليزية أو الصينية المبسطة أو العربية؛ وعنوانه في \"نسخ الرابط\".</string>
+    <string name="error_other_file">لا يستطيع PocketNT استخدام هذا الملف. يحتاج إلى ملف ESD لويندوز 11 %1$s لمعالجات Arm بإحدى اللغات المعروضة هنا؛ وعنوانه في \"نسخ الرابط\".</string>
     <string name="error_damaged">الملف تالف. نزّله مرة أخرى.</string>
     <string name="error_open">لا يمكن فتح الملف.</string>
     <string name="error_no_chooser">لا يوجد على هذا الهاتف تطبيق لاختيار الملفات.</string>
@@ -93,7 +93,7 @@
     <string name="awake_on">تبقى الشاشة مضاءة ما دام PocketNT مفتوحاً أمامك.</string>
     <string name="awake_off">تنطفئ الشاشة كما هو مضبوط في أندرويد، إلا إذا احتاجها برنامج مثل مشغّل الفيديو.</string>
     <string name="x86_title">برنامج 32 بت</string>
-    <string name="x86_about">البرنامج %1$s برنامج 32 بت (x86). يشغّل PocketNT برامج 64 بت: المخصصة لمعالجات Arm (ARM64)، والمخصصة لمعالجات Intel وAMD (x64).\n\nغالبًا ما يكون المثبّت وحده 32 بت، أما البرنامج الذي بداخله فلا. يستطيع PocketNT استخراج البرنامج وتشغيله.</string>
+    <string name="x86_about">البرنامج %1$s برنامج 32 بت (x86). ما يحتاجه ويندوز لهذه البرامج غير موجود على هذا الهاتف بعد، ويمكن إضافته.\n\nغالبًا ما يكون المثبّت وحده 32 بت، أما البرنامج الذي بداخله فلا. يستطيع PocketNT أيضًا استخراج البرنامج وتشغيله.</string>
     <string name="bar_display">العرض</string>
     <string name="display_auto">تلقائي</string>
     <string name="display_presets">قياسات جاهزة</string>
@@ -105,6 +105,12 @@
     <string name="display_clear">ترك مكان الكاميرا وشريط الإيماءات فارغًا</string>
     <string name="display_gpu">يرسم معالج رسومات الهاتف Direct3D 11:‏ %1$s</string>
     <string name="display_no_gpu">يرسم المعالج المركزي Direct3D من دون معالج رسومات الهاتف</string>
+    <string name="display_shape">أبعاد سطح المكتب</string>
+    <string name="shape_screen">مثل الشاشة</string>
+    <string name="display_theme">المظهر</string>
+    <string name="theme_android">حسب النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
     <string name="display_apply">تطبيق</string>
     <string name="display_restart_about">يسري الحجم الجديد بعد إعادة تشغيل ويندوز.</string>
     <string name="bar_keyboard">لوحة المفاتيح</string>
@@ -122,7 +128,7 @@
     <string name="not_started">تعذر تشغيل ويندوز</string>
     <string name="lost_title">توقف ويندوز</string>
     <string name="lost_about">انتهت الجلسة فجأة. التفاصيل في التقرير.</string>
-    <string name="lost_killed">أنهى أندرويد ويندوز لتحرير الذاكرة أو لأن عملياته كثيرة. قد يفيد إغلاق التطبيقات الأخرى وفتح برامج أقل في الوقت نفسه. وإذا تكرر ذلك ففعّل «إيقاف قيود العمليات الفرعية» في خيارات المطورين في أندرويد، إن وُجد في هاتفك.</string>
+    <string name="lost_killed">أنهى أندرويد ويندوز لتحرير الذاكرة أو لأن عملياته كثيرة. قد يفيد إغلاق التطبيقات الأخرى وفتح برامج أقل في الوقت نفسه. وإذا تكرر ذلك ففعّل «إيقاف القيود المفروضة على العمليات الثانوية» في خيارات المطورين في أندرويد، إن وُجد في هاتفك.</string>
     <string name="lost_forbidden">يمنع أندرويد على هذا الهاتف شيئاً يحتاجه PocketNT. أبلغ عن ذلك من فضلك ليُصلَح.</string>
     <string name="lost_crashed">تعطل PocketNT (الإشارة %1$d). أبلغ عن ذلك من فضلك ليُصلَح.</string>
     <string name="lost_fatal">لا يستطيع PocketNT المتابعة: %1$s</string>
@@ -157,8 +163,8 @@
     <string name="help">المساعدة والملاحظات</string>
     <string name="help_report">الإبلاغ عن مشكلة</string>
 
-    <string name="old_title">يحتاج PocketNT إلى أندرويد 12 أو أحدث</string>
-    <string name="old_about">على هذا الجهاز أندرويد %1$s. يمكن تشغيل PocketNT هنا بعد تحديثه إلى أندرويد 12 أو أحدث.</string>
+    <string name="old_title">يحتاج PocketNT إلى أندرويد 10 أو أحدث</string>
+    <string name="old_about">على هذا الجهاز أندرويد %1$s. يمكن تشغيل PocketNT هنا بعد تحديثه إلى أندرويد 10 أو أحدث.</string>
 
     <!-- New versions, and the report -->
     <string name="help_updates">البحث عن إصدار جديد (هذا %1$s)</string>
@@ -224,14 +230,16 @@
     <string name="gpu_off">الصور غير صحيحة؟ ارسم بدون معالج الرسوميات</string>
     <string name="gpu_next_start">يسري من التشغيل القادم لويندوز</string>
     <string name="bar_mouse">الفأرة</string>
-    <string name="bar_capture">الفأرة ولوحة اللمس لويندوز فقط</string>
-    <string name="capture_on">إيماءات الأصابع الثلاثة والأربعة على لوحة اللمس وحواف الشاشة أصبحت لويندوز. المس الشاشة أو زر القائمة في شريط المهام لاستعادة المؤشر.</string>
-    <string name="capture_off">عادت الفأرة مشتركة مع أندرويد.</string>
+    <string name="bar_capture">الفأرة ولوحة اللمس لنظام Windows فقط</string>
+    <string name="capture_on">إيماءات الأصابع الثلاثة والأربعة على لوحة اللمس وحواف الشاشة أصبحت لنظام Windows. المس الشاشة أو زر القائمة في شريط المهام لاستعادة المؤشر.</string>
+    <string name="capture_off">عادت الفأرة مشتركة مع Android.</string>
     <string name="mouse_left">يسار</string>
     <string name="mouse_right">يمين</string>
     <string name="mouse_dock">أزرار الفأرة</string>
     <string name="mouse_dock_off">لمسة: الزر الأيسر. إصبعان: الأيمن. ضغط مطوّل: سحب.</string>
     <string name="x86_unpack">استخراج البرنامج</string>
+    <string name="missing_title">ملف مفقود</string>
+    <string name="missing_about">لا يمكن تشغيل %1$s لأنه يحتاج إلى الملف %2$s، ولم يُعثر على هذا الملف.\n\nإذا نسخت البرنامج إلى الهاتف، فانسخ مجلده كاملًا. وإذا كان الملف تابعًا لبرنامج آخر يحتاج إليه هذا البرنامج، فثبّت ذلك أولًا.</string>
     <string name="no_window_yet">لم يفتح %1$s نافذة بعد.</string>
     <string name="apps_title">ابدأ</string>
     <string name="apps_search">البحث عن البرامج</string>
@@ -243,6 +251,20 @@
     <string name="language_name">العربية</string>
     <string name="language_app">لغة التطبيق</string>
     <string name="language_phone">مثل لغة الهاتف</string>
+
+    <string name="bar_32">برامج 32 بت</string>
+    <string name="add32_here">يستطيع ويندوز الآن تشغيل برامج 32 بت أيضاً. ما يلزمها موجود في ملف ويندوز على هذا الهاتف ويشغل %1$s من المساحة.</string>
+    <string name="add32_download">يستطيع ويندوز الآن تشغيل برامج 32 بت أيضاً. لذلك يُنزَّل %1$s من خادم مايكروسوفت، ويشغل %2$s على الهاتف. يمكنك متابعة استخدام ويندوز أثناء ذلك.</string>
+    <string name="add32_add">إضافة</string>
+    <string name="add32_begins">تجري إضافة ما تحتاجه برامج 32 بت. يمكنك متابعة استخدام ويندوز.</string>
+    <string name="add32_done">يمكن تشغيل برامج 32 بت الآن.</string>
+    <string name="add32_failed">لم يُضَف الجزء الخاص ببرامج 32 بت: %1$s</string>
+    <string name="add32_working">اكتمل %1$d%%.</string>
+    <string name="add32_stop">إيقاف</string>
+    <string name="add32_again">هذا الويندوز ليس من الإصدار الذي يثبّته PocketNT الآن. أعد تثبيت ويندوز لتشغيل برامج 32 بت.</string>
+    <string name="display_res_label">الدقة: %1$d × %2$d</string>
+    <string name="display_res_native">الأصلية</string>
+    <string name="display_res_custom">مخصصة</string>
     <string name="custom_file_title">ملف ويندوز مخصص</string>
     <string name="custom_file_about">لا يعرف PocketNT هذا الملف ولا يستطيع التحقق منه. يقبل أي ويندوز لمعالجات Arm بصيغة ESD أو WIM أو ISO، وويندوز 10 أيضا. برامج x64 عبر Prism تعمل في ويندوز 11 فقط؛ ويندوز 10 يشغل برامج Arm فقط وقد لا يعمل أصلا. هل تريد تثبيته على مسؤوليتك؟</string>
     <string name="apps_print">طباعة ملف</string>
