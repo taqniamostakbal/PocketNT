@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="start">#0C2B68</color>
-    <!-- Behind the panes of ic_start -->
-    <color name="start_icon">#F3F9FF</color>
+    <color name="start">#E9DFFF</color>
+    <color name="start_icon">#F3EFFF</color>
+    <color name="violet">#7C3AED</color>
 </resources>

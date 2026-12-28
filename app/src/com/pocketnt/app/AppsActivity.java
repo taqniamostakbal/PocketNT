@@ -66,11 +66,11 @@ public final class AppsActivity extends Activity {
             return;
         }
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        back = dark ? 0xFF202020 : 0xFFF3F3F3;
-        card = dark ? 0xFF2D2D2D : 0xFFFFFFFF;
-        line = dark ? 0xFF424242 : 0xFFDADADA;
-        ink = dark ? 0xFFF2F2F2 : 0xFF1B1B1B;
-        faint = dark ? 0xFFA0A0A0 : 0xFF5F5F5F;
+        back = dark ? 0xFF241447 : 0xFFE9DFFF;
+        card = dark ? 0xFF34215E : 0xF2FFFFFF;
+        line = dark ? 0xFF7C3AED : 0xFFB79CFF;
+        ink = dark ? 0xFFF7F2FF : 0xFF241447;
+        faint = dark ? 0xFFC9C2E8 : 0xFF5B4B7A;
         getWindow().setDecorFitsSystemWindows(false);
 
         LinearLayout page = new LinearLayout(this);
@@ -87,6 +87,7 @@ public final class AppsActivity extends Activity {
         search.setTextColor(ink);
         search.setHintTextColor(faint);
         search.setTextSize(14);
+        search.setTypeface(getResources().getFont(R.font.cairo));
         search.setBackground(null);
         search.setSingleLine();
         search.setPadding(dp(10), 0, 0, 0);
@@ -114,7 +115,9 @@ public final class AppsActivity extends Activity {
         list.setSelector(new ColorDrawable(0));
         list.setPadding(dp(12), 0, dp(12), dp(12));
         list.setClipToPadding(false);
-        list.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        list.setVerticalScrollBarEnabled(true);
+        list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+        list.setScrollbarFadingEnabled(false);
         list.setAdapter(programs);
         list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int fit = Math.max(3, Math.min(7, (r - l - dp(24)) / dp(CELL)));
@@ -170,7 +173,8 @@ public final class AppsActivity extends Activity {
 
         // On a wide screen it stays as narrow as Start is.
         FrameLayout whole = new FrameLayout(this);
-        whole.setBackgroundColor(back);
+        GradientDrawable wholeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, dark ? new int[] {0xFF241447, 0xFF173B8F} : new int[] {0xFFDCEBFF, 0xFFE9DFFF, 0xFFFFDFF2});
+        whole.setBackground(wholeBg);
         int width = getResources().getConfiguration().screenWidthDp > WIDEST ? dp(WIDEST) : -1;
         whole.addView(page, new FrameLayout.LayoutParams(width, -1, Gravity.CENTER_HORIZONTAL));
         whole.setOnApplyWindowInsetsListener((v, in) -> {
@@ -179,6 +183,8 @@ public final class AppsActivity extends Activity {
             return WindowInsets.CONSUMED;
         });
         setContentView(whole);
+        page.setAlpha(0f); page.setTranslationY(dp(22)); page.setScaleX(0.98f); page.setScaleY(0.98f);
+        page.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
         WindowInsetsController bars = getWindow().getInsetsController();  // there is none before the content
         int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : light, light);
@@ -293,7 +299,7 @@ public final class AppsActivity extends Activity {
             TextView t = text(part ? 15 : 13, ink);
             if (part) t.setText((Integer) row);
             else t.setText((String) row);
-            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
             t.setPadding(dp(12), dp(part ? 16 : 10), dp(12), dp(6));
             return t;
         }
@@ -330,6 +336,7 @@ public final class AppsActivity extends Activity {
 
     private View program(View v, WindowsApps.App a) {
         v.setBackground(touched());
+        v.setOnTouchListener((x, e) -> { if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) x.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start(); else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) x.animate().scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start(); return false; });
         v.setOnClickListener(x -> startActivity(ProgramActivity.starter(this, a)));
         v.setOnLongClickListener(x -> {
             ProgramActivity.pin(this, a.path, a.name, a.icon, ProgramActivity.starter(this, a));
@@ -359,6 +366,7 @@ public final class AppsActivity extends Activity {
 
     private TextView text(int sp, int color) {
         TextView t = new TextView(this);
+        t.setTypeface(getResources().getFont(R.font.cairo));
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setEllipsize(TextUtils.TruncateAt.END);

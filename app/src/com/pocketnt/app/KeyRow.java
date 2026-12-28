@@ -25,8 +25,10 @@ final class KeyRow extends HorizontalScrollView {
 
     KeyRow(Context ctx, PanelView panel) {
         super(ctx);
-        setBackgroundColor(0xF0202428);
-        setHorizontalScrollBarEnabled(false);
+        setBackgroundColor(0xF2241447);
+        setHorizontalScrollBarEnabled(true);
+        setScrollBarStyle(SCROLLBARS_INSIDE_OVERLAY);
+        setScrollbarFadingEnabled(false);
         LinearLayout row = new LinearLayout(ctx);
         float d = getResources().getDisplayMetrics().density;
         for (int i = 0; i < KEYS.length; i++) {
@@ -39,6 +41,7 @@ final class KeyRow extends HorizontalScrollView {
             t.setMinWidth(Math.round(44 * d));
             t.setPadding(Math.round(10 * d), 0, Math.round(10 * d), 0);
             t.setFocusable(false);
+            t.setTypeface(ctx.getResources().getFont(R.font.cairo), android.graphics.Typeface.BOLD);
             t.setOnClickListener(v -> {
                 if (key == COPY) panel.combo(0x11, 0x43);
                 else if (key == PASTE) panel.combo(0x11, 0x56);
@@ -51,7 +54,7 @@ final class KeyRow extends HorizontalScrollView {
         addView(row, new LayoutParams(-2, -1));
         panel.onLatched(() -> {
             for (int i = 0; i < KEYS.length; i++)
-                if (KEYS[i] < 0) buttons.get(i).setBackgroundColor((panel.latched() & -KEYS[i]) != 0 ? 0xFF0067C0 : 0);
+                if (KEYS[i] < 0) buttons.get(i).setBackgroundColor((panel.latched() & -KEYS[i]) != 0 ? 0xFF7C3AED : 0);
         });
         setVisibility(View.GONE);
     }

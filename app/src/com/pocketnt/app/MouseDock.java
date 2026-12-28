@@ -96,6 +96,8 @@ final class MouseDock extends View {
 
     private void fold(boolean on) {
         folded = on;
+        setScaleX(0.82f); setScaleY(0.82f);
+        animate().scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(new android.view.animation.OvershootInterpolator(1.8f)).start();
         requestLayout();
         invalidate();
     }
@@ -126,9 +128,9 @@ final class MouseDock extends View {
     protected void onDraw(Canvas canvas) {
         layout();
         float round = dp(22);
-        fill.setColor(0x9015161B);
+        fill.setColor(0xE62A145E);
         canvas.drawRoundRect(bg, round, round, fill);
-        line.setColor(0x40FFFFFF);
+        line.setColor(0xFFB79CFF);
         line.setStrokeWidth(dp(1));
         canvas.drawRoundRect(bg, round, round, line);
         if (folded) {
@@ -144,9 +146,9 @@ final class MouseDock extends View {
     /** A round button with an arrow that folds the dock, and below it the dots of what can be dragged. */
     private void drawGrip(Canvas canvas) {
         float x = gripRect.centerX(), y = dp(23), arm = dp(4.5f);
-        fill.setColor(onGrip ? 0xFF60A5FA : 0xFFF4F4F5);
+        fill.setColor(onGrip ? 0xFFEC4899 : 0xFF7C3AED);
         canvas.drawCircle(x, y, dp(13), fill);
-        line.setColor(0xFF15161B);
+        line.setColor(0xFFFFFFFF);
         line.setStrokeWidth(dp(2.4f));
         canvas.drawLine(x - arm, y - arm / 2, x, y + arm / 2, line);
         canvas.drawLine(x, y + arm / 2, x + arm, y - arm / 2, line);
@@ -165,9 +167,9 @@ final class MouseDock extends View {
 
     private void drawButton(Canvas canvas, RectF r, String label, boolean down) {
         float round = dp(18);
-        fill.setColor(down ? 0x663B82F6 : 0x33101014);
+        fill.setColor(down ? 0xFF7C3AED : 0x66FFFFFF);
         canvas.drawRoundRect(r, round, round, fill);
-        line.setColor(down ? 0xAA60A5FA : 0x40FFFFFF);
+        line.setColor(down ? 0xFFEC4899 : 0xFFB79CFF);
         line.setStrokeWidth(dp(1));
         canvas.drawRoundRect(r, round, round, line);
         text.setColor(0xFFF4F4F5);
@@ -177,9 +179,9 @@ final class MouseDock extends View {
 
     private void drawWheel(Canvas canvas) {
         float round = wheelRect.width() / 2f;
-        fill.setColor(onWheel ? 0x553B82F6 : 0x55101014);
+        fill.setColor(onWheel ? 0xFFEC4899 : 0x66FFFFFF);
         canvas.drawRoundRect(wheelRect, round, round, fill);
-        line.setColor(onWheel ? 0xAA60A5FA : 0x40FFFFFF);
+        line.setColor(onWheel ? 0xFFFDE047 : 0xFFB79CFF);
         line.setStrokeWidth(dp(onWheel ? 1.4f : 1f));
         canvas.drawRoundRect(wheelRect, round, round, line);
         // Ridges that move with the scroll.

@@ -1,14 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android's own start screen is only the colour that StartView goes on with. -->
     <style name="App" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="android:colorAccent">#7C3AED</item>
+        <item name="android:alertDialogTheme">@style/PocketDialog</item>
+        <item name="android:scrollbarThumbVertical">@drawable/scrollbar_violet</item>
+        <item name="android:scrollbarThumbHorizontal">@drawable/scrollbar_violet</item>
+        <item name="android:scrollbarTrackVertical">@drawable/scrollbar_track</item>
+        <item name="android:scrollbarTrackHorizontal">@drawable/scrollbar_track</item>
+        <item name="android:scrollbarSize">6dp</item>
         <item name="android:windowSplashScreenBackground">@color/start</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/nothing</item>
     </style>
     <style name="Apps" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="android:colorAccent">#7C3AED</item>
+        <item name="android:alertDialogTheme">@style/PocketDialog</item>
+        <item name="android:scrollbarThumbVertical">@drawable/scrollbar_violet</item>
+        <item name="android:scrollbarThumbHorizontal">@drawable/scrollbar_violet</item>
+        <item name="android:scrollbarTrackVertical">@drawable/scrollbar_track</item>
+        <item name="android:scrollbarTrackHorizontal">@drawable/scrollbar_track</item>
+        <item name="android:scrollbarSize">6dp</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowSplashScreenBackground">@color/start_icon</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_start_panes</item>
+    </style>
+    <style name="PocketDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="android:colorAccent">#7C3AED</item>
+        <item name="android:windowBackground">@drawable/menu_glass</item>
+        <item name="android:windowAnimationStyle">@style/MenuAnim</item>
+        <item name="android:scrollbarThumbVertical">@drawable/scrollbar_violet</item>
+        <item name="android:scrollbarSize">6dp</item>
+    </style>
+    <style name="MenuAnim">
+        <item name="android:windowEnterAnimation">@anim/menu_in</item>
+        <item name="android:windowExitAnimation">@anim/menu_out</item>
     </style>
 </resources>

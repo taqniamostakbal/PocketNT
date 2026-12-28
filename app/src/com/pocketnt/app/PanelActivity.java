@@ -340,22 +340,28 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         bar.setOrientation(LinearLayout.VERTICAL);
         bar.setPadding(dp(6), dp(6), dp(6), dp(6));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xD00A1530);
-        bg.setCornerRadius(dp(12));
+        bg.setColors(new int[] {0xF2FFFFFF, 0xE6E9DFFF, 0xE6FFDFF2});
+        bg.setOrientation(GradientDrawable.Orientation.TL_BR);
+        bg.setCornerRadius(dp(28));
+        bg.setStroke(dp(1), 0xFFB79CFF);
         bar.setBackground(bg);
         bar.setVisibility(View.GONE);
         ScrollView all = new ScrollView(this);  // for a low screen
+        all.setVerticalScrollBarEnabled(true);
+        all.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+        all.setScrollbarFadingEnabled(false);
         all.addView(bar);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
         lp.leftMargin = dp(24);
         frame.addView(all, lp);
         // The bar would cover a part of the desktop: a handle at the edge shows and hides it, by a tap or drawn out.
         GradientDrawable grip = new GradientDrawable();
-        grip.setColor(0xC00A1530);
-        grip.setStroke(dp(1), 0x90FFFFFF);
+        grip.setColors(new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899});
+        grip.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+        grip.setStroke(dp(1), 0xFFFFFFFF);
         float r = dp(8);
         grip.setCornerRadii(new float[] {0, 0, r, r, r, r, 0, 0});
-        TextView handle = text("\u203A", 20, Color.WHITE);
+        TextView handle = text("\u203A", 24, Color.WHITE);
         handle.setGravity(Gravity.CENTER);
         handle.setPadding(0, 0, dp(8), dp(4));
         handle.setBackground(new InsetDrawable(grip, -dp(1), 0, dp(8), 0));
@@ -423,7 +429,20 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private View hint;
 
     protected void showBar(boolean on) {
-        bar.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) {
+            bar.setVisibility(View.VISIBLE);
+            bar.setAlpha(0f); bar.setTranslationX(-dp(36)); bar.setScaleX(0.94f); bar.setScaleY(0.94f);
+            bar.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(340)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(0.9f)).start();
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View child = bar.getChildAt(i);
+                child.setAlpha(0f); child.setTranslationX(-dp(18));
+                child.animate().alpha(1f).translationX(0f).setStartDelay(35L * i).setDuration(300).start();
+            }
+        } else if (bar.getVisibility() == View.VISIBLE) {
+            bar.animate().alpha(0f).translationX(-dp(28)).setDuration(180)
+                    .withEndAction(() -> bar.setVisibility(View.GONE)).start();
+        }
         matchCapture();
         if (!on) return;
         if (hint != null) ((ViewGroup) hint.getParent()).removeView(hint);
@@ -460,8 +479,9 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         TextView t = text(getString(R.string.bar_hint), 14, Color.WHITE);
         t.setPadding(dp(14), dp(10), dp(14), dp(10));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF01565C0);
-        bg.setCornerRadius(dp(10));
+        bg.setColors(new int[] {0xFF7C3AED, 0xFFEC4899});
+        bg.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
+        bg.setCornerRadius(dp(24));
         t.setBackground(bg);
         t.setOnClickListener(v -> showBar(true));
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
@@ -588,7 +608,8 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         t.setTypeface(android.graphics.Typeface.MONOSPACE);
         t.setTextIsSelectable(true);
         ScrollView s = new ScrollView(this);
-        s.setBackgroundColor(0xFF0A1530);
+        s.setVerticalScrollBarEnabled(true); s.setScrollbarFadingEnabled(false);
+        s.setBackgroundColor(0xFF241447);
         s.addView(t);
         new AlertDialog.Builder(this).setTitle(R.string.log_title).setView(s)
                 .setNeutralButton(R.string.help_report, (d, w) -> Report.show(this))
@@ -615,15 +636,29 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     protected View barButton(int label, Runnable r) {
-        TextView t = text(getString(label), 13, Color.WHITE);
+        TextView t = text(getString(label), 13, 0xFF241447);
         t.setPadding(dp(10), dp(8), dp(10), dp(8));
         t.setGravity(Gravity.CENTER);
+        t.setTypeface(getResources().getFont(R.font.cairo), android.graphics.Typeface.BOLD);
+        GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {0xE6FFFFFF, 0xD9E9DFFF});
+        pill.setCornerRadius(dp(20)); pill.setStroke(dp(1), 0xFFB79CFF);
+        t.setBackground(pill);
+        t.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start();
+            else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL)
+                v.animate().scaleX(1f).scaleY(1f).setDuration(240)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+            return false;
+        });
         t.setOnClickListener(v -> {
             showBar(false);
             r.run();
         });
         t.setFocusable(false);
-        bar.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.bottomMargin = dp(6);
+        bar.addView(t, blp);
         return t;
     }
 

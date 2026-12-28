@@ -38,6 +38,9 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ImageView;
+import android.view.animation.OvershootInterpolator;
+import android.view.animation.DecelerateInterpolator;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -59,7 +62,7 @@ final class Setup {
     static final int PICK = 2;  // the request code of the file chooser
     private static final String TERMS = "https://www.microsoft.com/useterms";
     private static final long ROOT = 6_500_000_000L;  // the files of Windows, with some room to start
-    private static final int LIGHT = 0xFFC9C2E8, ACCENT = 0xFF7C4DFF, WARNING = 0xFFF2A541;
+    private static final int LIGHT = 0xFF5B4B7A, ACCENT = 0xFF7C3AED, WARNING = 0xFFB45309, INK = 0xFF241447;
 
     private enum Page { LANGUAGE, AGREE, GET, WORK, READY }
 
@@ -106,9 +109,12 @@ final class Setup {
         scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF160B3D, 0xFF24105E, 0xFF0A1B4D});
+                new int[] {0xFFDCEBFF, 0xFFE9DFFF, 0xFFFFDFF2});
         scroll.setBackground(bg);
         scroll.setFitsSystemWindows(true);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+        scroll.setScrollbarFadingEnabled(false);
         // After an interrupted download the user has been through the first pages.
         boolean goOn = back == null && prefs.getBoolean("terms accepted", false) && image.part(activity) > 0;
         show(goOn ? Page.GET : Page.LANGUAGE);
@@ -150,6 +156,7 @@ final class Setup {
         col.setGravity(Gravity.CENTER_VERTICAL);
         int side = Math.max(dp(24), (activity.getResources().getDisplayMetrics().widthPixels - dp(680)) / 2);
         col.setPadding(side, dp(10), side, dp(12));
+        hero(p);
         switch (p) {
             case LANGUAGE: language(); break;
             case AGREE: agree(); break;
@@ -159,15 +166,54 @@ final class Setup {
         }
         scroll.removeAllViews();
         scroll.addView(col);
+        boolean rtl = activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         col.setAlpha(0f);
-        col.setTranslationY(dp(18));
-        col.animate().alpha(1f).translationY(0f).setDuration(320).start();
+        col.setTranslationX((rtl ? -1 : 1) * dp(56));
+        col.setTranslationY(dp(14));
+        col.setScaleX(0.97f); col.setScaleY(0.97f);
+        col.animate().alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(430).setInterpolator(new DecelerateInterpolator(1.6f)).start();
+        for (int i = 0; i < col.getChildCount(); i++) {
+            View child = col.getChildAt(i);
+            child.setAlpha(0f); child.setTranslationY(dp(16));
+            child.animate().alpha(1f).translationY(0f).setStartDelay(45L * i).setDuration(380)
+                    .setInterpolator(new OvershootInterpolator(0.7f)).start();
+        }
+    }
+
+    private void hero(Page p) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = new ImageView(activity);
+        icon.setImageResource(R.drawable.ic_plump_windows);
+        icon.setContentDescription(string(R.string.app_name));
+        row.addView(icon, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        icon.animate().translationY(-dp(4)).rotation(-3f).setDuration(900)
+                .setInterpolator(new DecelerateInterpolator()).withEndAction(() ->
+                        icon.animate().translationY(0f).rotation(3f).setDuration(900).start()).start();
+        LinearLayout dots = new LinearLayout(activity);
+        dots.setGravity(Gravity.CENTER);
+        for (Page each : Page.values()) {
+            View dot = new View(activity);
+            GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    each == p ? new int[] {0xFF7C3AED, 0xFFEC4899} : new int[] {0xFFC4B5FD, 0xFFC4B5FD});
+            d.setCornerRadius(dp(6)); dot.setBackground(d);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(each == p ? 28 : 9), dp(9));
+            lp.setMarginStart(dp(5)); dots.addView(dot, lp);
+        }
+        row.addView(dots, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView sparkle = new ImageView(activity);
+        sparkle.setImageResource(R.drawable.ic_sparkle);
+        row.addView(sparkle, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        sparkle.animate().scaleX(1.35f).scaleY(1.35f).rotation(35f).setDuration(650)
+                .withEndAction(() -> sparkle.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(650).start()).start();
+        col.addView(row);
     }
 
     private void language() {
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView heading = text(string(back == null ? R.string.language_title : R.string.again_title), 27, Color.WHITE);
+        TextView heading = text(string(back == null ? R.string.language_title : R.string.again_title), 27, INK);
         heading.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         heading.setAccessibilityHeading(true);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
@@ -188,7 +234,7 @@ final class Setup {
             RadioButton b = new RadioButton(activity);
             b.setId(i + 1);
             b.setText(WindowsImage.ALL[i].name);
-            b.setTextColor(Color.WHITE);
+            b.setTextColor(WindowsImage.ALL[i] == image ? Color.WHITE : INK);
             b.setTypeface(activity.getResources().getFont(R.font.cairo));
             b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             b.setMinHeight(dp(42));
@@ -203,11 +249,11 @@ final class Setup {
             b.setCompoundDrawablePadding(dp(10));
             GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     WindowsImage.ALL[i] == image
-                            ? new int[] {0xFF4B2FBF, 0xFF173B8F}
-                            : new int[] {0xCC24145E, 0xCC101F4D});
+                            ? new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899}
+                            : new int[] {0xE6FFFFFF, 0xD9F3EFFF});
             cardBg.setCornerRadius(dp(18));
             cardBg.setStroke(dp(WindowsImage.ALL[i] == image ? 2 : 1),
-                    WindowsImage.ALL[i] == image ? 0xFF9B7CFF : 0xFF4A3A8A);
+                    WindowsImage.ALL[i] == image ? 0xFFEC4899 : 0xFFB79CFF);
             b.setBackground(cardBg);
             RadioGroup.LayoutParams lp = new RadioGroup.LayoutParams(-1, -2);
             lp.bottomMargin = dp(5);
@@ -215,6 +261,9 @@ final class Setup {
             if (WindowsImage.ALL[i] == image) group.check(i + 1);
         }
         group.setOnCheckedChangeListener((g, id) -> {
+            View picked = g.findViewById(id);
+            if (picked != null) { picked.setScaleX(0.96f); picked.setScaleY(0.96f);
+                picked.animate().scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new OvershootInterpolator(2f)).start(); }
             image = WindowsImage.ALL[id - 1];
             prefs.edit().putString("windows language", image.language).apply();
             Language.set(activity, image.language);
@@ -234,13 +283,13 @@ final class Setup {
     private void agree() {
         title(R.string.agree_title);
         LinearLayout card = card();
-        card.addView(text(string(R.string.agree_windows), 15, Color.WHITE));
+        card.addView(text(string(R.string.agree_windows), 15, INK));
         TextView space = text(string(R.string.agree_space, gb(needed()), gb(free())), 15, needed() > free() ? WARNING : LIGHT);
         space.setPadding(0, dp(6), 0, 0);
         card.addView(space);
         CheckBox box = new CheckBox(activity);
         box.setText(string(R.string.agree_box));
-        box.setTextColor(Color.WHITE);
+        box.setTextColor(INK);
         box.setTypeface(activity.getResources().getFont(R.font.cairo));
         box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         box.setMinHeight(dp(48));
@@ -310,11 +359,12 @@ final class Setup {
         for (int i = 0; i < 3; i++) {
             LinearLayout line = new LinearLayout(activity);
             line.setPadding(0, dp(4), 0, 0);
-            line.addView(text(string(names[i]), 15, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+            line.addView(text(string(names[i]), 15, INK), new LinearLayout.LayoutParams(0, -2, 1));
             line.addView(amounts[i] = text("", 15, LIGHT));
             bars[i] = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
             bars[i].setMax(1000);
             bars[i].setProgressTintList(ColorStateList.valueOf(ACCENT));
+            bars[i].setProgressBackgroundTintList(ColorStateList.valueOf(0xFFDDD6FE));
             if (i == 0 && !downloads) continue;
             card.addView(line);
             card.addView(bars[i], new LinearLayout.LayoutParams(-1, -2));
@@ -330,7 +380,7 @@ final class Setup {
         about(string(R.string.ready_about));
         LinearLayout card = card();
         for (int s : new int[] {R.string.ready_tap, R.string.ready_scroll, R.string.ready_bar}) {
-            TextView t = text(string(s), 15, Color.WHITE);
+            TextView t = text(string(s), 15, INK);
             t.setPadding(0, dp(3), 0, dp(3));
             card.addView(t);
         }
@@ -705,7 +755,7 @@ final class Setup {
     }
 
     private void title(int id) {
-        TextView t = text(string(id), 27, Color.WHITE);
+        TextView t = text(string(id), 27, INK);
         t.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         t.setAccessibilityHeading(true);
         col.addView(t);
@@ -722,9 +772,9 @@ final class Setup {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(14), dp(18), dp(14));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xCC2A1B5E, 0xCC16265E});
+                new int[] {0xE6FFFFFF, 0xD9F3EFFF});
         bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), 0xFF5B4B9E);
+        bg.setStroke(dp(1), 0xFFB79CFF);
         card.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(4);
@@ -739,8 +789,8 @@ final class Setup {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView n = text(name, 16, Color.WHITE);
-        n.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView n = text(name, 16, INK);
+        n.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         words.addView(n);
         words.addView(text(about, 14, LIGHT));
         card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
@@ -778,19 +828,18 @@ final class Setup {
         b.setTypeface(activity.getResources().getFont(R.font.cairo), Typeface.BOLD);
         b.setMinHeight(dp(48));
         b.setPadding(dp(20), dp(10), dp(20), dp(10));
-        b.setTextColor(Color.WHITE);
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(0x332A1B5E);
+        b.setTextColor(INK);
+        GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0xE6FFFFFF, 0xD9E9DFFF});
         pill.setCornerRadius(dp(28));
-        pill.setStroke(dp(1), 0xFF5B4B9E);
+        pill.setStroke(dp(1), 0xFFB79CFF);
         b.setBackground(pill);
         b.setOnClickListener(l);
         b.setOnTouchListener((v, e) -> {
             if (e.getAction() == android.view.MotionEvent.ACTION_DOWN)
-                v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).start();
+                v.animate().scaleX(0.93f).scaleY(0.93f).translationY(dp(2)).setDuration(90).start();
             else if (e.getAction() == android.view.MotionEvent.ACTION_UP
                     || e.getAction() == android.view.MotionEvent.ACTION_CANCEL)
-                v.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+                v.animate().scaleX(1f).scaleY(1f).translationY(0f).setDuration(260).setInterpolator(new OvershootInterpolator(2.2f)).start();
             return false;
         });
         return b;
@@ -803,7 +852,7 @@ final class Setup {
         b.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_download, 0, 0, 0);
         b.setCompoundDrawablePadding(dp(8));
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xFF7C3AED, 0xFF2563EB});
+                new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899});
         pill.setCornerRadius(dp(28));
         b.setBackground(pill);
         return b;

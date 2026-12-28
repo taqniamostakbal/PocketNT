@@ -438,7 +438,7 @@ public final class MainActivity extends PanelActivity {
     }
 
     private void turn() {
-        setRequestedOrientation(turns() ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     }
 
     private void showDisplaySettings() {
@@ -565,7 +565,8 @@ public final class MainActivity extends PanelActivity {
 
         CheckBox turnBox = new CheckBox(dlgCtx);
         turnBox.setText(R.string.display_turn);
-        turnBox.setChecked(turns());
+        turnBox.setChecked(false);
+        turnBox.setVisibility(View.GONE);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = dp(12);
@@ -591,7 +592,7 @@ public final class MainActivity extends PanelActivity {
                     getSharedPreferences("app", MODE_PRIVATE).edit()
                             .putInt(PREF_DISPLAY_SCALE, chosen[0])
                             .putBoolean(PREF_SMOOTH_ZOOM, smooth)
-                            .putBoolean("turns", turnBox.isChecked())
+                            .putBoolean("turns", false)
                             .putBoolean("stay clear", clearBox.isChecked())
                             .apply();
                     if (panel != null) panel.setSmoothWhenZoomed(smooth);
