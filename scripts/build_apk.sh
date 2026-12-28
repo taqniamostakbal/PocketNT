@@ -32,11 +32,11 @@ mkdir -p "$OUT/res" "$OUT/classes" "$OUT/dex" "$OUT/apk/lib/arm64-v8a" "$OUT/apk
 
 ID="${POCKETNT_APP_ID:-com.pocketnt.app}"
 sed -E "s/com\.pocketnt\.app\.(files|documents)\"/$ID.\1\"/" "$ROOT/app/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
-"$BT/aapt2" compile --dir "$ROOT/app/res" -o -A "$ROOT/app/assets" "$OUT/res/compiled.zip"
+"$BT/aapt2" compile --dir "$ROOT/app/res" -o "$OUT/res/compiled.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
   --manifest "$OUT/AndroidManifest.xml" --rename-manifest-package "$ID" --java "$OUT/gen" \
   $([[ -n "${POCKETNT_RELEASE:-}" ]] || echo --debug-mode) \
-  "$OUT/res/compiled.zip"
+  -A "$ROOT/app/assets" "$OUT/res/compiled.zip"
 
 "$JAVAC" --release 17 -nowarn -classpath "$ANDROID_JAR" -d "$OUT/classes" \
   $(find "$ROOT/app/src" "$OUT/gen" -name '*.java')
