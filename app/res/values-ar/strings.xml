@@ -27,7 +27,7 @@
 
     <!-- Setup: the file -->
     <string name="get_title">الحصول على ويندوز 11</string>
-    <string name="get_about">Windows 11 Pro %1$s لمعالجات Arm،‏ %2$s. هذا هو الإصدار الذي صُمم له PocketNT.</string>
+    <string name="get_about">إصدار %2$s من Windows 11 Pro %1$s لمعالجات Arm. هذا هو الإصدار الذي صُمم له PocketNT.</string>
     <string name="get_change">تغيير اللغة</string>
     <string name="get_download">التنزيل من مايكروسوفت</string>
     <string name="get_download_about">%1$s، يُفضّل عبر Wi-Fi</string>

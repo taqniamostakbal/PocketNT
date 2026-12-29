@@ -55,8 +55,10 @@ final class StoreKeyboard extends LinearLayout {
     private void build() {
         removeAllViews();
         String[][] rows = arabic ? AR : EN;
+        int r = 0;
         for (String[] row : rows) {
             LinearLayout line = new LinearLayout(getContext());
+            line.setLayoutDirection(r++ == 0 || !arabic ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
             line.setGravity(Gravity.CENTER);
             for (String k : row) line.addView(key(k, 1f, () -> listener.type(k)));
             addView(line);

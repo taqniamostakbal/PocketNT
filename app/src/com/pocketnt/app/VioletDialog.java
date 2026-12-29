@@ -34,6 +34,7 @@ final class VioletDialog {
         card.setElevation(10 * dp);
 
         TextView t = new TextView(ctx);
+        t.setGravity(Gravity.START);
         t.setText(title);
         t.setTextSize(16);
         t.setTextColor(0xFFF7F2FF);
@@ -42,9 +43,11 @@ final class VioletDialog {
         accent.setBackground(Ui.accent(ctx));
         LinearLayout.LayoutParams accentP = new LinearLayout.LayoutParams(44 * dp, 4 * dp);
         accentP.bottomMargin = 10 * dp;
+        accentP.gravity = Gravity.START;
         card.addView(accent, accentP);
         card.addView(t);
         TextView m = new TextView(ctx);
+        m.setGravity(Gravity.START);
         m.setText(message);
         m.setTextSize(13);
         m.setTextColor(0xFFC9C2E8);
@@ -74,7 +77,7 @@ final class VioletDialog {
             d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             int w = ctx.getResources().getDisplayMetrics().widthPixels;
             d.getWindow().setGravity(android.view.Gravity.CENTER);
-            d.getWindow().setLayout(Math.min(w - 64 * dp, 420 * dp), -2);
+            d.getWindow().setLayout(Math.min(w - 96 * dp, 340 * dp), -2);
         }
         card.setAlpha(0f);
         card.setScaleX(0.92f); card.setScaleY(0.92f);
