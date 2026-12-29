@@ -428,7 +428,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         bar.setVisibility(View.GONE);
         ScrollView all = new ScrollView(this);  // for a low screen
         all.addView(bar);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.CENTER_VERTICAL);
         lp.leftMargin = dp(24);
         frame.addView(all, lp);
         // The bar would cover a part of the desktop: a handle at the edge shows and hides it, by a tap or drawn out.
@@ -465,7 +465,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         });
 
         keyboardBubble = new KeyboardBubble(this, this::togglePcKeyboard);
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.START | Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.LEFT | Gravity.CENTER_VERTICAL);
         frame.addView(keyboardBubble, bubbleAt);
         boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
         pcKeyboard = new PcKeyboard(this, panel, arabic);

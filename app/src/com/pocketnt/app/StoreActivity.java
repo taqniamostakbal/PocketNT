@@ -214,13 +214,16 @@ public final class StoreActivity extends Activity {
             GradientDrawable fg = new GradientDrawable();
             fg.setColor(0xFFF7F8F2); fg.setCornerRadius(dp(14)); fg.setStroke(dp(1), 0xFF343943);
             tile.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E), fg, fg));
+            String bundled = "store_" + name.toLowerCase(java.util.Locale.ROOT).replace(" ", "").replace("visualstudiocode", "vscode").replace("googlechrome", "chrome");
+            int bundledRes = getResources().getIdentifier(bundled, "drawable", getPackageName());
+            if (bundledRes != 0) tile.setImageResource(bundledRes);
             Programs.Program fp0 = null;
             for (Programs.Program candidate : Programs.all(this)) if (candidate.name.equals(name)) { fp0 = candidate; break; }
             if (fp0 != null && !fp0.iconName.isEmpty()) {
                 int res = getResources().getIdentifier(fp0.iconName, "drawable", getPackageName());
                 if (res != 0) tile.setImageResource(res); else tile.setImageBitmap(StoreIcons.generated(name));
-            } else if (fp0 != null) { tile.setImageBitmap(StoreIcons.generated(name)); StoreIcons.load(this, fp0.domain, tile); }
-            else tile.setImageBitmap(StoreIcons.generated(name));
+            } else if (bundledRes == 0 && fp0 != null) { tile.setImageBitmap(StoreIcons.generated(name)); StoreIcons.load(this, fp0.domain, tile); }
+            else if (bundledRes == 0) tile.setImageBitmap(StoreIcons.generated(name));
             LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(dp(46), dp(46));
             fp.setMarginStart(dp(7));
             tile.setLayoutParams(fp);
@@ -282,7 +285,7 @@ public final class StoreActivity extends Activity {
         whole.addView(keyboard, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         bubble = new KeyboardBubble(this, () -> showKeyboard(keyboard.getVisibility() != View.VISIBLE));
         bubble.setContentDescription(getString(R.string.store_keyboard));
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.START | Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.LEFT | Gravity.CENTER_VERTICAL);
         bubbleAt.setMargins(0, dp(6), dp(6), dp(6));
         whole.addView(bubble, bubbleAt);
         whole.setOnApplyWindowInsetsListener((v, in) -> {
@@ -524,7 +527,7 @@ public final class StoreActivity extends Activity {
         state.setVisibility(View.VISIBLE);
         if (!installed) {
             action.setText(R.string.store_install);
-            action.setAlpha(0.55f);
+            action.setAlpha(1f);
             state.setVisibility(View.GONE);
         } else if (store.has(p)) {
             action.setText(R.string.store_open);

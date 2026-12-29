@@ -66,14 +66,14 @@ final class VioletDialog {
             TextView radio=Ui.text(ctx,15,on?0xFF111318:0xFFD8FF3E,true);radio.setText(on?"●":"○");row.addView(radio);
             TextView name=Ui.text(ctx,13,on?0xFF111318:Ui.INK,on);name.setText(names[i]);name.setSingleLine();name.setPadding(dp(ctx,9),0,0,0);
             row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(ctx,40));p.bottomMargin=dp(ctx,5);row.setLayoutParams(p);
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(ctx,36));p.bottomMargin=dp(ctx,5);row.setLayoutParams(p);
             row.setOnClickListener(v->{holder[0].dismiss();pick.accept(index);});list.addView(row);
         }
-        scroll.addView(list);card.addView(scroll,new LinearLayout.LayoutParams(-1,dp(ctx,230)));
+        scroll.addView(list);card.addView(scroll,new LinearLayout.LayoutParams(-1,dp(ctx,168)));
         LinearLayout row=new LinearLayout(ctx);row.setGravity(Gravity.END);row.setPadding(0,dp(ctx,8),0,0);
         Button no=pill(ctx,cancel,false);no.setOnClickListener(v->holder[0].dismiss());row.addView(no);card.addView(row);
         holder[0]=open(ctx,card,300);
-        scroll.post(()->scroll.scrollTo(0,Math.max(0,(selected-2)*dp(ctx,45))));
+        scroll.post(()->scroll.scrollTo(0,Math.max(0,(selected-2)*dp(ctx,41))));
     }
     private static Button pill(Context ctx,String text,boolean filled){
         Button b=new Button(ctx);b.setText(text);b.setAllCaps(false);b.setTextSize(13);b.setTextColor(filled?0xFF111318:Ui.INK);

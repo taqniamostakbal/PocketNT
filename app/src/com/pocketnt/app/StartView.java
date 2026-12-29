@@ -42,7 +42,7 @@ final class StartView extends View {
         for(int i=0;i<4;i++){float k=soft(t,.25f+i*.16f,.75f+i*.16f);float x=pos[i][0]+(1-k)*(i%2==0?-90:90);float y=pos[i][1]+(1-k)*(i<2?-70:70);
             paint.setColor(colors[i]);paint.setAlpha((int)(255*k));c.drawRoundRect(new RectF(x,y,x+68,y+58),14,14,paint);}
         paint.setAlpha(255);c.restore();
-        float word=soft(t,.75f,1.25f);paint.setColor(0xFFF7F8F2);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create(getResources().getFont(R.font.cairo),Typeface.BOLD));paint.setTextSize(42);paint.setAlpha((int)(255*word));
+        float word=soft(t,.45f,.95f);paint.setColor(0xFFF7F8F2);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create(getResources().getFont(R.font.cairo),Typeface.BOLD));paint.setTextSize(42);paint.setAlpha((int)(255*word));
         c.drawText("PocketNT",cx,cy+132+(1-word)*24,paint);
         paint.setColor(0xFFB8BCC4);paint.setTextSize(16);paint.setTypeface(getResources().getFont(R.font.cairo));
         c.drawText("Windows, in your pocket",cx,cy+162+(1-word)*24,paint);paint.setAlpha(255);
