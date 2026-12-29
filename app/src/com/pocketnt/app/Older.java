@@ -60,7 +60,8 @@ final class Older {
             if (!dark) add(w, View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
             return;
         }
-        WindowInsetsController c = w.getInsetsController();
+        WindowInsetsController c;
+        try { c = w.getInsetsController(); } catch (NullPointerException e) { return; }  // before the content is set
         int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         if (c != null) c.setSystemBarsAppearance(dark ? 0 : light, light);
     }
