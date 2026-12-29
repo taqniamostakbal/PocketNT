@@ -173,9 +173,9 @@ public final class DownloadCenterActivity extends Activity {
         long part = image.part(this);
         boolean here = image.here(this) != null;
         windowsBar.setProgress(here ? 1000 : (int) (1000 * part / Math.max(1, image.size)));
-        windowsState.setText(here ? R.string.download_windows_ready
+        windowsState.setText(here ? getString(R.string.download_windows_ready)
                 : part > 0 ? Language.latin(getString(R.string.download_windows_part, gb(part)))
-                : R.string.download_windows_direct);
+                : getString(R.string.download_windows_direct));
         windowsButton.setText(windowsRunning ? R.string.store_cancel
                 : here ? R.string.download_windows_install
                 : part > 0 ? R.string.store_resume : R.string.download_now);

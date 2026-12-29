@@ -354,8 +354,8 @@ final class WindowsImage {
             throws IOException, InterruptedException {
         int count = 4;
         long each = (size + count - 1) / count;
-        long[] done = segmentState(ctx);
-        if (done == null) done = new long[count];
+        long[] loaded = segmentState(ctx);
+        final long[] done = loaded == null ? new long[count] : loaded;
         for (int i = 0; i < count; i++) {
             long length = Math.min(size, (i + 1) * each) - i * each;
             if (done[i] < 0 || done[i] > length) done[i] = 0;
