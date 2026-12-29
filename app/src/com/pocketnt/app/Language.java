@@ -100,14 +100,12 @@ final class Language {
         for (int i = 0; i < names.size() && !chosen.isEmpty(); i++)
             if (same(all.get(names.get(i)), chosen.get(0))) now = i + 1;
         names.add(0, a.getString(R.string.language_phone));
-        new AlertDialog.Builder(a).setTitle(a.getString(R.string.language_sign, a.getString(R.string.language_app)))
-                .setSingleChoiceItems(names.toArray(new String[0]), now, (d, i) -> {
-                    d.dismiss();
+        VioletDialog.choice(a, a.getString(R.string.language_sign, a.getString(R.string.language_app)),
+                names.toArray(new String[0]), now, a.getString(R.string.cancel), i -> {
                     a.getSharedPreferences("app", Context.MODE_PRIVATE).edit()
                             .putBoolean("app language chosen", i != 0).apply();
                     m.setApplicationLocales(i == 0 ? LocaleList.getEmptyLocaleList() : new LocaleList(all.get(names.get(i))));
-                })
-                .setNegativeButton(R.string.cancel, null).show();
+                });
     }
 
     /** Chinese is two of our languages, one for each way to write it; of the others the country does not matter. */

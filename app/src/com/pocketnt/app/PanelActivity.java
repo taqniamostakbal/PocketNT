@@ -465,13 +465,15 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         });
 
         keyboardBubble = new KeyboardBubble(this, this::togglePcKeyboard);
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.END | Gravity.CENTER_VERTICAL);
-        bubbleAt.rightMargin = dp(6); bubbleAt.bottomMargin = dp(6);
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.START | Gravity.CENTER_VERTICAL);
         frame.addView(keyboardBubble, bubbleAt);
         boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
         pcKeyboard = new PcKeyboard(this, panel, arabic);
+        pcKeyboard.onClose = this::hidePcKeyboard;
         pcKeyboard.setVisibility(View.GONE);
-        frame.addView(pcKeyboard, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        FrameLayout.LayoutParams keyboardAt = new FrameLayout.LayoutParams(dp(760), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        keyboardAt.setMargins(dp(34), dp(6), dp(6), dp(6));
+        frame.addView(pcKeyboard, keyboardAt);
 
         MouseDock dock = new MouseDock(this, panel);
         mouseDock = dock;
@@ -540,11 +542,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             if (on) {
                 panel.hideKeyboard();
                 hidePcKeyboard();
-                keyboardBubble.animate().alpha(0f).translationX(dp(36)).setDuration(180)
+                keyboardBubble.animate().alpha(0f).translationX(-dp(36)).setDuration(180)
                         .withEndAction(() -> keyboardBubble.setVisibility(View.GONE)).start();
             } else {
                 keyboardBubble.setVisibility(View.VISIBLE);
-                keyboardBubble.setAlpha(0f); keyboardBubble.setTranslationX(dp(36));
+                keyboardBubble.setAlpha(0f); keyboardBubble.setTranslationX(-dp(36));
                 keyboardBubble.animate().alpha(1f).translationX(0f).setDuration(220)
                         .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
             }
@@ -580,7 +582,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             pcKeyboard.showAnimated();
             if (keyboardBubble != null) {
                 keyboardBubble.setKeyboardOn(true);
-                keyboardBubble.animate().translationY(-dp(238)).setDuration(220).start();
+                keyboardBubble.setOpen(true);
             }
             reserveKeyboardSpace();
         }
@@ -592,7 +594,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (pcKeyboard != null) pcKeyboard.hideAnimated();
         if (keyboardBubble != null) {
             keyboardBubble.setKeyboardOn(false);
-            keyboardBubble.animate().translationY(0f).setDuration(200).start();
+            keyboardBubble.setOpen(false);
         }
         reserveKeyboardSpace();
     }

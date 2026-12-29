@@ -41,7 +41,7 @@ import java.util.Map;
  * waits for it, and says so instead of pretending.
  */
 public final class StoreActivity extends Activity {
-    private static final int INK = 0xFFF7F2FF, FAINT = 0xFFC9C2E8, VIOLET = 0xFF7C3AED, PINK = 0xFFEC4899;
+    private static final int INK = 0xFFF7F8F2, FAINT = 0xFFB8BCC4, VIOLET = 0xFFD8FF3E, PINK = 0xFF22D3EE;
     private static final String[] CATEGORIES = {"", "browser", "office", "media", "graphics", "chat",
             "dev", "text", "tools", "security", "games", "ai"};
     private static int catString(String cat) {
@@ -75,6 +75,9 @@ public final class StoreActivity extends Activity {
     private String category = "";
     private Programs store;
     private boolean installed;
+    private LinearLayout chrome;
+    private boolean chromeHidden;
+    private int lastScrollY;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -102,8 +105,8 @@ public final class StoreActivity extends Activity {
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setContentDescription(getString(R.string.back));
         GradientDrawable backBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF3A2470, 0xFF241447});
-        backBg.setCornerRadius(dp(20)); backBg.setStroke(dp(1), 0xFF8B5CF6);
+                new int[] {0xFF22262E, 0xFF14171C});
+        backBg.setCornerRadius(dp(20)); backBg.setStroke(dp(1), 0xFF343943);
         backBtn.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), backBg, backBg));
         backBtn.setOnClickListener(v -> onBackPressed());
         LinearLayout.LayoutParams backP = new LinearLayout.LayoutParams(dp(40), dp(40));
@@ -159,6 +162,8 @@ public final class StoreActivity extends Activity {
         head.addView(box, new LinearLayout.LayoutParams(dp(280), dp(40)));
         page.addView(head);
 
+        chrome = new LinearLayout(this);
+        chrome.setOrientation(LinearLayout.VERTICAL);
         HorizontalScrollView catsScroll = new HorizontalScrollView(this);
         catsScroll.setHorizontalScrollBarEnabled(false);
         catsScroll.setHorizontalFadingEdgeEnabled(false);
@@ -168,16 +173,16 @@ public final class StoreActivity extends Activity {
         cats.setPadding(dp(2), dp(8), dp(2), dp(4));
         for (String c : CATEGORIES) cats.addView(chip(c));
         catsScroll.addView(cats);
-        page.addView(catsScroll);
+        chrome.addView(catsScroll);
 
         // Banner: the four panes are the PocketNT mark, deep indigo is the night desktop.
         LinearLayout banner = new LinearLayout(this);
         banner.setGravity(Gravity.CENTER_VERTICAL);
         banner.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable bannerBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xFF4C1D95, 0xFF2563EB, 0xFF701A4D});
+                new int[] {0xFFD8FF3E, 0xFFB7F34A, 0xFF22D3EE});
         bannerBg.setCornerRadius(dp(18));
-        bannerBg.setStroke(dp(1), 0xFF8B5CF6);
+        bannerBg.setStroke(dp(1), 0xFFD8FF3E);
         banner.setBackground(bannerBg);
         banner.setElevation(dp(4));
         ImageView bannerMark = new ImageView(this);
@@ -186,13 +191,13 @@ public final class StoreActivity extends Activity {
         LinearLayout bannerWords = new LinearLayout(this);
         bannerWords.setOrientation(LinearLayout.VERTICAL);
         bannerWords.setPadding(dp(10), 0, dp(10), 0);
-        TextView bannerTitle = text(14, INK, true);
+        TextView bannerTitle = text(14, 0xFF111318, true);
         bannerTitle.setSingleLine();
         bannerTitle.setText(Language.latin(getString(R.string.store_subtitle, Programs.all(this).size())));
         bannerWords.addView(bannerTitle);
-        TextView bannerSub = text(11, FAINT, false);
+        TextView bannerSub = text(11, 0xFF27300F, false);
         bannerSub.setSingleLine();
-        bannerSub.setText(getString(R.string.store_search));
+        bannerSub.setText(getString(R.string.store_official, "winget"));
         bannerWords.addView(bannerSub);
         banner.addView(bannerWords, new LinearLayout.LayoutParams(0, -2, 1));
         HorizontalScrollView featuredScroll = new HorizontalScrollView(this);
@@ -202,23 +207,32 @@ public final class StoreActivity extends Activity {
         featuredRow.setPadding(dp(2), dp(6), dp(2), dp(2));
         String[] featured = {"Google Chrome", "Visual Studio Code", "VLC", "Steam", "Telegram", "Blender", "Firefox", "Spotify", "Discord", "Git"};
         for (String name : featured) {
-            TextView fchip = text(11, INK, true);
-            fchip.setText(name);
-            fchip.setPadding(dp(10), dp(6), dp(10), dp(6));
+            ImageView tile = new ImageView(this);
+            tile.setContentDescription(name);
+            tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.setPadding(dp(7), dp(7), dp(7), dp(7));
             GradientDrawable fg = new GradientDrawable();
-            fg.setColor(0x33000000); fg.setCornerRadius(dp(16)); fg.setStroke(dp(1), 0x66FFFFFF);
-            fchip.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), fg, fg));
-            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, -2);
-            fp.setMarginStart(dp(6));
-            fchip.setLayoutParams(fp);
-            fchip.setOnClickListener(v -> { search.setText(name); search.setSelection(name.length()); });
-            featuredRow.addView(fchip);
+            fg.setColor(0xFFF7F8F2); fg.setCornerRadius(dp(14)); fg.setStroke(dp(1), 0xFF343943);
+            tile.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E), fg, fg));
+            Programs.Program fp0 = null;
+            for (Programs.Program candidate : Programs.all(this)) if (candidate.name.equals(name)) { fp0 = candidate; break; }
+            if (fp0 != null && !fp0.iconName.isEmpty()) {
+                int res = getResources().getIdentifier(fp0.iconName, "drawable", getPackageName());
+                if (res != 0) tile.setImageResource(res); else tile.setImageBitmap(StoreIcons.generated(name));
+            } else if (fp0 != null) { tile.setImageBitmap(StoreIcons.generated(name)); StoreIcons.load(this, fp0.domain, tile); }
+            else tile.setImageBitmap(StoreIcons.generated(name));
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(dp(46), dp(46));
+            fp.setMarginStart(dp(7));
+            tile.setLayoutParams(fp);
+            tile.setOnClickListener(v -> { search.setText(name); search.setSelection(name.length()); });
+            featuredRow.addView(tile);
         }
         LinearLayout.LayoutParams bannerP = new LinearLayout.LayoutParams(-1, -2);
         bannerP.topMargin = dp(6);
-        page.addView(banner, bannerP);
+        chrome.addView(banner, bannerP);
         featuredScroll.addView(featuredRow);
-        page.addView(featuredScroll);
+        chrome.addView(featuredScroll);
+        page.addView(chrome);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setSmoothScrollingEnabled(true);
@@ -227,11 +241,25 @@ public final class StoreActivity extends Activity {
         scroll.setScrollbarFadingEnabled(false);
         scroll.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         GradientDrawable thumb = new GradientDrawable();
-        thumb.setColor(0xFF8B5CF6); thumb.setCornerRadius(dp(4));
+        thumb.setColor(0xFFD8FF3E); thumb.setCornerRadius(dp(4));
         scroll.setVerticalScrollbarThumbDrawable(thumb);
         GradientDrawable track = new GradientDrawable();
         track.setColor(0x22000000); track.setCornerRadius(dp(4));
         scroll.setVerticalScrollbarTrackDrawable(track);
+        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            boolean hide = y > dp(70) && y > oy;
+            boolean show = y < dp(24) || y < oy - dp(6);
+            if ((hide && !chromeHidden) || (show && chromeHidden)) {
+                chromeHidden = hide;
+                chrome.animate().cancel();
+                if (hide) chrome.animate().alpha(0f).translationY(-dp(18)).setDuration(190)
+                        .withEndAction(() -> { if (chromeHidden) chrome.setVisibility(View.GONE); }).start();
+                else { chrome.setVisibility(View.VISIBLE); chrome.setAlpha(0f); chrome.setTranslationY(-dp(18));
+                    chrome.animate().alpha(1f).translationY(0f).setDuration(230)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start(); }
+            }
+            lastScrollY = y;
+        });
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(0, dp(6), dp(8), dp(16));
@@ -254,8 +282,8 @@ public final class StoreActivity extends Activity {
         whole.addView(keyboard, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         bubble = new KeyboardBubble(this, () -> showKeyboard(keyboard.getVisibility() != View.VISIBLE));
         bubble.setContentDescription(getString(R.string.store_keyboard));
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.END | Gravity.BOTTOM);
-        bubbleAt.setMargins(dp(6), dp(6), dp(10), dp(12));
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.START | Gravity.CENTER_VERTICAL);
+        bubbleAt.setMargins(0, dp(6), dp(6), dp(6));
         whole.addView(bubble, bubbleAt);
         whole.setOnApplyWindowInsetsListener((v, in) -> {
             Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -278,17 +306,28 @@ public final class StoreActivity extends Activity {
         out.putString("search", search == null ? "" : search.getText().toString());
     }
 
-    private TextView chip(String cat) {
-        TextView t = text(13, cat.equals(category) ? Color.WHITE : INK, true);
-        t.setText(cat.isEmpty() ? R.string.store_all : catString(cat));
-        t.setPadding(dp(15), dp(7), dp(15), dp(7));
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                cat.equals(category) ? new int[] {VIOLET, PINK} : new int[] {0x33FFFFFF, 0x22E9DFFF});
-        g.setCornerRadius(dp(24));
-        g.setStroke(dp(1), 0xFF8B5CF6);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), g, g));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-        p.setMarginEnd(dp(8));
+    private View chip(String cat) {
+        LinearLayout t = new LinearLayout(this);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(dp(11), dp(6), dp(13), dp(6));
+        boolean on = cat.equals(category);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(on ? VIOLET : 0xFF1B1E24);
+        g.setCornerRadius(dp(20));
+        g.setStroke(dp(1), on ? VIOLET : 0xFF343943);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E), g, g));
+        ImageView icon = new ImageView(this);
+        String iconName = "ic_cat_" + (cat.isEmpty() ? "all" : cat);
+        int res = getResources().getIdentifier(iconName, "drawable", getPackageName());
+        if (res != 0) icon.setImageResource(res);
+        icon.setImageTintList(ColorStateList.valueOf(on ? 0xFF111318 : 0xFFD8FF3E));
+        t.addView(icon, new LinearLayout.LayoutParams(dp(17), dp(17)));
+        TextView label = text(12, on ? 0xFF111318 : INK, true);
+        label.setText(cat.isEmpty() ? R.string.store_all : catString(cat));
+        label.setPadding(dp(6), 0, 0, 0);
+        t.addView(label);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(36));
+        p.setMarginEnd(dp(7));
         t.setLayoutParams(p);
         t.setOnClickListener(v -> { category = cat; limit = 60; recreate(); });
         return t;
@@ -350,10 +389,10 @@ public final class StoreActivity extends Activity {
             Button more = new Button(this);
             more.setText(Language.latin(getString(R.string.store_more) + "  (" + (shown.size() - count) + ")"));
             more.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
-            more.setTextColor(Color.WHITE);
+            more.setTextColor(0xFF111318);
             more.setAllCaps(false);
             GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[] {VIOLET, 0xFF2563EB, PINK});
+                    new int[] {VIOLET, 0xFFB7F34A});
             pill.setCornerRadius(dp(22));
             more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(280), dp(42));
@@ -371,8 +410,7 @@ public final class StoreActivity extends Activity {
         else if (!on && keyboard.getVisibility() == View.VISIBLE) keyboard.hideAnimated();
         if (bubble != null) {
             bubble.setKeyboardOn(on);
-            bubble.animate().translationY(on ? -dp(196) : 0f).setDuration(220)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+            bubble.setOpen(on);
         }
         if (on) search.requestFocus();
     }
@@ -410,7 +448,7 @@ public final class StoreActivity extends Activity {
         GradientDrawable badgeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFFF8F7FF, 0xFFDDD6FE});
         badgeBg.setCornerRadius(dp(14));
-        badgeBg.setStroke(dp(1), 0xFF8B5CF6);
+        badgeBg.setStroke(dp(1), 0xFF343943);
         badge.setBackground(badgeBg);
         badge.setElevation(dp(3));
         top.addView(badge, new LinearLayout.LayoutParams(dp(44), dp(44)));
@@ -425,7 +463,7 @@ public final class StoreActivity extends Activity {
         what.setText(getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? p.whatAr : p.what);
         what.setSingleLine();
         names.addView(what);
-        TextView meta = text(11, 0xFFB79CFF, true);
+        TextView meta = text(11, 0xFF22D3EE, true);
         meta.setText(Language.latin(p.arch + (p.mb > 0 ? "  ·  " + getString(R.string.program_size, p.mb) : "")));
         names.addView(meta);
         top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
@@ -439,7 +477,7 @@ public final class StoreActivity extends Activity {
 
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
-        bar.setProgressTintList(ColorStateList.valueOf(PINK));
+        bar.setProgressTintList(ColorStateList.valueOf(VIOLET));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x33FFFFFF));
         bar.setVisibility(View.GONE);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(8));
@@ -454,10 +492,10 @@ public final class StoreActivity extends Activity {
 
         Button action = new Button(this);
         action.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
-        action.setTextColor(Color.WHITE);
+        action.setTextColor(0xFF111318);
         action.setAllCaps(false);
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {VIOLET, 0xFF2563EB, PINK});
+                new int[] {VIOLET, 0xFFB7F34A});
         pill.setCornerRadius(dp(24));
         action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(36));
@@ -558,9 +596,9 @@ public final class StoreActivity extends Activity {
 
     private GradientDrawable glass(int corner) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xE63A2470, 0xD9241447, 0xCC173B8F});
+                new int[] {0xF222262E, 0xF2181B20, 0xF2141A20});
         g.setCornerRadius(dp(corner));
-        g.setStroke(dp(1), 0xFF8B5CF6);
+        g.setStroke(dp(1), 0xFF343943);
         return g;
     }
 

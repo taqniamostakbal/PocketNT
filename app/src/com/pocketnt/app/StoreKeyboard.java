@@ -44,9 +44,9 @@ final class StoreKeyboard extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(dp(8), dp(6), dp(8), dp(8));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xF2160B33, 0xF22A145E, 0xF2123B7A});
+                new int[] {0xF20D0F12, 0xF2181B20, 0xF2101820});
         bg.setCornerRadii(new float[] {dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0});
-        bg.setStroke(dp(1), 0xFF8B5CF6);
+        bg.setStroke(dp(1), 0xFF343943);
         setBackground(bg);
         setElevation(dp(8));
         build();
@@ -54,6 +54,21 @@ final class StoreKeyboard extends LinearLayout {
 
     private void build() {
         removeAllViews();
+        TextView handle = new TextView(getContext());
+        handle.setText("⠿  PC Keyboard"); handle.setTextColor(0xFF111318); handle.setTextSize(12);
+        handle.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD); handle.setGravity(Gravity.CENTER);
+        GradientDrawable lime = new GradientDrawable(); lime.setColor(0xFFD8FF3E); lime.setCornerRadius(dp(10)); handle.setBackground(lime);
+        final float[] down = new float[4];
+        handle.setOnTouchListener((v, e) -> {
+            View parent = (View) getParent(); if (parent == null) return true;
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { down[0]=e.getRawX(); down[1]=e.getRawY(); down[2]=getX(); down[3]=getY(); }
+            else if (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE) {
+                setX(Math.max(0, Math.min(parent.getWidth()-getWidth(), down[2]+e.getRawX()-down[0])));
+                setY(Math.max(0, Math.min(parent.getHeight()-getHeight(), down[3]+e.getRawY()-down[1])));
+            }
+            return true;
+        });
+        addView(handle, new LinearLayout.LayoutParams(-1, dp(30)));
         String[][] rows = arabic ? AR : EN;
         int r = 0;
         for (String[] row : rows) {
@@ -77,14 +92,14 @@ final class StoreKeyboard extends LinearLayout {
         TextView t = new TextView(getContext());
         t.setText(label);
         t.setTextSize(15);
-        t.setTextColor(0xFFF7F2FF);
+        t.setTextColor(0xFFF7F8F2);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF3A2470, 0xFF241447});
+                new int[] {0xFF22262E, 0xFF181B20});
         g.setCornerRadius(dp(10));
-        g.setStroke(dp(1), 0x668B5CF6);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55EC4899), g, g));
+        g.setStroke(dp(1), 0x66343943);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E), g, g));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(30), weight);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         t.setLayoutParams(p);

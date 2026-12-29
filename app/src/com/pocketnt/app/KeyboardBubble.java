@@ -1,113 +1,70 @@
 package com.pocketnt.app;
-
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Shader;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
-
-/** Floating side bubble like Mudif: tap shows or hides the PC keyboard, drag moves it, release snaps to a side. */
-final class KeyboardBubble extends View {
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Runnable toggle;
-    private final int slop;
-    private float downX, downY, startX, startY;
-    private boolean dragging, keyboardOn;
-
-    KeyboardBubble(Context ctx, Runnable toggle) {
-        super(ctx);
-        this.toggle = toggle;
-        slop = ViewConfiguration.get(ctx).getScaledTouchSlop();
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+/** Mudif side bubble exactly in behaviour: 22dp left sliver, tap expands 58dp strip, drag moves vertically, untouched collapses. */
+final class KeyboardBubble extends FrameLayout {
+    private final Runnable toggle;private final Handler handler=new Handler(Looper.getMainLooper());
+    private final LinearLayout collapsed,expanded;private boolean open,keyboardOn,dragging;
+    private float downY,startY;private final int slop;
+    private final Runnable autoCollapse=()->setOpen(false);
+    KeyboardBubble(Context ctx,Runnable toggle){
+        super(ctx);this.toggle=toggle;slop=ViewConfiguration.get(ctx).getScaledTouchSlop();
         setContentDescription(ctx.getString(R.string.bar_keyboard));
-        setFocusable(false);
+        collapsed=new LinearLayout(ctx);collapsed.setOrientation(LinearLayout.VERTICAL);collapsed.setGravity(Gravity.CENTER);
+        collapsed.setBackground(tabBg(0xFFF7F7FC));collapsed.setElevation(0);
+        collapsed.addView(icon(R.drawable.ic_controls,14));
+        TextView chev=Ui.text(ctx,16,0xFF593BFE,true);chev.setText("›");chev.setGravity(Gravity.CENTER);
+        collapsed.addView(chev,new LinearLayout.LayoutParams(-1,dp(28)));
+        collapsed.addView(icon(R.drawable.ic_keyboard,14));
+        addView(collapsed,new FrameLayout.LayoutParams(-1,-1));
+        expanded=new LinearLayout(ctx);expanded.setOrientation(LinearLayout.VERTICAL);expanded.setGravity(Gravity.CENTER_HORIZONTAL);
+        expanded.setBackground(tabBg(0xFFF1F2F6));expanded.setPadding(dp(6),dp(4),dp(6),dp(6));expanded.setVisibility(GONE);
+        TextView close=Ui.text(ctx,20,0xFF593BFE,true);close.setText("‹");close.setGravity(Gravity.CENTER);
+        close.setOnClickListener(v->setOpen(false));expanded.addView(close,new LinearLayout.LayoutParams(-1,dp(34)));
+        ImageView controls=icon(R.drawable.ic_controls,46);controls.setPadding(dp(11),dp(11),dp(11),dp(11));
+        GradientDrawable box=new GradientDrawable();box.setColor(0xFFFFFFFF);box.setCornerRadius(dp(10));box.setStroke(dp(1),0xFFD8DAE3);controls.setBackground(box);
+        controls.setOnClickListener(v->{touch();toggle.run();});
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(46),dp(46));cp.topMargin=dp(4);expanded.addView(controls,cp);
+        ImageView keyboard=icon(R.drawable.ic_keyboard,46);keyboard.setPadding(dp(11),dp(11),dp(11),dp(11));
+        GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(keyboardOn?0xFFD8FF3E:0xFFFFFFFF);circle.setStroke(dp(1),0xFFD8DAE3);keyboard.setBackground(circle);
+        keyboard.setOnClickListener(v->{touch();toggle.run();});
+        LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(dp(46),dp(46));kp.topMargin=dp(10);expanded.addView(keyboard,kp);
+        addView(expanded,new FrameLayout.LayoutParams(-1,-1));
+        setOnTouchListener((v,e)->{
+            switch(e.getActionMasked()){
+                case MotionEvent.ACTION_DOWN:downY=e.getRawY();startY=getY();dragging=false;touch();return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dy=e.getRawY()-downY;if(Math.abs(dy)>slop)dragging=true;
+                    if(dragging&&getParent() instanceof View){View p=(View)getParent();setY(Math.max(0,Math.min(p.getHeight()-getHeight(),startY+dy)));}
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if(!dragging){performClick();if(open)toggle.run();else setOpen(true);}
+                    touch();return true;
+                default:return true;
+            }
+        });
     }
-
-    void setKeyboardOn(boolean on) {
-        if (keyboardOn == on) return;
-        keyboardOn = on;
-        animate().scaleX(1.14f).scaleY(1.14f).setDuration(130)
-                .withEndAction(() -> animate().scaleX(1f).scaleY(1f).setDuration(220)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start()).start();
-        invalidate();
+    private ImageView icon(int res,int size){ImageView i=new ImageView(getContext());i.setImageResource(res);i.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return i;}
+    private GradientDrawable tabBg(int color){GradientDrawable g=new GradientDrawable();float r=dp(12);g.setCornerRadii(new float[]{0,0,r,r,r,r,0,0});g.setColor(color);return g;}
+    private int dp(int v){return Ui.dp(getContext(),v);}
+    private void touch(){handler.removeCallbacks(autoCollapse);if(open)handler.postDelayed(autoCollapse,3500);}
+    void setOpen(boolean on){
+        if(open==on){touch();return;}open=on;handler.removeCallbacks(autoCollapse);
+        collapsed.setVisibility(on?GONE:VISIBLE);expanded.setVisibility(on?VISIBLE:GONE);
+        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)getLayoutParams();
+        if(p!=null){p.width=dp(on?58:22);p.height=dp(on?172:88);setLayoutParams(p);}
+        setAlpha(.55f);animate().alpha(1f).setDuration(200).start();touch();
     }
-
-    @Override protected void onMeasure(int w, int h) {
-        int size = Math.round(36 * getResources().getDisplayMetrics().density);
-        setMeasuredDimension(resolveSize(size, w), resolveSize(size, h));
-    }
-
-    @Override protected void onDraw(Canvas canvas) {
-        float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) * 0.46f;
-        paint.setStyle(Paint.Style.FILL);
-        paint.setShader(null);
-        paint.setColor(0x66000000);
-        canvas.drawCircle(cx, cy + r * 0.10f, r * 0.94f, paint);
-        paint.setShader(new LinearGradient(0, 0, w, h,
-                new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899}, null, Shader.TileMode.CLAMP));
-        canvas.drawCircle(cx, cy, r, paint);
-        paint.setShader(null);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(r * 0.10f);
-        paint.setColor(0xFFFFFFFF);
-        canvas.drawCircle(cx, cy, r - paint.getStrokeWidth() / 2f, paint);
-        // Liquid glass highlight.
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0x55FFFFFF);
-        canvas.drawOval(new RectF(cx - r * 0.62f, cy - r * 0.78f, cx + r * 0.28f, cy - r * 0.28f), paint);
-        // Keyboard glyph.
-        paint.setColor(0xFFFFFFFF);
-        RectF kb = new RectF(cx - r * 0.58f, cy - r * 0.36f, cx + r * 0.58f, cy + r * 0.38f);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(r * 0.09f);
-        canvas.drawRoundRect(kb, r * 0.16f, r * 0.16f, paint);
-        paint.setStyle(Paint.Style.FILL);
-        for (int row = 0; row < 2; row++)
-            for (int col = 0; col < 4; col++)
-                canvas.drawCircle(cx - r * 0.36f + col * r * 0.24f, cy - r * 0.13f + row * r * 0.24f, r * 0.055f, paint);
-        canvas.drawRoundRect(new RectF(cx - r * 0.28f, cy + r * 0.20f, cx + r * 0.28f, cy + r * 0.30f), r * 0.05f, r * 0.05f, paint);
-        if (keyboardOn) {
-            paint.setColor(0xFFFDE047);
-            canvas.drawCircle(cx + r * 0.62f, cy - r * 0.62f, r * 0.16f, paint);
-        }
-    }
-
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                downX = e.getRawX(); downY = e.getRawY(); startX = getX(); startY = getY(); dragging = false;
-                animate().scaleX(0.92f).scaleY(0.92f).setDuration(80).start();
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
-                if (Math.abs(dx) > slop || Math.abs(dy) > slop) dragging = true;
-                if (dragging && getParent() instanceof View) {
-                    View parent = (View) getParent();
-                    setX(Math.max(0, Math.min(parent.getWidth() - getWidth(), startX + dx)));
-                    setY(Math.max(0, Math.min(parent.getHeight() - getHeight(), startY + dy)));
-                }
-                return true;
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
-                animate().scaleX(1f).scaleY(1f).setDuration(240)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
-                if (!dragging && e.getActionMasked() == MotionEvent.ACTION_UP) {
-                    performClick();
-                    toggle.run();
-                } else if (getParent() instanceof View) {
-                    View parent = (View) getParent();
-                    float target = getX() + getWidth() / 2f < parent.getWidth() / 2f ? 0 : parent.getWidth() - getWidth();
-                    animate().x(target).setDuration(280)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-                }
-                return true;
-            default:
-                return super.onTouchEvent(e);
-        }
-    }
-
-    @Override public boolean performClick() { super.performClick(); return true; }
+    void setKeyboardOn(boolean on){keyboardOn=on;if(on)setOpen(true);else touch();}
+    @Override public boolean performClick(){super.performClick();return true;}
 }

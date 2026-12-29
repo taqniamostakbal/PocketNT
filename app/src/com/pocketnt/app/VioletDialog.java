@@ -1,5 +1,4 @@
 package com.pocketnt.app;
-
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -9,99 +8,77 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
-
-/** Every phone dialog is a violet glass card of our own, never the plain Android card. */
+import java.util.function.IntConsumer;
+/** Compact graphite dialog card, lime ribbon, centered. Never the plain phone card. */
 final class VioletDialog {
-    private VioletDialog() { }
-
-    static void show(Context ctx, String title, String message,
-                     String positive, Runnable onPositive, String negative) {
-        Dialog d = new Dialog(ctx);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL);
-        int dp = Math.round(ctx.getResources().getDisplayMetrics().density);
-        card.setPadding(18 * dp, 16 * dp, 18 * dp, 14 * dp);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF2A145E, 0xFF1B0F45, 0xFF123B7A});
-        bg.setCornerRadius(22 * dp);
-        bg.setStroke(dp, 0xFF8B5CF6);
-        card.setBackground(bg);
-        card.setElevation(10 * dp);
-
-        TextView t = new TextView(ctx);
-        t.setGravity(Gravity.START);
-        t.setText(title);
-        t.setTextSize(16);
-        t.setTextColor(0xFFF7F2FF);
-        t.setTypeface(ctx.getResources().getFont(R.font.cairo), Typeface.BOLD);
-        android.view.View accent = new android.view.View(ctx);
-        accent.setBackground(Ui.accent(ctx));
-        LinearLayout.LayoutParams accentP = new LinearLayout.LayoutParams(44 * dp, 4 * dp);
-        accentP.bottomMargin = 10 * dp;
-        accentP.gravity = Gravity.START;
-        card.addView(accent, accentP);
-        card.addView(t);
-        TextView m = new TextView(ctx);
-        m.setGravity(Gravity.START);
-        m.setText(message);
-        m.setTextSize(13);
-        m.setTextColor(0xFFC9C2E8);
-        m.setTypeface(ctx.getResources().getFont(R.font.cairo));
-        m.setPadding(0, 8 * dp, 0, 2 * dp);
-        card.addView(m);
-
-        LinearLayout row = new LinearLayout(ctx);
-        row.setGravity(Gravity.END);
-        row.setPadding(0, 12 * dp, 0, 0);
-        if (negative != null) {
-            Button no = pill(ctx, negative, false);
-            no.setOnClickListener(v -> d.dismiss());
-            row.addView(no);
-        }
-        if (positive != null) {
-            Button yes = pill(ctx, positive, true);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, 40 * dp);
-            p.setMarginStart(10 * dp);
-            yes.setLayoutParams(p);
-            yes.setOnClickListener(v -> { d.dismiss(); if (onPositive != null) onPositive.run(); });
-            row.addView(yes);
-        }
-        card.addView(row);
-        d.setContentView(card);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            int w = ctx.getResources().getDisplayMetrics().widthPixels;
-            d.getWindow().setGravity(android.view.Gravity.CENTER);
-            d.getWindow().setLayout(Math.min(w - 96 * dp, 340 * dp), -2);
-        }
-        card.setAlpha(0f);
-        card.setScaleX(0.92f); card.setScaleY(0.92f);
-        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
-        if (!(ctx instanceof Activity) || !((Activity) ctx).isFinishing()) d.show();
+    private VioletDialog(){}
+    private static int dp(Context c,int v){return Ui.dp(c,v);}
+    private static LinearLayout card(Context ctx,String title){
+        LinearLayout card=new LinearLayout(ctx);card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(ctx,14),dp(ctx,12),dp(ctx,14),dp(ctx,12));
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF22262E,0xFF14171C});
+        bg.setCornerRadius(dp(ctx,16));bg.setStroke(dp(ctx,1),0xFF343943);card.setBackground(bg);card.setElevation(dp(ctx,12));
+        LinearLayout ribbon=new LinearLayout(ctx);ribbon.setGravity(Gravity.CENTER_VERTICAL);
+        ribbon.setPadding(dp(ctx,10),dp(ctx,5),dp(ctx,10),dp(ctx,5));
+        GradientDrawable lime=new GradientDrawable();lime.setColor(0xFFD8FF3E);lime.setCornerRadii(new float[]{dp(ctx,3),dp(ctx,3),dp(ctx,12),dp(ctx,12),dp(ctx,3),dp(ctx,3),dp(ctx,12),dp(ctx,12)});
+        ribbon.setBackground(lime);
+        ImageView mark=new ImageView(ctx);mark.setImageResource(R.drawable.ic_plump_windows);
+        ribbon.addView(mark,new LinearLayout.LayoutParams(dp(ctx,20),dp(ctx,20)));
+        TextView t=Ui.text(ctx,14,0xFF111318,true);t.setText(title);t.setSingleLine();t.setPadding(dp(ctx,7),0,0,0);
+        ribbon.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        card.addView(ribbon,new LinearLayout.LayoutParams(-1,-2));
+        return card;
     }
-
-    private static Button pill(Context ctx, String text, boolean filled) {
-        int dp = Math.round(ctx.getResources().getDisplayMetrics().density);
-        Button b = new Button(ctx);
-        b.setText(text);
-        b.setAllCaps(false);
-        b.setTextSize(13);
-        b.setTextColor(Color.WHITE);
-        b.setTypeface(ctx.getResources().getFont(R.font.cairo), Typeface.BOLD);
-        b.setPadding(20 * dp, 0, 20 * dp, 0);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                filled ? new int[] {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899}
-                       : new int[] {0x33FFFFFF, 0x22E9DFFF});
-        g.setCornerRadius(24 * dp);
-        g.setStroke(dp, 0xFF8B5CF6);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), g, g));
-        b.setLayoutParams(new LinearLayout.LayoutParams(-2, 40 * dp));
-        return b;
+    private static Dialog open(Context ctx,LinearLayout card,int widthDp){
+        Dialog d=new Dialog(ctx);d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(card);
+        if(d.getWindow()!=null){d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);d.getWindow().setGravity(Gravity.CENTER);
+            int w=ctx.getResources().getDisplayMetrics().widthPixels;int h=ctx.getResources().getDisplayMetrics().heightPixels;
+            d.getWindow().setLayout(Math.min(w-dp(ctx,72),dp(ctx,widthDp)),Math.min(h-dp(ctx,48),-2));}
+        card.setAlpha(0f);card.setScaleX(.94f);card.setScaleY(.94f);card.setTranslationY(dp(ctx,10));
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();
+        if(!(ctx instanceof Activity)||!((Activity)ctx).isFinishing())d.show();return d;
+    }
+    static void show(Context ctx,String title,String message,String positive,Runnable onPositive,String negative){
+        LinearLayout card=card(ctx,title);
+        TextView m=Ui.text(ctx,13,Ui.FAINT,false);m.setText(message);m.setGravity(Gravity.START);m.setPadding(0,dp(ctx,10),0,dp(ctx,2));card.addView(m);
+        Dialog[] holder=new Dialog[1];LinearLayout row=new LinearLayout(ctx);row.setGravity(Gravity.END);row.setPadding(0,dp(ctx,10),0,0);
+        if(negative!=null){Button no=pill(ctx,negative,false);no.setOnClickListener(v->holder[0].dismiss());row.addView(no);}
+        if(positive!=null){Button yes=pill(ctx,positive,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(ctx,38));p.setMarginStart(dp(ctx,8));yes.setLayoutParams(p);yes.setOnClickListener(v->{holder[0].dismiss();if(onPositive!=null)onPositive.run();});row.addView(yes);}
+        card.addView(row);holder[0]=open(ctx,card,300);
+    }
+    static void choice(Context ctx,String title,String[] names,int selected,String cancel,IntConsumer pick){
+        LinearLayout card=card(ctx,title);Dialog[] holder=new Dialog[1];
+        ScrollView scroll=new ScrollView(ctx);scroll.setVerticalScrollBarEnabled(true);scroll.setScrollbarFadingEnabled(false);
+        GradientDrawable thumb=new GradientDrawable();thumb.setColor(0xFFD8FF3E);thumb.setCornerRadius(dp(ctx,4));scroll.setVerticalScrollbarThumbDrawable(thumb);
+        LinearLayout list=new LinearLayout(ctx);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(0,dp(ctx,8),dp(ctx,6),0);
+        for(int i=0;i<names.length;i++){
+            int index=i;LinearLayout row=new LinearLayout(ctx);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(ctx,10),0,dp(ctx,10),0);
+            boolean on=i==selected;
+            GradientDrawable bg=new GradientDrawable();bg.setColor(on?0xFFD8FF3E:0xFF1B1E24);bg.setCornerRadius(dp(ctx,12));bg.setStroke(dp(ctx,1),on?0xFFD8FF3E:0xFF343943);
+            row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E),bg,bg));
+            TextView radio=Ui.text(ctx,15,on?0xFF111318:0xFFD8FF3E,true);radio.setText(on?"●":"○");row.addView(radio);
+            TextView name=Ui.text(ctx,13,on?0xFF111318:Ui.INK,on);name.setText(names[i]);name.setSingleLine();name.setPadding(dp(ctx,9),0,0,0);
+            row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(ctx,40));p.bottomMargin=dp(ctx,5);row.setLayoutParams(p);
+            row.setOnClickListener(v->{holder[0].dismiss();pick.accept(index);});list.addView(row);
+        }
+        scroll.addView(list);card.addView(scroll,new LinearLayout.LayoutParams(-1,dp(ctx,230)));
+        LinearLayout row=new LinearLayout(ctx);row.setGravity(Gravity.END);row.setPadding(0,dp(ctx,8),0,0);
+        Button no=pill(ctx,cancel,false);no.setOnClickListener(v->holder[0].dismiss());row.addView(no);card.addView(row);
+        holder[0]=open(ctx,card,300);
+        scroll.post(()->scroll.scrollTo(0,Math.max(0,(selected-2)*dp(ctx,45))));
+    }
+    private static Button pill(Context ctx,String text,boolean filled){
+        Button b=new Button(ctx);b.setText(text);b.setAllCaps(false);b.setTextSize(13);b.setTextColor(filled?0xFF111318:Ui.INK);
+        b.setTypeface(ctx.getResources().getFont(R.font.cairo),Typeface.BOLD);b.setPadding(dp(ctx,16),0,dp(ctx,16),0);
+        GradientDrawable g=new GradientDrawable();g.setColor(filled?0xFFD8FF3E:0xFF22262E);g.setCornerRadius(dp(ctx,20));g.setStroke(dp(ctx,1),filled?0xFFD8FF3E:0xFF343943);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E),g,g));b.setLayoutParams(new LinearLayout.LayoutParams(-2,dp(ctx,38)));return b;
     }
 }

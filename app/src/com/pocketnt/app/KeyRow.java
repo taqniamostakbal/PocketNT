@@ -40,11 +40,11 @@ final class KeyRow extends HorizontalScrollView {
             t.setPadding(Math.round(8 * d), 0, Math.round(8 * d), 0);
             android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[] {0xFF3A2470, 0xFF241447});
+                    new int[] {0xFF22262E, 0xFF14171C});
             pill.setCornerRadius(14 * d);
-            pill.setStroke(Math.round(d), 0xFF8B5CF6);
+            pill.setStroke(Math.round(d), 0xFF343943);
             t.setBackground(pill);
-            t.setTextColor(0xFFF7F2FF);
+            t.setTextColor(0xFFF7F8F2);
             t.setFocusable(false);
             t.setOnClickListener(v -> {
                 if (key == COPY) panel.combo(0x11, 0x43);
@@ -68,10 +68,10 @@ final class KeyRow extends HorizontalScrollView {
     void color() {
         android.graphics.drawable.GradientDrawable bar = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xF2160B33, 0xF22A145E, 0xF2123B7A});
+                new int[] {0xF20D0F12, 0xF215181D, 0xF2101820});
         setBackground(bar);
         ink = getContext().getColor(R.color.ink);
-        for (TextView t : buttons) t.setTextColor(0xFFF7F2FF);
+        for (TextView t : buttons) t.setTextColor(0xFFF7F8F2);
         showLatched();
     }
 
@@ -80,7 +80,7 @@ final class KeyRow extends HorizontalScrollView {
             if (KEYS[i] >= 0) continue;
             boolean latched = (panel.latched() & -KEYS[i]) != 0;
             buttons.get(i).setBackgroundColor(latched ? 0xFF0067C0 : 0);
-            buttons.get(i).setTextColor(0xFFF7F2FF);
+            buttons.get(i).setTextColor(0xFFF7F8F2);
         }
     }
 }

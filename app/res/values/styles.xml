@@ -2,19 +2,19 @@
 <resources>
     <style name="Apps" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:fontFamily">@font/cairo</item>
-        <item name="android:colorAccent">#7C3AED</item>
+        <item name="android:colorAccent">#D8FF3E</item>
         <item name="android:alertDialogTheme">@style/VioletDialogTheme</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:statusBarColor">#160B33</item>
-        <item name="android:navigationBarColor">#160B33</item>
+        <item name="android:statusBarColor">#0D0F12</item>
+        <item name="android:navigationBarColor">#0D0F12</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowBackground">@color/start</item>
         <item name="android:windowSplashScreenBackground">@color/start_icon</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_start_panes</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_plump_windows</item>
     </style>
     <!-- Android's own start screen is only the colour that StartView goes on with. -->
     <style name="App" parent="Apps">
@@ -25,9 +25,9 @@
     </style>
     <style name="VioletDialogTheme" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
         <item name="android:fontFamily">@font/cairo</item>
-        <item name="android:colorAccent">#EC4899</item>
-        <item name="android:textColorPrimary">#F7F2FF</item>
-        <item name="android:textColorSecondary">#C9C2E8</item>
+        <item name="android:colorAccent">#D8FF3E</item>
+        <item name="android:textColorPrimary">#F7F8F2</item>
+        <item name="android:textColorSecondary">#B8BCC4</item>
         <item name="android:windowBackground">@drawable/dialog_violet</item>
     </style>
 </resources>

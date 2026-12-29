@@ -210,14 +210,12 @@ scroll.setBackground(Ui.ground());
     private void chooseWindows() {
         String[] names = new String[WindowsImage.ALL.length];
         for (int i = 0; i < names.length; i++) names[i] = WindowsImage.ALL[i].name;
-        new AlertDialog.Builder(activity).setTitle(R.string.get_change)
-                .setSingleChoiceItems(names, Arrays.asList(WindowsImage.ALL).indexOf(image), (d, i) -> {
-                    d.dismiss();
+        VioletDialog.choice(activity, string(R.string.get_change), names,
+                Arrays.asList(WindowsImage.ALL).indexOf(image), string(R.string.cancel), i -> {
                     image = WindowsImage.ALL[i];
-                    Language.set(activity, image.language);  // app and Windows speak the same language
+                    Language.set(activity, image.language);
                     show(Page.LANGUAGE);
-                })
-                .setNegativeButton(R.string.cancel, null).show();
+                });
     }
 
     private void agree() {
@@ -655,9 +653,9 @@ scroll.setBackground(Ui.ground());
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(12), dp(16), dp(12));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xCC3A2470);
+        bg.setColor(0xCC22262E);
         bg.setCornerRadius(dp(20));
-        bg.setStroke(dp(1), 0x66B79CFF);
+        bg.setStroke(dp(1), 0x66343943);
         card.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(4);
@@ -721,9 +719,9 @@ scroll.setBackground(Ui.ground());
         b.setAllCaps(false);
         b.setTextColor(color(R.color.ink));
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xFF34215E, 0xFF3A2470});
+                new int[] {0xFF22262E, 0xFF22262E});
         pill.setCornerRadius(dp(999));
-        pill.setStroke(dp(1), 0x66B79CFF);
+        pill.setStroke(dp(1), 0x66343943);
         b.setBackground(pill);
         b.setPadding(dp(18), dp(6), dp(18), dp(6));
         b.setMinHeight(dp(44));
@@ -736,7 +734,7 @@ scroll.setBackground(Ui.ground());
         Button b = button(label, l);
         b.setTextColor(color(R.color.on_accent));
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xFF7C3AED, 0xFFEC4899});
+                new int[] {0xFFD8FF3E, 0xFF22D3EE});
         pill.setCornerRadius(dp(999));
         b.setBackground(pill);
         return b;

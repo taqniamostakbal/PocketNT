@@ -31,13 +31,13 @@ final class VioletLoader extends View {
         paint.setStrokeWidth(Math.max(3f, r * 0.16f));
         paint.setColor(0xFFDDD6FE);
         canvas.drawCircle(cx, cy, r, paint);
-        paint.setColor(0xFF7C3AED);
+        paint.setColor(0xFFD8FF3E);
         canvas.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), t * 260f % 360f, 115f, false, paint);
-        paint.setColor(0xFFEC4899);
+        paint.setColor(0xFF22D3EE);
         canvas.drawArc(new RectF(cx - r * 0.68f, cy - r * 0.68f, cx + r * 0.68f, cy + r * 0.68f),
                 -t * 340f % 360f, 90f, false, paint);
         paint.setStyle(Paint.Style.FILL);
-        int[] colors = {0xFF7C3AED, 0xFF2563EB, 0xFFEC4899, 0xFFF59E0B};
+        int[] colors = {0xFFD8FF3E, 0xFF22D3EE, 0xFF22D3EE, 0xFFF59E0B};
         for (int i = 0; i < colors.length; i++) {
             double a = t * 2.4 + i * Math.PI / 2;
             float pulse = 0.75f + 0.25f * (float) Math.sin(t * 5 + i);
