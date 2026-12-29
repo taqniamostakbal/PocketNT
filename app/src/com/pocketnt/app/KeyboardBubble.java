@@ -19,7 +19,7 @@ final class KeyboardBubble extends FrameLayout {
     private final Runnable autoCollapse=()->setOpen(false);
     KeyboardBubble(Context ctx,Runnable toggle){
         super(ctx);this.toggle=toggle;slop=ViewConfiguration.get(ctx).getScaledTouchSlop();
-        setContentDescription(ctx.getString(R.string.bar_keyboard));
+        setContentDescription(ctx.getString(R.string.bar_keyboard));setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         collapsed=new LinearLayout(ctx);collapsed.setOrientation(LinearLayout.VERTICAL);collapsed.setGravity(Gravity.CENTER);
         collapsed.setBackground(tabBg(0xFFF7F7FC));collapsed.setElevation(0);
         collapsed.addView(icon(R.drawable.ic_controls,14));
