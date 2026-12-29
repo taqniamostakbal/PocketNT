@@ -9,7 +9,9 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.graphics.Insets;
 import android.view.Gravity;
+import android.view.WindowInsets;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -53,6 +55,11 @@ public final class DownloadCenterActivity extends Activity {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(16), dp(10), dp(16), dp(12));
+        page.setOnApplyWindowInsetsListener((v, in) -> {
+            Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            v.setPadding(dp(16) + i.left, dp(10) + i.top, dp(16) + i.right, dp(12) + i.bottom);
+            return WindowInsets.CONSUMED;
+        });
         page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFF061B4D, 0xFF0A2E73, 0xFF07142F}));
 
