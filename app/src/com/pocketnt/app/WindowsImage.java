@@ -159,6 +159,8 @@ final class WindowsImage {
 
     /** How much of an unfinished download there is. */
     long part(Context ctx) {
+        long[] segments = segmentState(ctx);
+        if (segments != null) return sum(segments);
         Uri u = find(ctx, true);
         return u == null ? 0 : Math.max(0, sizeOf(ctx, u));
     }
