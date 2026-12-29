@@ -69,17 +69,17 @@ public final class DownloadCenterActivity extends Activity {
         Ui.bars(this);
         int widthDp = getResources().getConfiguration().screenWidthDp;
         int heightDp = getResources().getConfiguration().screenHeightDp;
-        cardWidth = (widthDp - 28 - 40 - 24) / 5;
-        artHeight = heightDp <= 400 ? 30 : Math.min(150, (heightDp - 190) * 52 / 100);
+        cardWidth = (widthDp - 28 - 32) / 5;
+        artHeight = Math.max(56, Math.min(150, heightDp - 294));
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        page.setPadding(dp(14), dp(8), dp(14), dp(4));
+        page.setPadding(dp(14), dp(5), dp(14), dp(2));
         page.setBackgroundColor(PANEL);
         page.setOnApplyWindowInsetsListener((v, in) -> {
             Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            v.setPadding(dp(14) + i.left, dp(8) + i.top, dp(14) + i.right, dp(4) + i.bottom);
+            v.setPadding(dp(14) + i.left, dp(5) + i.top, dp(14) + i.right, dp(2) + i.bottom);
             return WindowInsets.CONSUMED;
         });
         page.addView(head());
@@ -90,7 +90,7 @@ public final class DownloadCenterActivity extends Activity {
         scroll.setClipToPadding(false);
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        row.setPadding(0, dp(6), 0, dp(2));
+        row.setPadding(0, dp(5), 0, dp(1));
         row.addView(windowsCard());
         List<Library> libs = libraries();
         // Reference order first: Visual C++ ARM64, WebView2, .NET, Chrome.
@@ -151,13 +151,13 @@ public final class DownloadCenterActivity extends Activity {
         Button sliders = circleButton("☰", false, 15);
         sliders.setContentDescription(getString(R.string.nav_settings));
         sliders.setOnClickListener(v -> { Ui.press(v); startActivity(new Intent(this, MainActivity.class)); });
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(31), dp(31));
         sp.setMargins(dp(12), 0, dp(8), 0);
         head.addView(sliders, sp);
         Button power = circleButton("◉", false, 15);
         power.setContentDescription(getString(R.string.back));
         power.setOnClickListener(v -> { Ui.press(v); finish(); });
-        head.addView(power, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        head.addView(power, new LinearLayout.LayoutParams(dp(34), dp(34)));
         return head;
     }
 
@@ -177,7 +177,7 @@ public final class DownloadCenterActivity extends Activity {
         LinearLayout outer = new LinearLayout(this);
         outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         outer.setGravity(Gravity.CENTER);
-        outer.setPadding(0, dp(6), 0, 0);
+        outer.setPadding(0, dp(4), 0, 0);
         LinearLayout box = new LinearLayout(this);
         box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -192,7 +192,7 @@ public final class DownloadCenterActivity extends Activity {
             String key = keys[i];
             Button pill = pillButton(labels[i], i == 0);
             pill.setTextSize(12);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(27));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(25));
             pill.setLayoutParams(p);
             pill.setOnClickListener(v -> {
                 Ui.press(v);
@@ -222,7 +222,7 @@ public final class DownloadCenterActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        card.setPadding(dp(8), dp(6), dp(8), dp(6));
+        card.setPadding(dp(8), dp(5), dp(8), dp(5));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(CARD);
         bg.setCornerRadius(dp(22));
@@ -230,7 +230,7 @@ public final class DownloadCenterActivity extends Activity {
         card.setBackground(bg);
         card.setElevation(dp(6));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(cardWidth), -1);
-        p.setMarginEnd(dp(10));
+        p.setMarginEnd(dp(8));
         card.setLayoutParams(p);
         item.card = card;
         items.add(item);
@@ -242,33 +242,42 @@ public final class DownloadCenterActivity extends Activity {
         TextView name = text(10, INK, true);
         name.setText(title);
         name.setSingleLine();
-        name.setPadding(0, dp(4), 0, 0);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(0, dp(3), 0, 0);
         item.card.addView(name);
         TextView sub = text(8, FAINT, false);
         sub.setText(meta);
         sub.setSingleLine();
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.card.addView(sub);
         item.bar = bar();
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(6));
-        bp.topMargin = dp(6);
+        bp.topMargin = dp(5);
         item.card.addView(item.bar, bp);
         LinearLayout amountsRow = new LinearLayout(this);
         amountsRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        amountsRow.setPadding(0, dp(4), 0, 0);
+        amountsRow.setPadding(0, dp(3), 0, 0);
         item.amounts = text(8, FAINT, false);
         item.amounts.setSingleLine();
-        amountsRow.addView(item.amounts, new LinearLayout.LayoutParams(0, -2, 1));
+        item.amounts.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams amp = new LinearLayout.LayoutParams(0, -2, 1);
+        amp.setMarginEnd(dp(5));
+        amountsRow.addView(item.amounts, amp);
         item.pct = text(10, LIME, true);
         amountsRow.addView(item.pct);
         item.card.addView(amountsRow);
         LinearLayout statusRow = new LinearLayout(this);
         statusRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        statusRow.setPadding(0, dp(4), 0, 0);
+        statusRow.setPadding(0, dp(2), 0, 0);
         item.status = text(9, LIME, true);
         item.status.setSingleLine();
-        statusRow.addView(item.status, new LinearLayout.LayoutParams(0, -2, 1));
-        item.eta = text(9, DIM, false);
+        item.status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(0, -2, 1);
+        stp.setMarginEnd(dp(5));
+        statusRow.addView(item.status, stp);
+        item.eta = text(8, DIM, false);
         item.eta.setSingleLine();
+        item.eta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         statusRow.addView(item.eta);
         item.card.addView(statusRow);
         item.card.setOnClickListener(v -> { if (item.tap != null) item.tap.run(); });
@@ -284,15 +293,15 @@ public final class DownloadCenterActivity extends Activity {
         if (center != null) tile.addView(center,
                 new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         if (chipTopLeft != null) {
-            TextView chip = text(9, INK, true);
+            TextView chip = text(7, INK, true);
             chip.setText(chipTopLeft);
             chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(8), dp(2), dp(8), dp(2));
+            chip.setPadding(dp(5), dp(1), dp(5), dp(1));
             GradientDrawable chipBg = new GradientDrawable();
             chipBg.setColor(0xAA1A2433); chipBg.setCornerRadius(dp(7));
             chip.setBackground(chipBg);
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT);
-            p.setMargins(dp(8), dp(8), dp(8), dp(8));
+            p.setMargins(dp(6), dp(6), dp(6), dp(6));
             tile.addView(chip, p);
             item.activePill = chip;
         }
@@ -304,8 +313,8 @@ public final class DownloadCenterActivity extends Activity {
         cg.setColor(whiteCircle ? 0xFFFFFFFF : 0xCC222222);
         cg.setStroke(dp(1), whiteCircle ? 0xFFFFFFFF : 0xFF777777);
         circle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), cg, cg));
-        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.BOTTOM | Gravity.RIGHT);
-        cp.setMargins(dp(8), dp(8), dp(8), dp(8));
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.BOTTOM | Gravity.RIGHT);
+        cp.setMargins(dp(6), dp(6), dp(6), dp(6));
         tile.addView(circle, cp);
         item.circle = circle;
         circle.setOnClickListener(v -> { Ui.press(circle); if (item.tap != null) item.tap.run(); });
@@ -361,20 +370,21 @@ public final class DownloadCenterActivity extends Activity {
         Item item = baseCard(true, "Windows 11 Arabic", "ISO");
         ImageView panes = new ImageView(this);
         panes.setImageResource(R.drawable.ic_plump_windows);
-        panes.setLayoutParams(new FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER));
+        int paneSize = Math.max(34, Math.min(66, artHeight * 62 / 100));
+        panes.setLayoutParams(new FrameLayout.LayoutParams(dp(paneSize), dp(paneSize), Gravity.CENTER));
         FrameLayout art = art(new int[]{0xFF061A3A, 0xFF0A3D91, 0xFF123B7A}, panes,
                 languageEnglish(), item, true);
         if (item.activePill != null) {
             item.activePill.setOnClickListener(v -> chooseLanguage(item));
             // Active pill top right, like the reference.
-            TextView active = text(9, 0xFF141414, true);
+            TextView active = text(7, 0xFF141414, true);
             active.setText("• Active");
-            active.setPadding(dp(9), dp(2), dp(9), dp(2));
+            active.setPadding(dp(5), dp(1), dp(5), dp(1));
             GradientDrawable ab = new GradientDrawable();
             ab.setColor(LIME); ab.setCornerRadius(dp(999));
             active.setBackground(ab);
             FrameLayout.LayoutParams ap = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT);
-            ap.setMargins(dp(8), dp(8), dp(8), dp(8));
+            ap.setMargins(dp(6), dp(6), dp(6), dp(6));
             art.addView(active, ap);
             item.activePill.setTag(active);
         }
@@ -413,14 +423,14 @@ public final class DownloadCenterActivity extends Activity {
         boolean here = image.here(this) != null;
         int prog = here ? 1000 : (int) (1000 * part / Math.max(1, image.size));
         item.running = windowsRunning;
-        if (here) setState(item, "done", 1000, gbShort(image.size) + " of " + gbShort(image.size),
+        if (here) setState(item, "done", 1000, gbShort(image.size) + " / " + gbShort(image.size),
                 "✓  Completed", "Ready", true);
         else if (windowsRunning) setState(item, "active", prog,
                 gbShort(part) + " / " + gbShort(image.size), "⬇  Downloading", "", true);
         else if (part > 0) setState(item, "paused", prog,
-                gbShort(part) + " / " + gbShort(image.size), "❚❚  Paused, tap to resume", "", true);
-        else setState(item, "paused", 0, "0 GB of " + gbShort(image.size),
-                "◷  Waiting to start", "", false);
+                gbShort(part) + " / " + gbShort(image.size), "❚❚  Paused", "Resume", true);
+        else setState(item, "paused", 0, "0 / " + gbShort(image.size),
+                "◷  Waiting", "", false);
         if (item.activePill != null && item.activePill.getTag() instanceof View)
             ((View) item.activePill.getTag()).setVisibility(part > 0 || windowsRunning ? View.VISIBLE : View.GONE);
     }
@@ -502,34 +512,26 @@ public final class DownloadCenterActivity extends Activity {
                 LinearLayout col = new LinearLayout(this);
                 col.setOrientation(LinearLayout.VERTICAL);
                 col.setGravity(Gravity.CENTER);
-                col.addView(artText("e", 19, 0xFF2ED3C6));
+                col.addView(artText("e", 22, 0xFF2ED3C6));
                 
-                return art(new int[]{0xFF062A3A, 0xFF0A4D6E, 0xFF0B2A4A}, col, null, item, false);
+                return art(new int[]{0xFF062A3A, 0xFF0A4D6E, 0xFF0B2A4A}, col, "WebView2", item, false);
             }
             case "dotnet": {
                 LinearLayout col = new LinearLayout(this);
                 col.setOrientation(LinearLayout.VERTICAL);
                 col.setGravity(Gravity.CENTER);
-                col.addView(artText("∞", 19, 0xFF9B5CFF));
+                col.addView(artText("∞", 22, 0xFF9B5CFF));
                 
                 
-                return art(new int[]{0xFF1B0B3A, 0xFF2A1060, 0xFF0A1E4A}, col, null, item, false);
+                return art(new int[]{0xFF1B0B3A, 0xFF2A1060, 0xFF0A1E4A}, col, ".NET", item, false);
             }
             default: {
                 LinearLayout col = new LinearLayout(this);
                 col.setOrientation(LinearLayout.VERTICAL);
                 col.setGravity(Gravity.CENTER);
-                col.addView(artText("C++", 21, 0xFFB9A7FF));
-                TextView badge = artText(lib.badge, 9, INK);
-                badge.setPadding(dp(10), dp(2), dp(10), dp(2));
-                GradientDrawable bb = new GradientDrawable();
-                bb.setColor(0xFF2B6FE0); bb.setCornerRadius(dp(999));
-                badge.setBackground(bb);
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
-                bp.topMargin = dp(3);
-                bp.gravity = Gravity.CENTER_HORIZONTAL;
+                col.addView(artText("C++", 20, 0xFFB9A7FF));
                 
-                return art(new int[]{0xFF141038, 0xFF2A1E6E, 0xFF101A3A}, col, null, item, false);
+                return art(new int[]{0xFF141038, 0xFF2A1E6E, 0xFF101A3A}, col, lib.badge, item, false);
             }
         }
     }
@@ -544,10 +546,10 @@ public final class DownloadCenterActivity extends Activity {
         Runnable refresh = () -> {
             item.running = running[0];
             if (to.isFile()) setState(item, "done", 1000,
-                    mbShort(to.length()) + " of " + mbShort(to.length()), "✓  Completed", "Just now", true);
+                    pairMb(to.length(), to.length()), "✓  Completed", "Just now", true);
             else if (Download.partial(to) > 0) setState(item, "paused", 0,
-                    mbShort(Download.partial(to)) + " downloaded", "❚❚  Paused, tap to resume", "", true);
-            else setState(item, "paused", 0, "Microsoft official", "◷  Waiting to start", "", false);
+                    mbShort(Download.partial(to)) + " downloaded", "❚❚  Paused", "", true);
+            else setState(item, "paused", 0, "Microsoft official", "◷  Waiting", "", false);
         };
         item.tap = () -> {
             if (running[0]) { cancel[0] = true; return; }
@@ -570,7 +572,7 @@ public final class DownloadCenterActivity extends Activity {
                             main.post(() -> {
                                 item.running = true;
                                 setState(item, "active", all > 0 ? (int) (1000 * done / all) : 0,
-                                        mbShort(done) + " / " + mbShort(all),
+                                        pairMb(done, all),
                                         "⬇  Downloading  •  " + String.format(Locale.US, "%.1f MB/s", rate[0] / 1_000_000.0),
                                         rate[0] > 1024 && all > done ? etaText((long) ((all - done) / rate[0])) + " left" : "", true);
                             });
@@ -600,13 +602,14 @@ public final class DownloadCenterActivity extends Activity {
         Item item = baseCard(false, "Chrome", "Browser");
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.store_chrome);
-        icon.setLayoutParams(new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
+        int iconSize = Math.max(34, Math.min(64, artHeight * 60 / 100));
+        icon.setLayoutParams(new FrameLayout.LayoutParams(dp(iconSize), dp(iconSize), Gravity.CENTER));
         String meta = chrome == null ? "Browser" : "Browser  •  " + chrome.arch
                 + (chrome.mb > 0 ? "  •  " + chrome.mb + " MB" : "");
         finishCard(item, art(new int[]{0xFF1A1210, 0xFF2A1A12, 0xFF121A12}, icon, null, item, false),
                 "Chrome", meta);
         if (chrome == null) {
-            setState(item, "paused", 0, "Queued", "◷  Waiting to start", "", false);
+            setState(item, "paused", 0, "Queued", "◷  Waiting", "", false);
             item.tap = () -> startActivity(new Intent(this, StoreActivity.class));
             return item.card;
         }
@@ -621,8 +624,8 @@ public final class DownloadCenterActivity extends Activity {
                     (program.mb > 0 ? program.mb + " MB" : "Installed"), "✓  Completed", "Installed", true);
             else if (store.partial(program) > 0) setState(item, "paused",
                     program.mb > 0 ? (int) (1000 * store.partial(program) / (program.mb * 1048576L)) : 0,
-                    mbShort(store.partial(program)) + " downloaded", "❚❚  Paused, tap to resume", "", true);
-            else setState(item, "paused", 0, "Queued", "◷  Waiting to start", "", false);
+                    mbShort(store.partial(program)) + " downloaded", "❚❚  Paused", "", true);
+            else setState(item, "paused", 0, "Queued", "◷  Waiting", "", false);
         };
         item.tap = () -> {
             if (running[0]) { cancel[0] = true; return; }
@@ -647,7 +650,7 @@ public final class DownloadCenterActivity extends Activity {
                             main.post(() -> {
                                 item.running = true;
                                 setState(item, "active", all > 0 ? (int) (1000 * done / all) : 0,
-                                        mbShort(done) + " / " + mbShort(all),
+                                        pairMb(done, all),
                                         "⬇  Downloading  •  " + String.format(Locale.US, "%.1f MB/s", rate[0] / 1_000_000.0),
                                         "", true);
                             });
@@ -675,7 +678,8 @@ public final class DownloadCenterActivity extends Activity {
         Item item = baseCard(false, "All Programs", "Store");
         ImageView panes = new ImageView(this);
         panes.setImageResource(R.drawable.ic_plump_windows);
-        panes.setLayoutParams(new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER));
+        int allSize = Math.max(32, Math.min(58, artHeight * 55 / 100));
+        panes.setLayoutParams(new FrameLayout.LayoutParams(dp(allSize), dp(allSize), Gravity.CENTER));
         finishCard(item, art(new int[]{0xFF10200A, 0xFF243A0A, 0xFF141A10}, panes, "winget", item, false),
                 "All Programs", Programs.all(this).size() + " official programs");
         setState(item, "paused", 0, "4 connections  •  Resume", "⬇  Open the store", "", true);
@@ -687,7 +691,7 @@ public final class DownloadCenterActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setPadding(0, dp(4), 0, 0);
+        nav.setPadding(0, dp(2), 0, 0);
         nav.addView(new View(this), new LinearLayout.LayoutParams(dp(104), 1));
         LinearLayout center = new LinearLayout(this);
         center.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -714,7 +718,7 @@ public final class DownloadCenterActivity extends Activity {
         item.setGravity(Gravity.CENTER);
         Button circle = circleButton(glyph, active, active ? 18 : 16);
         circle.setOnClickListener(v -> { Ui.press(circle); tap.onClick(v); });
-        int size = active ? 36 : 31;
+        int size = active ? 33 : 29;
         item.addView(circle, new LinearLayout.LayoutParams(dp(size), dp(size)));
         TextView name = text(10, active ? LIME : FAINT, active);
         name.setText(label);
@@ -728,7 +732,7 @@ public final class DownloadCenterActivity extends Activity {
         LinearLayout foot = new LinearLayout(this);
         foot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         foot.setGravity(Gravity.CENTER_VERTICAL);
-        foot.setPadding(dp(2), dp(5), dp(2), 0);
+        foot.setPadding(dp(2), dp(3), dp(2), 0);
         GradientDrawable line = new GradientDrawable();
         line.setColor(0xFF262626);
         // Top hairline via background of a thin spacer is skipped; spacing matches reference.
@@ -803,6 +807,10 @@ public final class DownloadCenterActivity extends Activity {
     private int dp(int v) { return Ui.dp(this, v); }
     private static String gbShort(long bytes) {
         return String.format(Locale.US, "%.2f GB", bytes / 1_000_000_000.0);
+    }
+    private static String pairMb(long done, long all) {
+        if (all >= 1_000_000_000L) return gbShort(done) + " / " + gbShort(all);
+        return String.format(Locale.US, "%.1f / %.1f MB", done / 1_000_000.0, all / 1_000_000.0);
     }
     private static String mbShort(long bytes) {
         if (bytes >= 1_000_000_000L) return gbShort(bytes);
