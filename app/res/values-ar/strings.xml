@@ -343,4 +343,11 @@
     <string name="download_programs_about">ابحث ونزل مع الاستئناف، ثم ثبت داخل ويندوز.</string>
     <string name="download_open_store">فتح المتجر</string>
     <string name="download_center">التنزيلات</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_active">جاري التنزيل</string>
+    <string name="filter_done">مكتمل</string>
+    <string name="filter_paused">متوقف</string>
+    <string name="free_space">%1$s حرة</string>
 </resources>

@@ -3,21 +3,22 @@ package com.pocketnt.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.graphics.Insets;
 import android.view.Gravity;
-import android.view.WindowInsets;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,12 +27,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** One professional place for the Windows image, runtime libraries and fast program downloads. */
+/** Download Center in the dark lime reference style: horizontal cards, lime pills, round nav. */
 public final class DownloadCenterActivity extends Activity {
-    private static final int INK = 0xFFF7FAFF, FAINT = 0xFFB9C8E8, BLUE = 0xFF1677FF, SKY = 0xFF35B6FF;
+    private static final int INK = 0xFFFFFFFF, FAINT = 0xFFB8B8B8, LIME = 0xFFDFFF00, CARD = 0xFF2B2B2B, LINE = 0xFF3A3A3A;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final List<View> cards = new ArrayList<>();
     private WindowsImage image;
-    private TextView windowsState, windowsMeta, speed;
+    private LinearLayout windowsCardView;
+    private TextView windowsState, windowsMeta, speed, windowsPct;
     private ProgressBar windowsBar;
     private Button windowsButton;
     private volatile boolean windowsRunning, windowsCancel;
@@ -54,108 +57,166 @@ public final class DownloadCenterActivity extends Activity {
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(16), dp(10), dp(16), dp(12));
+        page.setPadding(dp(18), dp(10), dp(18), dp(8));
         page.setOnApplyWindowInsetsListener((v, in) -> {
             Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            v.setPadding(dp(16) + i.left, dp(10) + i.top, dp(16) + i.right, dp(12) + i.bottom);
+            v.setPadding(dp(18) + i.left, dp(10) + i.top, dp(18) + i.right, dp(8) + i.bottom);
             return WindowInsets.CONSUMED;
         });
-        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF061B4D, 0xFF0A2E73, 0xFF07142F}));
+        page.setBackground(Ui.ground());
+        page.addView(head());
+        page.addView(filters());
 
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        Button back = pill("‹", false);
-        back.setContentDescription(getString(R.string.back));
-        back.setOnClickListener(v -> finish());
-        head.addView(back, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_plump_windows);
-        LinearLayout.LayoutParams logoP = new LinearLayout.LayoutParams(dp(38), dp(38));
-        logoP.setMarginStart(dp(10));
-        head.addView(logo, logoP);
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(10), 0, dp(10), 0);
-        TextView title = text(20, INK, true);
-        title.setText(R.string.download_center_title);
-        titles.addView(title);
-        TextView sub = text(12, FAINT, false);
-        sub.setText(R.string.download_center_subtitle);
-        titles.addView(sub);
-        head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView fast = text(12, 0xFFFFFFFF, true);
-        fast.setText(R.string.download_fast_badge);
-        fast.setGravity(Gravity.CENTER);
-        fast.setPadding(dp(14), dp(8), dp(14), dp(8));
-        GradientDrawable badge = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {SKY, BLUE});
-        badge.setCornerRadius(dp(999));
-        fast.setBackground(badge);
-        head.addView(fast);
-        page.addView(head);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(true);
-        scroll.setScrollbarFadingEnabled(false);
-        GradientDrawable thumb = new GradientDrawable();
-        thumb.setColor(SKY); thumb.setCornerRadius(dp(4));
-        scroll.setVerticalScrollbarThumbDrawable(thumb);
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, dp(12), 0, dp(4));
-        body.addView(windowsCard());
-        body.addView(section(R.string.download_libraries_title, R.string.download_libraries_subtitle));
-        for (Library library : libraries()) body.addView(libraryCard(library));
-        body.addView(section(R.string.download_programs_title, R.string.download_programs_subtitle));
-        body.addView(programsCard());
-        scroll.addView(body);
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(dp(2), dp(8), dp(2), dp(4));
+        row.addView(windowsCard());
+        for (Library library : libraries()) row.addView(libraryCard(library));
+        row.addView(programsCard());
+        for (int i = 0; i < row.getChildCount(); i++) Ui.enter(row.getChildAt(i), i);
+        scroll.addView(row);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        page.addView(bottomNav());
+        // footer omitted: cards need the height in landscape
         setContentView(page);
+        Ui.pageIn(page);
         refreshWindows();
     }
 
-    private LinearLayout windowsCard() {
-        LinearLayout card = card();
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+    private LinearLayout head() {
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_plump_windows);
-        row.addView(logo, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(12), 0, dp(12), 0);
-        TextView name = text(17, INK, true);
+        head.addView(logo, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setPadding(dp(10), 0, dp(10), 0);
+        TextView title = text(16, INK, true);
+        title.setText("PocketNT");
+        titles.addView(title);
+        TextView sub = text(9, FAINT, true);
+        sub.setText("DOWNLOAD CENTER");
+        sub.setLetterSpacing(0.22f);
+        titles.addView(sub);
+        head.addView(titles);
+        TextView center = text(14, INK, true);
+        center.setText(R.string.download_center_title);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1);
+        cp.setMarginStart(dp(14));
+        head.addView(center, cp);
+        TextView fast = text(11, 0xFF141414, true);
+        fast.setText(R.string.download_fast_badge);
+        fast.setGravity(Gravity.CENTER);
+        fast.setPadding(dp(14), dp(7), dp(14), dp(7));
+        fast.setBackground(Ui.accent(this));
+        head.addView(fast);
+        Button back = circle("‹", false);
+        back.setContentDescription(getString(R.string.back));
+        back.setOnClickListener(v -> { Ui.press(v); finish(); });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        bp.setMarginStart(dp(10));
+        head.addView(back, bp);
+        return head;
+    }
+
+    private LinearLayout filters() {
+        LinearLayout box = new LinearLayout(this);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(0, dp(6), 0, 0);
+        int[] labels = {R.string.filter_all, R.string.filter_active, R.string.filter_done, R.string.filter_paused};
+        String[] keys = {"all", "active", "done", "paused"};
+        List<Button> pills = new ArrayList<>();
+        for (int i = 0; i < labels.length; i++) {
+            String key = keys[i];
+            Button pill = pill(getString(labels[i]), i == 0);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(27));
+            p.setMarginStart(dp(4)); p.setMarginEnd(dp(4));
+            pill.setLayoutParams(p);
+            pill.setOnClickListener(v -> {
+                Ui.press(v);
+                for (Button other : pills) stylePill(other, other == pill);
+                int shown = 0;
+                for (View card : cards) {
+                    boolean show = key.equals("all") || key.equals(card.getTag());
+                    card.setVisibility(show ? View.VISIBLE : View.GONE);
+                    if (show) Ui.enter(card, shown++);
+                }
+            });
+            pills.add(pill);
+            box.addView(pill);
+        }
+        return box;
+    }
+
+    private FrameLayout tile(String badge) {
+        FrameLayout tile = new FrameLayout(this);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xFF202020, 0xFF2B2B2B});
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), LINE);
+        tile.setBackground(bg);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_plump_windows);
+        tile.addView(logo, new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
+        if (badge != null) {
+            TextView chip = text(9, LIME, true);
+            chip.setText(badge);
+            chip.setPadding(dp(8), dp(1), dp(8), dp(1));
+            GradientDrawable chipBg = new GradientDrawable();
+            chipBg.setColor(0xCC1A1A1A); chipBg.setCornerRadius(dp(999)); chipBg.setStroke(dp(1), LINE);
+            chip.setBackground(chipBg);
+            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+            p.setMargins(dp(7), dp(4), dp(7), dp(4));
+            tile.addView(chip, p);
+        }
+        return tile;
+    }
+
+    private LinearLayout windowsCard() {
+        LinearLayout card = card(true);
+        windowsCardView = card;
+        card.addView(tile(image.name), new LinearLayout.LayoutParams(-1, dp(28)));
+        TextView name = text(15, INK, true);
         name.setText(R.string.download_windows_title);
-        words.addView(name);
-        windowsMeta = text(12, FAINT, false);
-        words.addView(windowsMeta);
-        windowsState = text(12, SKY, true);
-        words.addView(windowsState);
-        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        name.setPadding(0, dp(3), 0, 0);
+        card.addView(name);
+        windowsMeta = text(10, FAINT, false); windowsMeta.setSingleLine();
+        card.addView(windowsMeta);
+        LinearLayout barRow = new LinearLayout(this);
+        barRow.setGravity(Gravity.CENTER_VERTICAL);
+        windowsBar = bar();
+        barRow.addView(windowsBar, new LinearLayout.LayoutParams(0, dp(7), 1));
+        windowsPct = text(11, LIME, true);
+        windowsPct.setPadding(dp(8), 0, 0, 0);
+        barRow.addView(windowsPct);
+        LinearLayout.LayoutParams brp = new LinearLayout.LayoutParams(-1, -2);
+        brp.topMargin = dp(3);
+        card.addView(barRow, brp);
+        windowsState = text(10, LIME, true); windowsState.setSingleLine();
+        windowsState.setPadding(0, dp(2), 0, 0);
+        card.addView(windowsState);
+        speed = text(10, FAINT, false); speed.setSingleLine(); speed.setVisibility(View.GONE);
+        card.addView(speed);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setPadding(0, dp(2), 0, 0);
         Button language = pill(image.name, false);
-        language.setOnClickListener(v -> chooseLanguage(language));
-        row.addView(language);
+        language.setOnClickListener(v -> { Ui.press(v); chooseLanguage(language); });
+        actions.addView(language, new LinearLayout.LayoutParams(0, dp(28), 1));
         windowsButton = pill("", true);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(150), dp(44));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(28), 1.4f);
         bp.setMarginStart(dp(8));
         windowsButton.setLayoutParams(bp);
         windowsButton.setOnClickListener(v -> {
+            Ui.press(v);
             if (windowsRunning) windowsCancel = true;
             else downloadWindows();
         });
-        row.addView(windowsButton);
-        card.addView(row);
-        windowsBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        windowsBar.setMax(1000);
-        windowsBar.setProgressTintList(ColorStateList.valueOf(SKY));
-        windowsBar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF17366E));
-        LinearLayout.LayoutParams barP = new LinearLayout.LayoutParams(-1, dp(8));
-        barP.topMargin = dp(12);
-        card.addView(windowsBar, barP);
-        speed = text(12, FAINT, false);
-        speed.setPadding(0, dp(7), 0, 0);
-        card.addView(speed);
+        actions.addView(windowsButton);
+        card.addView(actions);
+        cards.add(card);
         return card;
     }
 
@@ -179,14 +240,17 @@ public final class DownloadCenterActivity extends Activity {
                 WindowsImage.VERSION, image.name, gb(image.size))));
         long part = image.part(this);
         boolean here = image.here(this) != null;
+        int pct = here ? 100 : (int) (100 * part / Math.max(1, image.size));
         windowsBar.setProgress(here ? 1000 : (int) (1000 * part / Math.max(1, image.size)));
+        windowsPct.setText(pct + "%");
+        windowsCardView.setTag(here ? "done" : windowsRunning ? "active" : "paused");
         windowsState.setText(here ? getString(R.string.download_windows_ready)
                 : part > 0 ? Language.latin(getString(R.string.download_windows_part, gb(part)))
                 : getString(R.string.download_windows_direct));
         windowsButton.setText(windowsRunning ? R.string.store_cancel
                 : here ? R.string.download_windows_install
                 : part > 0 ? R.string.store_resume : R.string.download_now);
-        if (!windowsRunning) speed.setText(R.string.download_speed_note);
+        if (!windowsRunning) { speed.setVisibility(View.GONE); windowsState.setVisibility(View.VISIBLE); }
     }
 
     private void downloadWindows() {
@@ -231,7 +295,9 @@ public final class DownloadCenterActivity extends Activity {
         lastAt = at;
         lastTime = now;
         main.post(() -> {
+            speed.setVisibility(View.VISIBLE); windowsState.setVisibility(View.GONE);
             windowsBar.setProgress((int) (1000 * at / Math.max(1, total)));
+            windowsPct.setText((int) (100 * at / Math.max(1, total)) + "%");
             long left = Math.max(0, total - at);
             String eta = shownSpeed > 1024 ? eta((long) (left / shownSpeed)) : "—";
             speed.setText(waiting ? getString(R.string.download_waiting)
@@ -261,51 +327,48 @@ public final class DownloadCenterActivity extends Activity {
     }
 
     private LinearLayout libraryCard(Library library) {
-        LinearLayout card = card();
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_plump_windows);
-        row.addView(logo, new LinearLayout.LayoutParams(dp(38), dp(38)));
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(11), 0, dp(11), 0);
+        LinearLayout card = card(false);
+        card.addView(tile(library.arch), new LinearLayout.LayoutParams(-1, dp(28)));
         TextView name = text(15, INK, true);
-        name.setText(Language.latin(library.name + "  ·  " + library.arch));
-        words.addView(name);
-        TextView about = text(12, FAINT, false);
+        name.setText(Language.latin(library.name));
+        name.setSingleLine();
+        name.setPadding(0, dp(3), 0, 0);
+        card.addView(name);
+        TextView about = text(11, FAINT, false);
         about.setText(library.about);
-        words.addView(about);
-        TextView state = text(11, SKY, true);
-        words.addView(state);
-        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-        Button button = pill(getString(R.string.download_now), true);
-        button.setLayoutParams(new LinearLayout.LayoutParams(dp(132), dp(42)));
-        row.addView(button);
-        card.addView(row);
-        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(1000);
-        bar.setProgressTintList(ColorStateList.valueOf(SKY));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF17366E));
-        LinearLayout.LayoutParams barP = new LinearLayout.LayoutParams(-1, dp(6));
-        barP.topMargin = dp(9);
+        card.addView(about);
+        ProgressBar bar = bar();
+        LinearLayout.LayoutParams barP = new LinearLayout.LayoutParams(-1, dp(7));
+        barP.topMargin = dp(6);
         card.addView(bar, barP);
+        TextView state = text(11, LIME, true);
+        state.setPadding(0, dp(4), 0, dp(6));
+        card.addView(state);
+        Button button = pill(getString(R.string.download_now), true);
+        card.addView(button, new LinearLayout.LayoutParams(-1, dp(28)));
         File root = Session.get(this).kernel.root();
         File to = new File(root, "ProgramData/PocketNT/" + library.file);
         if (to.isFile()) {
             state.setText(R.string.download_library_ready);
             button.setText(R.string.download_again);
             bar.setProgress(1000);
+            card.setTag("done");
         } else if (Download.partial(to) > 0) {
             state.setText(R.string.download_library_part);
             button.setText(R.string.store_resume);
+            card.setTag("paused");
+        } else {
+            state.setText(R.string.download_windows_direct);
+            card.setTag("paused");
         }
         boolean[] running = {false};
         boolean[] cancel = {false};
         button.setOnClickListener(v -> {
+            Ui.press(v);
             if (running[0]) { cancel[0] = true; return; }
             running[0] = true;
             cancel[0] = false;
+            card.setTag("active");
             button.setText(R.string.store_cancel);
             long[] last = {Download.partial(to), System.nanoTime()};
             double[] rate = {0};
@@ -334,6 +397,7 @@ public final class DownloadCenterActivity extends Activity {
                 String shown = error;
                 main.post(() -> {
                     running[0] = false;
+                    card.setTag(to.isFile() ? "done" : "paused");
                     button.setText(to.isFile() ? R.string.download_again : R.string.store_resume);
                     state.setText(shown != null ? shown
                             : to.isFile() ? getString(R.string.download_library_ready)
@@ -342,76 +406,139 @@ public final class DownloadCenterActivity extends Activity {
                 });
             }, "pocketnt-library").start();
         });
+        cards.add(card);
         return card;
     }
 
     private LinearLayout programsCard() {
-        LinearLayout card = card();
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        TextView name = text(16, INK, true);
-        name.setText(Language.latin(getString(R.string.download_programs_count, Programs.all(this).size())));
-        words.addView(name);
-        TextView about = text(12, FAINT, false);
+        LinearLayout card = card(false);
+        card.setTag("paused");
+        card.addView(tile("winget"), new LinearLayout.LayoutParams(-1, dp(28)));
+        TextView name = text(15, INK, true);
+        name.setText(R.string.download_programs_title);
+        name.setPadding(0, dp(3), 0, 0);
+        card.addView(name);
+        TextView count = text(12, LIME, true);
+        count.setText(Language.latin(getString(R.string.download_programs_count, Programs.all(this).size())));
+        card.addView(count);
+        TextView about = text(11, FAINT, false);
         about.setText(R.string.download_programs_about);
-        words.addView(about);
-        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        about.setPadding(0, dp(2), 0, dp(6));
+        card.addView(about);
         Button open = pill(getString(R.string.download_open_store), true);
-        open.setLayoutParams(new LinearLayout.LayoutParams(dp(150), dp(44)));
-        open.setOnClickListener(v -> startActivity(new Intent(this, StoreActivity.class)));
-        row.addView(open);
-        card.addView(row);
+        open.setOnClickListener(v -> { Ui.press(v); startActivity(new Intent(this, StoreActivity.class)); });
+        card.addView(open, new LinearLayout.LayoutParams(-1, dp(28)));
+        cards.add(card);
         return card;
     }
 
-    private LinearLayout section(int title, int subtitle) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(2), dp(16), dp(2), dp(8));
-        TextView t = text(16, INK, true);
-        t.setText(title);
-        box.addView(t);
-        TextView s = text(12, FAINT, false);
-        s.setText(subtitle);
-        box.addView(s);
-        return box;
+    private LinearLayout bottomNav() {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(0, dp(6), 0, dp(2));
+        nav.addView(navItem("⌂", getString(R.string.nav_home), false, v -> finish()));
+        nav.addView(navItem("↓", getString(R.string.download_center), true, v -> { }));
+        nav.addView(navItem("▦", getString(R.string.download_open_store), false,
+                v -> startActivity(new Intent(this, StoreActivity.class))));
+        nav.addView(navItem("▤", getString(R.string.apps_title), false,
+                v -> startActivity(new Intent(this, AppsActivity.class))));
+        nav.addView(navItem("⚙", getString(R.string.nav_settings), false,
+                v -> startActivity(new Intent(this, MainActivity.class))));
+        return nav;
     }
 
-    private LinearLayout card() {
+    private LinearLayout navItem(String glyph, String label, boolean active, View.OnClickListener tap) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        Button circle = circle(glyph, active);
+        circle.setOnClickListener(v -> { Ui.press(circle); tap.onClick(v); });
+        item.addView(circle, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView name = text(10, active ? LIME : FAINT, active);
+        name.setText(label);
+        name.setGravity(Gravity.CENTER);
+        item.addView(name);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(86), -2);
+        item.setLayoutParams(p);
+        return item;
+    }
+
+    private LinearLayout footer() {
+        LinearLayout foot = new LinearLayout(this);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        foot.setPadding(dp(4), dp(4), dp(4), 0);
+        long free = getFilesDir().getUsableSpace();
+        TextView left = text(10, FAINT, false);
+        left.setText(Language.latin(getString(R.string.free_space, gb(free))));
+        foot.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView mid = text(10, FAINT, false);
+        mid.setText(R.string.download_fast_badge);
+        foot.addView(mid);
+        TextView right = text(10, FAINT, false);
+        right.setText("PocketNT");
+        right.setPadding(dp(16), 0, 0, 0);
+        foot.addView(right);
+        return foot;
+    }
+
+    private LinearLayout card(boolean active) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(12));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xF2132E63, 0xF20B1D42});
-        bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), 0xFF2D5DA8);
+        card.setPadding(dp(12), dp(8), dp(12), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(CARD);
+        bg.setCornerRadius(dp(26));
+        bg.setStroke(dp(active ? 2 : 1), active ? LIME : LINE);
         card.setBackground(bg);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.bottomMargin = dp(9);
+        card.setElevation(dp(6));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(252), -1);
+        p.setMarginEnd(dp(12));
         card.setLayoutParams(p);
         return card;
+    }
+
+    private ProgressBar bar() {
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        bar.setProgressTintList(ColorStateList.valueOf(LIME));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(LINE));
+        return bar;
+    }
+
+    private Button circle(String glyph, boolean active) {
+        Button b = new Button(this);
+        b.setText(glyph);
+        b.setAllCaps(false);
+        b.setTextSize(17);
+        b.setTextColor(active ? 0xFF141414 : INK);
+        b.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
+        b.setPadding(0, 0, 0, 0);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(active ? LIME : CARD);
+        g.setStroke(dp(1), active ? LIME : LINE);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), g, g));
+        return b;
     }
 
     private Button pill(String label, boolean filled) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(13);
-        b.setTextColor(0xFFFFFFFF);
+        b.setTextSize(12);
         b.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
         b.setPadding(dp(14), 0, dp(14), 0);
-        GradientDrawable g = filled
-                ? new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {SKY, BLUE})
-                : new GradientDrawable();
-        if (!filled) {
-            g.setColor(0xFF102A57);
-            g.setStroke(dp(1), 0xFF2D5DA8);
-        }
-        g.setCornerRadius(dp(999));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), g, g));
+        stylePill(b, filled);
         return b;
+    }
+
+    private void stylePill(Button b, boolean filled) {
+        b.setTextColor(filled ? 0xFF141414 : INK);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(filled ? LIME : CARD);
+        g.setCornerRadius(dp(999));
+        g.setStroke(dp(1), filled ? LIME : LINE);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), g, g));
     }
 
     private TextView text(int sp, int color, boolean bold) {

@@ -354,4 +354,11 @@
     <string name="download_programs_about">Search, download with resume, then install inside Windows.</string>
     <string name="download_open_store">Open store</string>
     <string name="download_center">Downloads</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+    <string name="filter_all">All</string>
+    <string name="filter_active">Downloading</string>
+    <string name="filter_done">Completed</string>
+    <string name="filter_paused">Paused</string>
+    <string name="free_space">%1$s free</string>
 </resources>

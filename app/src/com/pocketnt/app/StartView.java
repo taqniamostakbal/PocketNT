@@ -28,23 +28,23 @@ final class StartView extends View {
         if(leaving<0&&ready&&(now>=1.65f||!moves))leaving=now;
         if(leaving>=0){setAlpha(1-part(now,leaving,leaving+.28f));if(now>=leaving+.28f){post(()->{if(getParent() instanceof ViewGroup)((ViewGroup)getParent()).removeView(this);});return;}}
         float w=getWidth(),h=getHeight(),cx=w/2f,cy=h/2f-30;
-        paint.setShader(new LinearGradient(0,0,w,h,0xFF0D0F12,0xFF171B20,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
+        paint.setShader(new LinearGradient(0,0,w,h,0xFF1A1A1A,0xFF171B20,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
         // Lime ribbon sweeping behind the mark.
         float sweep=soft(t,.05f,.75f);Path ribbon=new Path();float rw=Math.min(w*.72f,620),rh=54;
         ribbon.moveTo(cx-rw/2*sweep,cy-18);ribbon.lineTo(cx+rw/2*sweep,cy-34);ribbon.lineTo(cx+rw/2*sweep-28,cy+rh-34);ribbon.lineTo(cx-rw/2*sweep-28,cy+rh-18);ribbon.close();
         paint.setColor(0xFF1677FF);c.drawPath(ribbon,paint);
         // Pocket window.
         float scale=.82f+.18f*soft(t,.15f,.9f);c.save();c.translate(cx,cy);c.scale(scale,scale);
-        paint.setColor(0xFF111318);c.drawRoundRect(new RectF(-86,-76,86,76),24,24,paint);
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(0xFF343943);c.drawRoundRect(new RectF(-86,-76,86,76),24,24,paint);paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xFF141414);c.drawRoundRect(new RectF(-86,-76,86,76),24,24,paint);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(0xFF3A3A3A);c.drawRoundRect(new RectF(-86,-76,86,76),24,24,paint);paint.setStyle(Paint.Style.FILL);
         int[] colors={0xFF5CC8FF,0xFF2EA8FF,0xFF2EA8FF,0xFF0047FF};
         float[][] pos={{-72,-62},{4,-62},{-72,4},{4,4}};
         for(int i=0;i<4;i++){float k=soft(t,.25f+i*.16f,.75f+i*.16f);float x=pos[i][0]+(1-k)*(i%2==0?-90:90);float y=pos[i][1]+(1-k)*(i<2?-70:70);
             paint.setColor(colors[i]);paint.setAlpha((int)(255*k));c.drawRoundRect(new RectF(x,y,x+68,y+58),14,14,paint);}
         paint.setAlpha(255);c.restore();
-        float word=soft(t,.45f,.95f);paint.setColor(0xFFF7F8F2);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create(getResources().getFont(R.font.cairo),Typeface.BOLD));paint.setTextSize(42);paint.setAlpha((int)(255*word));
+        float word=soft(t,.45f,.95f);paint.setColor(0xFFFFFFFF);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create(getResources().getFont(R.font.cairo),Typeface.BOLD));paint.setTextSize(42);paint.setAlpha((int)(255*word));
         c.drawText("PocketNT",cx,cy+132+(1-word)*24,paint);
-        paint.setColor(0xFFB8BCC4);paint.setTextSize(16);paint.setTypeface(getResources().getFont(R.font.cairo));
+        paint.setColor(0xFFB8B8B8);paint.setTextSize(16);paint.setTypeface(getResources().getFont(R.font.cairo));
         c.drawText("Windows, in your pocket",cx,cy+162+(1-word)*24,paint);paint.setAlpha(255);
         for(int i=0;i<3;i++){float pulse=.45f+.55f*(float)Math.abs(Math.sin(now*3-i*.7));paint.setColor(i==1?0xFF5CC8FF:0xFF1677FF);paint.setAlpha((int)(255*pulse));c.drawCircle(cx-22+i*22,cy+196,5,paint);}
         paint.setAlpha(255);postInvalidateOnAnimation();

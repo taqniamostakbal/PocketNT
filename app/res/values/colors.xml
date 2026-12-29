@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="start">#0D0F12</color>
-    <color name="start_icon">#15181D</color>
-    <color name="ink">#F7F8F2</color>
-    <color name="faint">#B8BCC4</color>
-    <color name="back">#0D0F12</color>
-    <color name="card">#22262E</color>
-    <color name="button">#22262E</color>
-    <color name="accent">#D8FF3E</color>
-    <color name="on_accent">#111318</color>
+    <color name="start">#1A1A1A</color>
+    <color name="start_icon">#202020</color>
+    <color name="ink">#FFFFFF</color>
+    <color name="faint">#B8B8B8</color>
+    <color name="back">#1A1A1A</color>
+    <color name="card">#2B2B2B</color>
+    <color name="button">#2B2B2B</color>
+    <color name="accent">#DFFF00</color>
+    <color name="on_accent">#141414</color>
     <color name="warning">#FBBF24</color>
-    <color name="bar">#14171C</color>
-    <color name="bar_line">#343943</color>
-    <color name="grip">#D8FF3E</color>
-    <color name="grip_line">#22D3EE</color>
-    <color name="log_ink">#F7F8F2</color>
-    <color name="keys">#14171C</color>
+    <color name="bar">#232323</color>
+    <color name="bar_line">#3A3A3A</color>
+    <color name="grip">#DFFF00</color>
+    <color name="grip_line">#DFFF00</color>
+    <color name="log_ink">#FFFFFF</color>
+    <color name="keys">#232323</color>
     <color name="dock">#E614171C</color>
     <color name="dock_line">#FF343943</color>
-    <color name="dock_ink">#F7F8F2</color>
-    <color name="dock_key">#22262E</color>
-    <color name="dock_wheel">#22262E</color>
+    <color name="dock_ink">#FFFFFF</color>
+    <color name="dock_key">#2B2B2B</color>
+    <color name="dock_wheel">#2B2B2B</color>
     <color name="dock_ridge">#99343943</color>
-    <color name="violet">#D8FF3E</color>
+    <color name="violet">#DFFF00</color>
 </resources>

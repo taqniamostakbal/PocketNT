@@ -44,9 +44,9 @@ final class StoreKeyboard extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(dp(8), dp(6), dp(8), dp(8));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xF20D0F12, 0xF2181B20, 0xF2101820});
+                new int[] {0xF21A1A1A, 0xF2242424, 0xF21F1F1F});
         bg.setCornerRadii(new float[] {dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0});
-        bg.setStroke(dp(1), 0xFF343943);
+        bg.setStroke(dp(1), 0xFF3A3A3A);
         setBackground(bg);
         setElevation(dp(8));
         build();
@@ -55,9 +55,9 @@ final class StoreKeyboard extends LinearLayout {
     private void build() {
         removeAllViews();
         TextView handle = new TextView(getContext());
-        handle.setText("⠿  PC Keyboard"); handle.setTextColor(0xFF111318); handle.setTextSize(12);
+        handle.setText("⠿  PC Keyboard"); handle.setTextColor(0xFF141414); handle.setTextSize(12);
         handle.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD); handle.setGravity(Gravity.CENTER);
-        GradientDrawable lime = new GradientDrawable(); lime.setColor(0xFFD8FF3E); lime.setCornerRadius(dp(10)); handle.setBackground(lime);
+        GradientDrawable lime = new GradientDrawable(); lime.setColor(0xFFDFFF00); lime.setCornerRadius(dp(10)); handle.setBackground(lime);
         final float[] down = new float[4];
         handle.setOnTouchListener((v, e) -> {
             View parent = (View) getParent(); if (parent == null) return true;
@@ -82,7 +82,8 @@ final class StoreKeyboard extends LinearLayout {
         bottom.setGravity(Gravity.CENTER);
         bottom.addView(key(arabic ? "EN" : "عربي", 1.4f, () -> { arabic = !arabic; build(); }));
         bottom.addView(key("⌫", 1.2f, listener::backspace));
-        bottom.addView(key("␣", 3.4f, () -> listener.type(" ")));
+        bottom.addView(limeKey("Space ␣", 3.4f, () -> listener.type(" ")));
+        bottom.addView(limeKey("Enter ⏎", 1.8f, listener::hide));
         bottom.addView(key("✕", 1f, listener::clear));
         bottom.addView(key("▾", 1f, listener::hide));
         addView(bottom);
@@ -92,23 +93,61 @@ final class StoreKeyboard extends LinearLayout {
         TextView t = new TextView(getContext());
         t.setText(label);
         t.setTextSize(15);
-        t.setTextColor(0xFFF7F8F2);
+        t.setTextColor(0xFFFFFFFF);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF22262E, 0xFF181B20});
-        g.setCornerRadius(dp(10));
-        g.setStroke(dp(1), 0x66343943);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E), g, g));
+                new int[] {0xFF2B2B2B, 0xFF242424});
+        g.setCornerRadius(dp(12));
+        g.setStroke(dp(1), 0x663A3A3A);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44DFFF00), g, g));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(30), weight);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         t.setLayoutParams(p);
-        t.setOnClickListener(v -> {
-            v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start();
-            tap.run();
-        });
+        pressable(t, tap, label.equals("⌫"));
         return t;
+    }
+
+    private TextView limeKey(String label, float weight, Runnable tap) {
+        TextView t = new TextView(getContext());
+        t.setText(label);
+        t.setTextSize(14);
+        t.setTextColor(0xFF141414);
+        t.setGravity(Gravity.CENTER);
+        t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xFFDFFF00);
+        g.setCornerRadius(dp(12));
+        g.setStroke(dp(1), 0xFFDFFF00);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), g, g));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(36), weight);
+        p.setMargins(dp(2), dp(2), dp(2), dp(2));
+        t.setLayoutParams(p);
+        pressable(t, tap, label.startsWith("Space"));
+        return t;
+    }
+
+    /** Real press: fires on finger down, springs back on release, repeats while held. */
+    private void pressable(TextView t, Runnable tap, boolean repeat) {
+        Runnable[] again = new Runnable[1];
+        again[0] = () -> { tap.run(); t.postDelayed(again[0], 55); };
+        t.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().cancel();
+                v.animate().scaleX(0.9f).scaleY(0.88f).setDuration(45).start();
+                tap.run();
+                if (repeat) t.postDelayed(again[0], 380);
+                return true;
+            }
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                    || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
+                t.removeCallbacks(again[0]);
+                v.animate().scaleX(1f).scaleY(1f).setDuration(240)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(2.4f)).start();
+                return true;
+            }
+            return true;
+        });
     }
 
     void showAnimated() {

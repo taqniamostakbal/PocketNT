@@ -23,15 +23,15 @@ final class VioletDialog {
     private static LinearLayout card(Context ctx,String title){
         LinearLayout card=new LinearLayout(ctx);card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(ctx,14),dp(ctx,12),dp(ctx,14),dp(ctx,12));
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF22262E,0xFF14171C});
-        bg.setCornerRadius(dp(ctx,16));bg.setStroke(dp(ctx,1),0xFF343943);card.setBackground(bg);card.setElevation(dp(ctx,12));
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF2B2B2B,0xFF232323});
+        bg.setCornerRadius(dp(ctx,26));bg.setStroke(dp(ctx,1),0xFF3A3A3A);card.setBackground(bg);card.setElevation(dp(ctx,12));
         LinearLayout ribbon=new LinearLayout(ctx);ribbon.setGravity(Gravity.CENTER_VERTICAL);
         ribbon.setPadding(dp(ctx,10),dp(ctx,5),dp(ctx,10),dp(ctx,5));
-        GradientDrawable lime=new GradientDrawable();lime.setColor(0xFFD8FF3E);lime.setCornerRadii(new float[]{dp(ctx,3),dp(ctx,3),dp(ctx,12),dp(ctx,12),dp(ctx,3),dp(ctx,3),dp(ctx,12),dp(ctx,12)});
+        GradientDrawable lime=new GradientDrawable();lime.setColor(0xFFDFFF00);lime.setCornerRadii(new float[]{dp(ctx,3),dp(ctx,3),dp(ctx,12),dp(ctx,12),dp(ctx,3),dp(ctx,3),dp(ctx,12),dp(ctx,12)});
         ribbon.setBackground(lime);
         ImageView mark=new ImageView(ctx);mark.setImageResource(R.drawable.ic_plump_windows);
         ribbon.addView(mark,new LinearLayout.LayoutParams(dp(ctx,20),dp(ctx,20)));
-        TextView t=Ui.text(ctx,14,0xFF111318,true);t.setText(title);t.setSingleLine();t.setPadding(dp(ctx,7),0,0,0);
+        TextView t=Ui.text(ctx,14,0xFF141414,true);t.setText(title);t.setSingleLine();t.setPadding(dp(ctx,7),0,0,0);
         ribbon.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         card.addView(ribbon,new LinearLayout.LayoutParams(-1,-2));
         return card;
@@ -42,7 +42,7 @@ final class VioletDialog {
             int w=ctx.getResources().getDisplayMetrics().widthPixels;int h=ctx.getResources().getDisplayMetrics().heightPixels;
             d.getWindow().setLayout(Math.min(w-dp(ctx,72),dp(ctx,widthDp)),Math.min(h-dp(ctx,48),-2));}
         card.setAlpha(0f);card.setScaleX(.94f);card.setScaleY(.94f);card.setTranslationY(dp(ctx,10));
-        card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(340).setInterpolator(new android.view.animation.OvershootInterpolator(.7f)).start();
         if(!(ctx instanceof Activity)||!((Activity)ctx).isFinishing())d.show();return d;
     }
     static void show(Context ctx,String title,String message,String positive,Runnable onPositive,String negative){
@@ -56,15 +56,15 @@ final class VioletDialog {
     static void choice(Context ctx,String title,String[] names,int selected,String cancel,IntConsumer pick){
         LinearLayout card=card(ctx,title);Dialog[] holder=new Dialog[1];
         ScrollView scroll=new ScrollView(ctx);scroll.setVerticalScrollBarEnabled(true);scroll.setScrollbarFadingEnabled(false);
-        GradientDrawable thumb=new GradientDrawable();thumb.setColor(0xFFD8FF3E);thumb.setCornerRadius(dp(ctx,4));scroll.setVerticalScrollbarThumbDrawable(thumb);
+        GradientDrawable thumb=new GradientDrawable();thumb.setColor(0xFFDFFF00);thumb.setCornerRadius(dp(ctx,4));scroll.setVerticalScrollbarThumbDrawable(thumb);
         LinearLayout list=new LinearLayout(ctx);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(0,dp(ctx,8),dp(ctx,6),0);
         for(int i=0;i<names.length;i++){
             int index=i;LinearLayout row=new LinearLayout(ctx);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(ctx,10),0,dp(ctx,10),0);
             boolean on=i==selected;
-            GradientDrawable bg=new GradientDrawable();bg.setColor(on?0xFFD8FF3E:0xFF1B1E24);bg.setCornerRadius(dp(ctx,12));bg.setStroke(dp(ctx,1),on?0xFFD8FF3E:0xFF343943);
-            row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E),bg,bg));
-            TextView radio=Ui.text(ctx,15,on?0xFF111318:0xFFD8FF3E,true);radio.setText(on?"●":"○");row.addView(radio);
-            TextView name=Ui.text(ctx,13,on?0xFF111318:Ui.INK,on);name.setText(names[i]);name.setSingleLine();name.setPadding(dp(ctx,9),0,0,0);
+            GradientDrawable bg=new GradientDrawable();bg.setColor(on?0xFFDFFF00:0xFF2B2B2B);bg.setCornerRadius(dp(ctx,12));bg.setStroke(dp(ctx,1),on?0xFFDFFF00:0xFF3A3A3A);
+            row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44DFFF00),bg,bg));
+            TextView radio=Ui.text(ctx,15,on?0xFF141414:0xFFDFFF00,true);radio.setText(on?"●":"○");row.addView(radio);
+            TextView name=Ui.text(ctx,13,on?0xFF141414:Ui.INK,on);name.setText(names[i]);name.setSingleLine();name.setPadding(dp(ctx,9),0,0,0);
             row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(ctx,36));p.bottomMargin=dp(ctx,5);row.setLayoutParams(p);
             row.setOnClickListener(v->{holder[0].dismiss();pick.accept(index);});list.addView(row);
@@ -76,9 +76,9 @@ final class VioletDialog {
         scroll.post(()->scroll.scrollTo(0,Math.max(0,(selected-2)*dp(ctx,41))));
     }
     private static Button pill(Context ctx,String text,boolean filled){
-        Button b=new Button(ctx);b.setText(text);b.setAllCaps(false);b.setTextSize(13);b.setTextColor(filled?0xFF111318:Ui.INK);
+        Button b=new Button(ctx);b.setText(text);b.setAllCaps(false);b.setTextSize(13);b.setTextColor(filled?0xFF141414:Ui.INK);
         b.setTypeface(ctx.getResources().getFont(R.font.cairo),Typeface.BOLD);b.setPadding(dp(ctx,16),0,dp(ctx,16),0);
-        GradientDrawable g=new GradientDrawable();g.setColor(filled?0xFFD8FF3E:0xFF22262E);g.setCornerRadius(dp(ctx,20));g.setStroke(dp(ctx,1),filled?0xFFD8FF3E:0xFF343943);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44D8FF3E),g,g));b.setLayoutParams(new LinearLayout.LayoutParams(-2,dp(ctx,38)));return b;
+        GradientDrawable g=new GradientDrawable();g.setColor(filled?0xFFDFFF00:0xFF2B2B2B);g.setCornerRadius(dp(ctx,20));g.setStroke(dp(ctx,1),filled?0xFFDFFF00:0xFF3A3A3A);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44DFFF00),g,g));b.setLayoutParams(new LinearLayout.LayoutParams(-2,dp(ctx,38)));return b;
     }
 }

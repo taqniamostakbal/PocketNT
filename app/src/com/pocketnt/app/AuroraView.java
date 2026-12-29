@@ -24,9 +24,9 @@ final class AuroraView extends View {
         float w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
         float t = (System.nanoTime() - start) / 1_000_000_000f;
-        blob(canvas, w * (0.18f + 0.08f * (float) Math.sin(t * 0.35f)), h * 0.18f, w * 0.42f, 0x66343943);
-        blob(canvas, w * (0.82f + 0.06f * (float) Math.cos(t * 0.28f)), h * 0.30f, w * 0.38f, 0x6622D3EE);
-        blob(canvas, w * 0.55f, h * (0.92f + 0.08f * (float) Math.sin(t * 0.22f + 2f)), w * 0.46f, 0x5522D3EE);
+        blob(canvas, w * (0.18f + 0.08f * (float) Math.sin(t * 0.35f)), h * 0.18f, w * 0.42f, 0x663A3A3A);
+        blob(canvas, w * (0.82f + 0.06f * (float) Math.cos(t * 0.28f)), h * 0.30f, w * 0.38f, 0x33DFFF00);
+        blob(canvas, w * 0.55f, h * (0.92f + 0.08f * (float) Math.sin(t * 0.22f + 2f)), w * 0.46f, 0x22DFFF00);
         blob(canvas, w * 0.35f, h * 0.72f, w * 0.28f, 0x44FDE047);
         if (running) postInvalidateOnAnimation();
     }
