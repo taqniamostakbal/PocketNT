@@ -186,14 +186,20 @@ public final class StoreActivity extends Activity {
         LinearLayout bannerWords = new LinearLayout(this);
         bannerWords.setOrientation(LinearLayout.VERTICAL);
         bannerWords.setPadding(dp(10), 0, dp(10), 0);
-        TextView bannerTitle = text(15, INK, true);
+        TextView bannerTitle = text(14, INK, true);
+        bannerTitle.setSingleLine();
         bannerTitle.setText(Language.latin(getString(R.string.store_subtitle, Programs.all(this).size())));
         bannerWords.addView(bannerTitle);
         TextView bannerSub = text(11, FAINT, false);
+        bannerSub.setSingleLine();
         bannerSub.setText(getString(R.string.store_search));
         bannerWords.addView(bannerSub);
         banner.addView(bannerWords, new LinearLayout.LayoutParams(0, -2, 1));
-        String[] featured = {"Google Chrome", "Visual Studio Code", "VLC", "Steam", "Telegram", "Blender"};
+        HorizontalScrollView featuredScroll = new HorizontalScrollView(this);
+        featuredScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout featuredRow = new LinearLayout(this);
+        featuredRow.setPadding(dp(2), dp(6), dp(2), dp(2));
+        String[] featured = {"Google Chrome", "Visual Studio Code", "VLC", "Steam", "Telegram", "Blender", "Firefox", "Spotify", "Discord", "Git"};
         for (String name : featured) {
             TextView fchip = text(11, INK, true);
             fchip.setText(name);
@@ -205,11 +211,13 @@ public final class StoreActivity extends Activity {
             fp.setMarginStart(dp(6));
             fchip.setLayoutParams(fp);
             fchip.setOnClickListener(v -> { search.setText(name); search.setSelection(name.length()); });
-            banner.addView(fchip);
+            featuredRow.addView(fchip);
         }
         LinearLayout.LayoutParams bannerP = new LinearLayout.LayoutParams(-1, -2);
         bannerP.topMargin = dp(6);
         page.addView(banner, bannerP);
+        featuredScroll.addView(featuredRow);
+        page.addView(featuredScroll);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setSmoothScrollingEnabled(true);
@@ -217,6 +225,12 @@ public final class StoreActivity extends Activity {
         scroll.setVerticalScrollBarEnabled(true);
         scroll.setScrollbarFadingEnabled(false);
         scroll.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+        GradientDrawable thumb = new GradientDrawable();
+        thumb.setColor(0xFF8B5CF6); thumb.setCornerRadius(dp(4));
+        scroll.setScrollBarThumbDrawable(thumb);
+        GradientDrawable track = new GradientDrawable();
+        track.setColor(0x22000000); track.setCornerRadius(dp(4));
+        scroll.setScrollBarTrackDrawable(track);
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(0, dp(6), dp(8), dp(16));
