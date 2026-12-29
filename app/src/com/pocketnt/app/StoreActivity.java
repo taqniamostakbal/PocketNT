@@ -227,10 +227,10 @@ public final class StoreActivity extends Activity {
         scroll.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         GradientDrawable thumb = new GradientDrawable();
         thumb.setColor(0xFF8B5CF6); thumb.setCornerRadius(dp(4));
-        scroll.setScrollBarThumbDrawable(thumb);
+        scroll.setVerticalScrollbarThumbDrawable(thumb);
         GradientDrawable track = new GradientDrawable();
         track.setColor(0x22000000); track.setCornerRadius(dp(4));
-        scroll.setScrollBarTrackDrawable(track);
+        scroll.setVerticalScrollbarTrackDrawable(track);
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(0, dp(6), dp(8), dp(16));
