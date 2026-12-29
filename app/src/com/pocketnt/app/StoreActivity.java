@@ -42,8 +42,8 @@ import java.util.Map;
  */
 public final class StoreActivity extends Activity {
     private static final int INK = 0xFFFFFFFF, FAINT = 0xFFB8B8B8, VIOLET = 0xFFDFFF00, PINK = 0xFFDFFF00;
-    private static final String[] CATEGORIES = {"", "browser", "office", "media", "graphics", "chat",
-            "dev", "text", "tools", "security", "games", "ai"};
+    private static final String[] CATEGORIES = {"", "tools", "games", "security", "graphics",
+            "dev", "office", "media", "browser", "chat", "text", "ai"};
     private static int catString(String cat) {
         switch (cat) {
             case "browser": return R.string.store_cat_browser;
@@ -96,49 +96,40 @@ public final class StoreActivity extends Activity {
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(14), dp(8), dp(14), dp(8));
+        page.setPadding(dp(12), dp(6), dp(12), dp(6));
 
+        // Top bar exactly as the reference: logo at the right in RTL, search with
+        // Ctrl+K, then one dark pill holding home, downloads, store, start, settings.
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView backBtn = text(18, INK, true);
-        backBtn.setText("\u2039");
-        backBtn.setGravity(Gravity.CENTER);
-        backBtn.setContentDescription(getString(R.string.back));
-        GradientDrawable backBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF2B2B2B, 0xFF232323});
-        backBg.setCornerRadius(dp(20)); backBg.setStroke(dp(1), 0xFF3A3A3A);
-        backBtn.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), backBg, backBg));
-        backBtn.setOnClickListener(v -> onBackPressed());
-        LinearLayout.LayoutParams backP = new LinearLayout.LayoutParams(dp(40), dp(40));
-        backP.setMarginEnd(dp(8));
-        head.addView(backBtn, backP);
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.drawable.ic_plump_windows);
-        head.addView(mark, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        head.addView(mark, new LinearLayout.LayoutParams(dp(34), dp(34)));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(12), 0, dp(12), 0);
-        TextView title = text(19, INK, true);
-        title.setText(R.string.store_title); title.setSingleLine();
+        titles.setPadding(dp(8), 0, dp(8), 0);
+        TextView title = text(17, INK, true);
+        title.setText("PocketNT"); title.setSingleLine();
         titles.addView(title);
-        subtitle = text(11, FAINT, false);
-        subtitle.setText(Language.latin(installed ? getString(R.string.store_subtitle, Programs.all(this).size()) : getString(R.string.store_need_windows)));
+        subtitle = text(9, FAINT, false);
+        subtitle.setText(getString(R.string.store_title));
+        subtitle.setSingleLine();
         titles.addView(subtitle);
-        head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1)); subtitle.setSingleLine();
+        head.addView(titles);
 
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(dp(14), 0, dp(14), 0);
-        box.setBackground(glass(24));
+        box.setPadding(dp(12), 0, dp(12), 0);
+        box.setBackground(glass(999));
         ImageView lens = new ImageView(this);
         lens.setImageResource(R.drawable.ic_search);
         lens.setImageTintList(ColorStateList.valueOf(FAINT));
-        box.addView(lens, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        box.addView(lens, new LinearLayout.LayoutParams(dp(16), dp(16)));
         search = new EditText(this);
         search.setHint(R.string.store_search);
         search.setTextColor(INK);
         search.setHintTextColor(FAINT);
-        search.setTextSize(14);
+        search.setTextSize(12);
         search.setTypeface(getResources().getFont(R.font.cairo));
         search.setBackground(null);
         search.setSingleLine();
@@ -146,34 +137,31 @@ public final class StoreActivity extends Activity {
         search.setShowSoftInputOnFocus(false);
         search.setOnClickListener(v -> showKeyboard(true));
         search.setOnFocusChangeListener((v, has) -> { if (has) showKeyboard(true); });
-        search.setPadding(dp(10), 0, 0, 0);
+        search.setPadding(dp(8), 0, dp(8), 0);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable s) { limit = 60; main.removeCallbacks(refill); main.postDelayed(refill, 140); }
         });
         box.addView(search, new LinearLayout.LayoutParams(0, -1, 1));
-        TextView clearBtn = text(14, FAINT, true);
+        TextView ctrlK = text(9, VIOLET, true);
+        ctrlK.setText("Ctrl + K");
+        ctrlK.setPadding(dp(5), dp(3), dp(5), dp(3));
+        GradientDrawable ctrlBg = new GradientDrawable();
+        ctrlBg.setColor(0xFF1C2410); ctrlBg.setCornerRadius(dp(8)); ctrlBg.setStroke(dp(1), 0xFF4A5A1A);
+        ctrlK.setBackground(ctrlBg);
+        box.addView(ctrlK);
+        TextView clearBtn = text(13, FAINT, true);
         clearBtn.setText("\u2715");
         clearBtn.setGravity(Gravity.CENTER);
         clearBtn.setPadding(dp(6), dp(6), dp(2), dp(6));
         clearBtn.setOnClickListener(v -> search.setText(""));
+        clearBtn.setVisibility(View.GONE);
         box.addView(clearBtn);
-        head.addView(box, new LinearLayout.LayoutParams(dp(205), dp(40)));
-        Button downloads = new Button(this);
-        downloads.setText(R.string.download_center);
-        downloads.setAllCaps(false);
-        downloads.setTextSize(13);
-        downloads.setTextColor(0xFF141414);
-        downloads.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
-        GradientDrawable downloadsBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xFFDFFF00, 0xFFDFFF00});
-        downloadsBg.setCornerRadius(dp(999));
-        downloads.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), downloadsBg, downloadsBg));
-        downloads.setOnClickListener(v -> startActivity(new Intent(this, DownloadCenterActivity.class)));
-        LinearLayout.LayoutParams downloadsP = new LinearLayout.LayoutParams(dp(104), dp(40));
-        downloadsP.setMarginStart(dp(8));
-        head.addView(downloads, downloadsP);
+        LinearLayout.LayoutParams boxP = new LinearLayout.LayoutParams(0, dp(40), 1);
+        boxP.setMarginStart(dp(6)); boxP.setMarginEnd(dp(10));
+        head.addView(box, boxP);
+        head.addView(topNav());
         page.addView(head);
 
         chrome = new LinearLayout(this);
@@ -181,74 +169,12 @@ public final class StoreActivity extends Activity {
         HorizontalScrollView catsScroll = new HorizontalScrollView(this);
         catsScroll.setHorizontalScrollBarEnabled(false);
         catsScroll.setHorizontalFadingEdgeEnabled(false);
-        catsScroll.setFadingEdgeLength(dp(28));
         catsScroll.setClipToPadding(false);
         LinearLayout cats = new LinearLayout(this);
-        cats.setPadding(dp(2), dp(8), dp(2), dp(4));
+        cats.setPadding(dp(2), dp(7), dp(2), dp(3));
         for (String c : CATEGORIES) cats.addView(chip(c));
         catsScroll.addView(cats);
         chrome.addView(catsScroll);
-
-        // Banner: the four panes are the PocketNT mark, deep indigo is the night desktop.
-        LinearLayout banner = new LinearLayout(this);
-        banner.setGravity(Gravity.CENTER_VERTICAL);
-        banner.setPadding(dp(14), dp(5), dp(14), dp(5));
-        GradientDrawable bannerBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xFFDFFF00, 0xFFDFFF00});
-        bannerBg.setCornerRadius(dp(24));
-        bannerBg.setStroke(dp(1), 0xFFDFFF00);
-        banner.setBackground(bannerBg);
-        banner.setElevation(dp(4));
-        ImageView bannerMark = new ImageView(this);
-        bannerMark.setImageResource(R.drawable.ic_plump_windows);
-        banner.addView(bannerMark, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        LinearLayout bannerWords = new LinearLayout(this);
-        bannerWords.setOrientation(LinearLayout.VERTICAL);
-        bannerWords.setPadding(dp(10), 0, dp(10), 0);
-        TextView bannerTitle = text(14, 0xFF141414, true);
-        bannerTitle.setSingleLine();
-        bannerTitle.setText(Language.latin(getString(R.string.store_subtitle, Programs.all(this).size())));
-        bannerWords.addView(bannerTitle);
-        TextView bannerSub = text(11, 0xFF27300F, false);
-        bannerSub.setSingleLine();
-        bannerSub.setText(getString(R.string.store_official, "winget"));
-        bannerWords.addView(bannerSub);
-        banner.addView(bannerWords, new LinearLayout.LayoutParams(0, -2, 1));
-        HorizontalScrollView featuredScroll = new HorizontalScrollView(this);
-        featuredScroll.setHorizontalScrollBarEnabled(false);
-        featuredScroll.setHorizontalFadingEdgeEnabled(false);
-        LinearLayout featuredRow = new LinearLayout(this);
-        featuredRow.setPadding(dp(2), dp(6), dp(2), dp(2));
-        String[] featured = {"Google Chrome", "Visual Studio Code", "VLC", "Steam", "Telegram", "Blender", "Firefox", "Spotify", "Discord", "Git"};
-        for (String name : featured) {
-            ImageView tile = new ImageView(this);
-            tile.setContentDescription(name);
-            tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            tile.setPadding(dp(7), dp(7), dp(7), dp(7));
-            GradientDrawable fg = new GradientDrawable();
-            fg.setColor(0xFFFFFFFF); fg.setCornerRadius(dp(14)); fg.setStroke(dp(1), 0xFF3A3A3A);
-            tile.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44DFFF00), fg, fg));
-            String bundled = "store_" + name.toLowerCase(java.util.Locale.ROOT).replace(" ", "").replace("visualstudiocode", "vscode").replace("googlechrome", "chrome");
-            int bundledRes = getResources().getIdentifier(bundled, "drawable", getPackageName());
-            if (bundledRes != 0) tile.setImageResource(bundledRes);
-            Programs.Program fp0 = null;
-            for (Programs.Program candidate : Programs.all(this)) if (candidate.name.equals(name)) { fp0 = candidate; break; }
-            if (fp0 != null && !fp0.iconName.isEmpty()) {
-                int res = getResources().getIdentifier(fp0.iconName, "drawable", getPackageName());
-                if (res != 0) tile.setImageResource(res); else tile.setImageBitmap(StoreIcons.generated(name));
-            } else if (bundledRes == 0 && fp0 != null) { tile.setImageBitmap(StoreIcons.generated(name)); StoreIcons.load(this, fp0.domain, tile); }
-            else if (bundledRes == 0) tile.setImageBitmap(StoreIcons.generated(name));
-            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(dp(40), dp(40));
-            fp.setMarginStart(dp(7));
-            tile.setLayoutParams(fp);
-            tile.setOnClickListener(v -> { search.setText(name); search.setSelection(name.length()); });
-            featuredRow.addView(tile);
-        }
-        LinearLayout.LayoutParams bannerP = new LinearLayout.LayoutParams(-1, -2);
-        bannerP.topMargin = dp(6);
-        chrome.addView(banner, bannerP);
-        featuredScroll.addView(featuredRow);
-        chrome.addView(featuredScroll);
         page.addView(chrome);
 
         ScrollView scroll = new ScrollView(this);
@@ -263,27 +189,12 @@ public final class StoreActivity extends Activity {
         GradientDrawable track = new GradientDrawable();
         track.setColor(0x22000000); track.setCornerRadius(dp(4));
         scroll.setVerticalScrollbarTrackDrawable(track);
-        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
-            boolean hide = y > dp(90);
-            boolean show = y < dp(24);
-            if ((hide && !chromeHidden) || (show && chromeHidden)) {
-                chromeHidden = hide;
-                chrome.animate().cancel();
-                if (hide) chrome.animate().alpha(0f).translationY(-dp(18)).setDuration(190)
-                        .withEndAction(() -> { if (chromeHidden) chrome.setVisibility(View.GONE); }).start();
-                else { chrome.setVisibility(View.VISIBLE); chrome.setAlpha(0f); chrome.setTranslationY(-dp(18));
-                    chrome.animate().alpha(1f).translationY(0f).setDuration(230)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start(); }
-            }
-            lastScrollY = y;
-        });
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
-        grid.setPadding(0, dp(6), dp(8), dp(16));
+        grid.setPadding(0, dp(4), dp(8), dp(14));
         scroll.addView(grid);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        page.addView(bottomNav());
         whole.addView(page, new FrameLayout.LayoutParams(-1, -1));
         boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
         keyboard = new StoreKeyboard(this, arabic, new StoreKeyboard.Listener() {
@@ -324,42 +235,205 @@ public final class StoreActivity extends Activity {
         out.putString("search", search == null ? "" : search.getText().toString());
     }
 
-    private LinearLayout bottomNav() {
+    private LinearLayout topNav() {
         LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(0, dp(4), 0, 0);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.setPadding(dp(4), dp(4), dp(4), dp(4));
+        GradientDrawable navBg = new GradientDrawable();
+        navBg.setColor(0xFF1E242E); navBg.setCornerRadius(dp(999)); navBg.setStroke(dp(1), 0xFF323A46);
+        nav.setBackground(navBg);
         String[][] items = {{"\u2302", getString(R.string.nav_home)}, {"\u2193", getString(R.string.download_center)},
                 {"\u25a6", getString(R.string.download_open_store)}, {"\u25a4", getString(R.string.apps_title)},
                 {"\u2699", getString(R.string.nav_settings)}};
         for (int i = 0; i < items.length; i++) {
             boolean active = i == 2;
-            LinearLayout item = new LinearLayout(this);
-            item.setOrientation(LinearLayout.VERTICAL);
+            TextView item = text(10, active ? 0xFF141414 : INK, true);
+            item.setText(items[i][1] + "  " + items[i][0]);
+            item.setSingleLine();
             item.setGravity(Gravity.CENTER);
-            TextView circle = text(16, active ? 0xFF141414 : INK, true);
-            circle.setText(items[i][0]);
-            circle.setGravity(Gravity.CENTER);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(active ? VIOLET : 0xFF2B2B2B);
-            g.setStroke(dp(1), active ? VIOLET : 0xFF3A3A3A);
-            circle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), g, g));
-            item.addView(circle, new LinearLayout.LayoutParams(dp(34), dp(34)));
-            TextView label = text(9, active ? VIOLET : FAINT, active);
-            label.setText(items[i][1]);
-            label.setGravity(Gravity.CENTER);
-            item.addView(label);
+            item.setPadding(dp(8), dp(7), dp(8), dp(7));
+            if (active) {
+                GradientDrawable g = new GradientDrawable();
+                g.setColor(VIOLET); g.setCornerRadius(dp(999));
+                item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55000000), g, g));
+            } else {
+                GradientDrawable g = new GradientDrawable();
+                g.setColor(0x00000000); g.setCornerRadius(dp(999));
+                item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33DFFF00), g, g));
+            }
             int index = i;
             item.setOnClickListener(v -> {
-                Ui.press(circle);
+                Ui.press(item);
                 if (index == 0) finish();
                 else if (index == 1) startActivity(new Intent(this, DownloadCenterActivity.class));
                 else if (index == 3) startActivity(new Intent(this, AppsActivity.class));
                 else if (index == 4) startActivity(new Intent(this, MainActivity.class));
             });
-            nav.addView(item, new LinearLayout.LayoutParams(dp(82), -2));
+            nav.addView(item);
         }
         return nav;
+    }
+
+    private View sectionTitle(String titleText) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(2), dp(10), dp(2), dp(6));
+        TextView bar = text(15, VIOLET, true);
+        bar.setText("|");
+        row.addView(bar);
+        TextView t = text(15, INK, true);
+        t.setText(titleText);
+        t.setPadding(dp(6), 0, 0, 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView all = text(11, FAINT, false);
+        all.setText(getString(R.string.store_all) + "  \u2039");
+        all.setOnClickListener(v -> { category = ""; search.setText(""); limit = 60; recreate(); });
+        row.addView(all);
+        return row;
+    }
+
+    private View hero() {
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, dp(4), 0, 0);
+        // Lime hero banner, text at the right in RTL, artwork at the left.
+        LinearLayout banner = new LinearLayout(this);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(18), dp(12), dp(18), dp(12));
+        GradientDrawable bannerBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {0xFFB8E600, 0xFFDFFF00, 0xFFC6F000});
+        bannerBg.setCornerRadius(dp(18));
+        banner.setBackground(bannerBg);
+        banner.setElevation(dp(4));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView big = text(21, 0xFF141414, true);
+        big.setText(getString(R.string.store_hero_title));
+        big.setLineSpacing(0, 1.05f);
+        words.addView(big);
+        TextView sub = text(11, 0xFF27300F, false);
+        sub.setText(getString(R.string.store_hero_sub));
+        sub.setPadding(0, dp(4), 0, dp(8));
+        words.addView(sub);
+        TextView discover = text(12, INK, true);
+        discover.setText(getString(R.string.store_hero_button) + "  \u2190");
+        discover.setGravity(Gravity.CENTER);
+        discover.setPadding(dp(16), dp(7), dp(16), dp(7));
+        GradientDrawable discBg = new GradientDrawable();
+        discBg.setColor(0xFF141414); discBg.setCornerRadius(dp(999));
+        discover.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), discBg, discBg));
+        discover.setOnClickListener(v -> search.requestFocus());
+        LinearLayout discRow = new LinearLayout(this);
+        discRow.addView(discover);
+        words.addView(discRow);
+        TextView trust = text(10, 0xFF27300F, true);
+        trust.setText(Language.latin(getString(R.string.store_hero_trust, Programs.all(this).size())));
+        trust.setPadding(0, dp(9), 0, 0);
+        words.addView(trust);
+        banner.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        FrameLayout art = new FrameLayout(this);
+        ImageView panes = new ImageView(this);
+        panes.setImageResource(R.drawable.ic_plump_windows);
+        FrameLayout.LayoutParams panesP = new FrameLayout.LayoutParams(dp(74), dp(74), Gravity.CENTER);
+        art.addView(panes, panesP);
+        String[] floats = {"Google Chrome", "Visual Studio Code", "Spotify"};
+        int[] spots = {Gravity.TOP | Gravity.LEFT, Gravity.TOP | Gravity.RIGHT, Gravity.BOTTOM | Gravity.LEFT};
+        for (int i = 0; i < floats.length; i++) {
+            ImageView tile = new ImageView(this);
+            tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.setPadding(dp(5), dp(5), dp(5), dp(5));
+            GradientDrawable fg = new GradientDrawable();
+            fg.setColor(0xE6FFFFFF); fg.setCornerRadius(dp(12));
+            tile.setBackground(fg);
+            tile.setElevation(dp(3));
+            for (Programs.Program cand : Programs.all(this)) if (cand.name.equals(floats[i])) {
+                if (!cand.iconName.isEmpty()) {
+                    int res = getResources().getIdentifier(cand.iconName, "drawable", getPackageName());
+                    if (res != 0) tile.setImageResource(res); else tile.setImageBitmap(StoreIcons.generated(floats[i]));
+                } else { tile.setImageBitmap(StoreIcons.generated(floats[i])); StoreIcons.load(this, cand.domain, tile); }
+                break;
+            }
+            art.addView(tile, new FrameLayout.LayoutParams(dp(38), dp(38), spots[i]));
+            tile.setAlpha(0f); tile.setTranslationY(dp(14));
+            tile.animate().alpha(1f).translationY(0f).setStartDelay(160 + i * 110).setDuration(420)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
+        }
+        banner.addView(art, new LinearLayout.LayoutParams(dp(150), dp(118)));
+        LinearLayout.LayoutParams bannerP = new LinearLayout.LayoutParams(0, -2, 1);
+        bannerP.setMarginEnd(dp(10));
+        row.addView(banner, bannerP);
+        // Stats card at the left, real numbers only.
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.VERTICAL);
+        stats.setPadding(dp(14), dp(8), dp(14), dp(8));
+        stats.setBackground(glass(18));
+        TextView statsTitle = text(11, FAINT, true);
+        statsTitle.setText(getString(R.string.store_stats));
+        stats.addView(statsTitle);
+        String[][] rows = {
+            {Language.latin(Programs.all(this).size() + "+"), getString(R.string.store_stats_apps)},
+            {"ARM64", getString(R.string.store_stats_arch)},
+            {"winget", getString(R.string.store_stats_official)}};
+        for (String[] r : rows) {
+            TextView big2 = text(14, INK, true);
+            big2.setText(r[0]);
+            big2.setPadding(0, dp(4), 0, 0);
+            stats.addView(big2);
+            TextView small = text(10, FAINT, false);
+            small.setText(r[1]);
+            stats.addView(small);
+        }
+        long freeGb = new java.io.File(getFilesDir().getAbsolutePath()).getFreeSpace() >> 30;
+        TextView free = text(10, VIOLET, true);
+        free.setText(Language.latin(freeGb + " GB"));
+        free.setPadding(0, dp(4), 0, 0);
+        stats.addView(free);
+        row.addView(stats, new LinearLayout.LayoutParams(dp(148), -1));
+        return row;
+    }
+
+    private View popular() {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(sectionTitle(getString(R.string.store_popular)));
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        String[] names = {"Google Chrome", "Visual Studio Code", "Spotify", "Discord", "Steam", "VLC", "Telegram", "Firefox"};
+        for (String name : names) {
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(dp(6), dp(9), dp(6), dp(7));
+            tile.setBackground(glass(16));
+            ImageView icon = new ImageView(this);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setPadding(dp(5), dp(5), dp(5), dp(5));
+            GradientDrawable fg = new GradientDrawable();
+            fg.setColor(0xFFFFFFFF); fg.setCornerRadius(dp(13));
+            icon.setBackground(fg);
+            for (Programs.Program cand : Programs.all(this)) if (cand.name.equals(name)) {
+                if (!cand.iconName.isEmpty()) {
+                    int res = getResources().getIdentifier(cand.iconName, "drawable", getPackageName());
+                    if (res != 0) icon.setImageResource(res); else icon.setImageBitmap(StoreIcons.generated(name));
+                } else { icon.setImageBitmap(StoreIcons.generated(name)); StoreIcons.load(this, cand.domain, icon); }
+                break;
+            }
+            tile.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
+            TextView label = text(9, INK, false);
+            label.setText(name);
+            label.setSingleLine();
+            label.setGravity(Gravity.CENTER);
+            label.setPadding(0, dp(5), 0, 0);
+            tile.addView(label);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(92), -2);
+            tp.setMarginEnd(dp(8));
+            tile.setLayoutParams(tp);
+            tile.setOnClickListener(v -> { search.setText(name); search.setSelection(name.length()); });
+            row.addView(tile);
+        }
+        scroll.addView(row);
+        wrap.addView(scroll);
+        return wrap;
     }
 
     private View chip(String cat) {
@@ -418,11 +492,15 @@ public final class StoreActivity extends Activity {
             grid.addView(none);
             return;
         }
+        if (want.isEmpty() && category.isEmpty()) {
+            grid.addView(hero());
+            grid.addView(popular());
+            grid.addView(sectionTitle(getString(R.string.store_featured)));
+        }
         int columns = getResources().getConfiguration().screenWidthDp >= 1000 ? 4
-                : getResources().getConfiguration().screenWidthDp >= 700 ? 3 : 2;
+                : getResources().getConfiguration().screenWidthDp >= 540 ? 3 : 2;
         int count = Math.min(shown.size(), limit);
-        if (subtitle != null && installed)
-            subtitle.setText(Language.latin(getString(R.string.store_showing, count, shown.size())));
+
         for (int i = 0; i < count; i += columns) {
             LinearLayout row = new LinearLayout(this);
             for (int j = i; j < Math.min(count, i + columns); j++) {
@@ -478,7 +556,7 @@ public final class StoreActivity extends Activity {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setPadding(dp(12), dp(10), dp(12), dp(10));
-        v.setBackground(glass(26));
+        v.setBackground(glass(18));
         v.setElevation(dp(4));
 
         LinearLayout top = new LinearLayout(this);
@@ -545,11 +623,14 @@ public final class StoreActivity extends Activity {
         action.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
         action.setTextColor(0xFF141414);
         action.setAllCaps(false);
+        action.setTextSize(13);
+        action.setPadding(0, 0, 0, 0);
+        action.setIncludeFontPadding(false);
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[] {VIOLET, 0xFFC6F000});
         pill.setCornerRadius(dp(24));
         action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(36));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(96), dp(38));
         ap.topMargin = dp(8);
         v.addView(action, ap);
         actions.put(p.id, action);

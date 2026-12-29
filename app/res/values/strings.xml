@@ -361,4 +361,14 @@
     <string name="filter_done">Completed</string>
     <string name="filter_paused">Paused</string>
     <string name="free_space">%1$s free</string>
+    <string name="store_hero_title">The best Windows apps\nin one place</string>
+    <string name="store_hero_sub">Download, install and update your favourite programs fast and safely</string>
+    <string name="store_hero_button">Discover now</string>
+    <string name="store_hero_trust">100%% official  ·  Fast downloads  ·  %1$d apps</string>
+    <string name="store_stats">Store statistics</string>
+    <string name="store_stats_apps">apps available</string>
+    <string name="store_stats_arch">native architecture</string>
+    <string name="store_stats_official">official source</string>
+    <string name="store_popular">Popular apps</string>
+    <string name="store_featured">Featured programs</string>
 </resources>
