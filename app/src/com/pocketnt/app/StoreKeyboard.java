@@ -83,7 +83,7 @@ final class StoreKeyboard extends LinearLayout {
         g.setCornerRadius(dp(10));
         g.setStroke(dp(1), 0x668B5CF6);
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55EC4899), g, g));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(36), weight);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(30), weight);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         t.setLayoutParams(p);
         t.setOnClickListener(v -> {

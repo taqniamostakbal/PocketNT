@@ -161,7 +161,7 @@ public final class StoreActivity extends Activity {
 
         HorizontalScrollView catsScroll = new HorizontalScrollView(this);
         catsScroll.setHorizontalScrollBarEnabled(false);
-        catsScroll.setHorizontalFadingEdgeEnabled(true);
+        catsScroll.setHorizontalFadingEdgeEnabled(false);
         catsScroll.setFadingEdgeLength(dp(28));
         catsScroll.setClipToPadding(false);
         LinearLayout cats = new LinearLayout(this);
@@ -197,6 +197,7 @@ public final class StoreActivity extends Activity {
         banner.addView(bannerWords, new LinearLayout.LayoutParams(0, -2, 1));
         HorizontalScrollView featuredScroll = new HorizontalScrollView(this);
         featuredScroll.setHorizontalScrollBarEnabled(false);
+        featuredScroll.setHorizontalFadingEdgeEnabled(false);
         LinearLayout featuredRow = new LinearLayout(this);
         featuredRow.setPadding(dp(2), dp(6), dp(2), dp(2));
         String[] featured = {"Google Chrome", "Visual Studio Code", "VLC", "Steam", "Telegram", "Blender", "Firefox", "Spotify", "Discord", "Git"};
@@ -303,7 +304,15 @@ public final class StoreActivity extends Activity {
                     .toLowerCase(Locale.ROOT);
             if (want.isEmpty() || hay.contains(want)) shown.add(p);
         }
-        shown.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+        java.util.List<String> featuredNames = java.util.Arrays.asList("Google Chrome", "Visual Studio Code", "VLC", "Steam", "Telegram", "Blender", "Firefox", "Spotify", "Discord", "Git", "7-Zip", "LibreOffice");
+        shown.sort((a, b) -> {
+            int fa = featuredNames.indexOf(a.name), fb = featuredNames.indexOf(b.name);
+            if (fa >= 0 || fb >= 0) return Integer.compare(fa < 0 ? 99 : fa, fb < 0 ? 99 : fb);
+            boolean da = !a.name.isEmpty() && Character.isDigit(a.name.charAt(0));
+            boolean db = !b.name.isEmpty() && Character.isDigit(b.name.charAt(0));
+            if (da != db) return da ? 1 : -1;
+            return a.name.compareToIgnoreCase(b.name);
+        });
         grid.removeAllViews();
         status.clear(); bars.clear(); actions.clear();
         if (shown.isEmpty()) {
@@ -413,7 +422,7 @@ public final class StoreActivity extends Activity {
         name.setSingleLine();
         names.addView(name);
         TextView what = text(11, FAINT, false);
-        what.setText("ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()) ? p.whatAr : p.what);
+        what.setText(getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? p.whatAr : p.what);
         what.setSingleLine();
         names.addView(what);
         TextView meta = text(11, 0xFFB79CFF, true);
