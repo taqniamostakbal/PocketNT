@@ -24,6 +24,11 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The Windows images PocketNT is made for. They are on Microsoft's servers, in one file for each language. The app
@@ -231,11 +236,14 @@ final class WindowsImage {
             if (f == null) throw new IOException(FOLDER);
             long at = f.getStatSize(), moved = System.nanoTime();
             if (at > size) at = 0;
+            long[] segments = segmentState(ctx);
+            if (segments != null) at = sum(segments);
             while (at < size) {
                 if (!progress.at(at, size, false)) throw new InterruptedException();
                 final long before = at;
                 try {
-                    at = fetch(f, at, progress);
+                    at = segments != null || before == 0 ? fetchParallel(ctx, f, progress) : fetch(f, at, progress);
+                    segments = segmentState(ctx);
                 } catch (Gone | Full e) {
                     throw e;
                 } catch (IOException e) {
@@ -251,6 +259,7 @@ final class WindowsImage {
                 }
             }
             f.getFileDescriptor().sync();
+            clearSegments(ctx);
         }
         return file;
     }
@@ -299,6 +308,128 @@ final class WindowsImage {
         } finally {
             c.disconnect();
         }
+    }
+
+    private String segmentKey() { return "download segments " + stem; }
+
+    private long[] segmentState(Context ctx) {
+        String saved = ctx.getSharedPreferences("pocketnt", Context.MODE_PRIVATE).getString(segmentKey(), null);
+        if (saved == null) return null;
+        String[] parts = saved.split(",");
+        if (parts.length != 4) return null;
+        long[] out = new long[4];
+        try {
+            for (int i = 0; i < 4; i++) out[i] = Long.parseLong(parts[i]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return out;
+    }
+
+    private void saveSegments(Context ctx, long[] done) {
+        StringBuilder value = new StringBuilder();
+        for (int i = 0; i < done.length; i++) {
+            if (i > 0) value.append(',');
+            value.append(done[i]);
+        }
+        ctx.getSharedPreferences("pocketnt", Context.MODE_PRIVATE).edit()
+                .putString(segmentKey(), value.toString()).apply();
+    }
+
+    private void clearSegments(Context ctx) {
+        ctx.getSharedPreferences("pocketnt", Context.MODE_PRIVATE).edit().remove(segmentKey()).apply();
+    }
+
+    private static long sum(long[] values) {
+        long total = 0;
+        for (long value : values) total += value;
+        return total;
+    }
+
+    /**
+     * Four direct Range connections to Microsoft at once. Segment progress is saved,
+     * so an interrupted image resumes every segment instead of starting again.
+     */
+    private long fetchParallel(Context ctx, ParcelFileDescriptor f, Progress progress)
+            throws IOException, InterruptedException {
+        int count = 4;
+        long each = (size + count - 1) / count;
+        long[] done = segmentState(ctx);
+        if (done == null) done = new long[count];
+        for (int i = 0; i < count; i++) {
+            long length = Math.min(size, (i + 1) * each) - i * each;
+            if (done[i] < 0 || done[i] > length) done[i] = 0;
+        }
+        try {
+            Os.ftruncate(f.getFileDescriptor(), size);
+        } catch (ErrnoException e) {
+            throw new Full(e);
+        }
+        saveSegments(ctx, done);
+        AtomicLong totalDone = new AtomicLong(sum(done));
+        AtomicBoolean cancelled = new AtomicBoolean();
+        List<Thread> threads = new ArrayList<>();
+        List<IOException> failures = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            final int index = i;
+            final long start = i * each;
+            final long end = Math.min(size, start + each);
+            Thread thread = new Thread(() -> {
+                try {
+                    long at = start + done[index];
+                    if (at >= end) return;
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    try {
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(30000);
+                        c.setRequestProperty("User-Agent", "Android");
+                        c.setRequestProperty("Accept-Encoding", "identity");
+                        c.setRequestProperty("Range", "bytes=" + at + "-" + (end - 1));
+                        int code = c.getResponseCode();
+                        if (code == 403 || code == 404 || code == 410) throw new Gone();
+                        if (code != 206 || c.getContentLengthLong() != end - at)
+                            throw new IOException("status " + code + ", length " + c.getContentLengthLong());
+                        try (InputStream in = c.getInputStream()) {
+                            byte[] b = new byte[1 << 18];
+                            for (int n; at < end && (n = in.read(b, 0, (int) Math.min(b.length, end - at))) > 0; ) {
+                                try {
+                                    ByteBuffer buffer = ByteBuffer.wrap(b, 0, n);
+                                    long position = at;
+                                    while (buffer.hasRemaining())
+                                        position += Os.pwrite(f.getFileDescriptor(), buffer, position);
+                                } catch (ErrnoException e) {
+                                    throw new Full(e);
+                                }
+                                at += n;
+                                synchronized (done) {
+                                    done[index] = at - start;
+                                    saveSegments(ctx, done);
+                                }
+                                if (!progress.at(totalDone.addAndGet(n), size, false)) {
+                                    cancelled.set(true);
+                                    return;
+                                }
+                            }
+                        }
+                        if (at < end && !cancelled.get()) throw new IOException("short segment " + index);
+                    } finally {
+                        c.disconnect();
+                    }
+                } catch (IOException e) {
+                    synchronized (failures) { failures.add(e); }
+                }
+            }, "pocketnt-windows-" + i);
+            threads.add(thread);
+        }
+        for (Thread thread : threads) thread.start();
+        for (Thread thread : threads) thread.join();
+        synchronized (done) { saveSegments(ctx, done); }
+        if (cancelled.get()) throw new InterruptedException();
+        for (IOException failure : failures) {
+            if (failure instanceof Gone || failure instanceof Full) throw failure;
+        }
+        if (!failures.isEmpty()) throw failures.get(0);
+        return sum(done);
     }
 
     /** Some of its bytes, which are not checked: that is up to who reads the image. */

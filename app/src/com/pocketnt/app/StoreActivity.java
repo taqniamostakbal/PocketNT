@@ -159,7 +159,21 @@ public final class StoreActivity extends Activity {
         clearBtn.setPadding(dp(6), dp(6), dp(2), dp(6));
         clearBtn.setOnClickListener(v -> search.setText(""));
         box.addView(clearBtn);
-        head.addView(box, new LinearLayout.LayoutParams(dp(280), dp(40)));
+        head.addView(box, new LinearLayout.LayoutParams(dp(250), dp(40)));
+        Button downloads = new Button(this);
+        downloads.setText(R.string.download_center);
+        downloads.setAllCaps(false);
+        downloads.setTextSize(13);
+        downloads.setTextColor(0xFFFFFFFF);
+        downloads.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
+        GradientDrawable downloadsBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {0xFF35B6FF, 0xFF1677FF});
+        downloadsBg.setCornerRadius(dp(999));
+        downloads.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), downloadsBg, downloadsBg));
+        downloads.setOnClickListener(v -> startActivity(new Intent(this, DownloadCenterActivity.class)));
+        LinearLayout.LayoutParams downloadsP = new LinearLayout.LayoutParams(dp(118), dp(40));
+        downloadsP.setMarginStart(dp(8));
+        head.addView(downloads, downloadsP);
         page.addView(head);
 
         chrome = new LinearLayout(this);

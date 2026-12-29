@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.pocketnt.app"
-    android:versionCode="45"
-    android:versionName="0.2.19">
+    android:versionCode="46"
+    android:versionName="0.2.20">
 
     <!-- It needs Android 10 (29); Older has what differs before 12. On older ones it can be installed to say so: OldAndroid. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
@@ -130,6 +130,14 @@
         </provider>
         <activity
             android:name=".StoreActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Apps"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity
+            android:name=".DownloadCenterActivity"
             android:exported="false"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection"
