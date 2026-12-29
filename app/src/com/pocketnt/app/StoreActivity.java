@@ -250,8 +250,8 @@ public final class StoreActivity extends Activity {
         track.setColor(0x22000000); track.setCornerRadius(dp(4));
         scroll.setVerticalScrollbarTrackDrawable(track);
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
-            boolean hide = y > dp(70) && y > oy;
-            boolean show = y < dp(24) || y < oy - dp(6);
+            boolean hide = y > dp(90);
+            boolean show = y < dp(24);
             if ((hide && !chromeHidden) || (show && chromeHidden)) {
                 chromeHidden = hide;
                 chrome.animate().cancel();
