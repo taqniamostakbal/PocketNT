@@ -513,7 +513,7 @@ public final class StoreActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             for (int j = i; j < Math.min(count, i + columns); j++) {
                 View card = card(shown.get(j));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(178), 1);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(202), 1);
                 p.setMargins(dp(5), dp(5), dp(5), dp(5));
                 row.addView(card, p);
                 if (j < 12) Ui.enter(card, j);
@@ -629,7 +629,7 @@ public final class StoreActivity extends Activity {
         state.setPadding(0, dp(5), 0, 0);
         state.setMaxLines(2);
         state.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        v.addView(state, new LinearLayout.LayoutParams(-1, dp(32)));
+        v.addView(state, new LinearLayout.LayoutParams(-1, dp(26)));
         status.put(p.id, state);
 
         Button action = new Button(this);
