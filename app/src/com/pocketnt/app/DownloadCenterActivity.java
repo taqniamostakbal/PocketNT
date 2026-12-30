@@ -18,6 +18,7 @@ import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -133,11 +134,11 @@ public final class DownloadCenterActivity extends Activity {
         sub.setLetterSpacing(0.28f);
         titles.addView(sub);
         head.addView(titles);
-        Button plus = pillButton("+", false);
-        plus.setTextSize(15);
-        plus.setContentDescription(getString(R.string.download_open_store));
+        ImageButton plus = iconButton(R.drawable.ic_add, getString(R.string.download_open_store));
         plus.setOnClickListener(v -> { Ui.press(v); startActivity(new Intent(this, StoreActivity.class)); });
-        head.addView(plus, new LinearLayout.LayoutParams(dp(42), dp(26)));
+        LinearLayout.LayoutParams plusP = new LinearLayout.LayoutParams(dp(44), dp(34));
+        plusP.setMarginStart(dp(4));
+        head.addView(plus, plusP);
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         TextView clock = text(12, INK, false);
         clock.setText(new SimpleDateFormat("h:mm a", Locale.US).format(new Date()));
@@ -148,14 +149,12 @@ public final class DownloadCenterActivity extends Activity {
         TextView battery = text(12, INK, false);
         battery.setText(batteryPercent() + "%");
         head.addView(battery);
-        Button sliders = circleButton("☰", false, 15);
-        sliders.setContentDescription(getString(R.string.nav_settings));
+        ImageButton sliders = iconButton(R.drawable.ic_controls, getString(R.string.nav_settings));
         sliders.setOnClickListener(v -> { Ui.press(v); startActivity(new Intent(this, MainActivity.class)); });
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(31), dp(31));
         sp.setMargins(dp(12), 0, dp(8), 0);
         head.addView(sliders, sp);
-        Button power = circleButton("◉", false, 15);
-        power.setContentDescription(getString(R.string.back));
+        ImageButton power = iconButton(R.drawable.ic_power, getString(R.string.back));
         power.setOnClickListener(v -> { Ui.press(v); finish(); });
         head.addView(power, new LinearLayout.LayoutParams(dp(34), dp(34)));
         return head;
@@ -208,8 +207,7 @@ public final class DownloadCenterActivity extends Activity {
             box.addView(pill);
         }
         outer.addView(box);
-        Button search = circleButton("⌕", false, 17);
-        search.setContentDescription(getString(R.string.store_search));
+        ImageButton search = iconButton(R.drawable.ic_search, getString(R.string.store_search));
         search.setOnClickListener(v -> { Ui.press(v); startActivity(new Intent(this, StoreActivity.class)); });
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(34), dp(34));
         sp.setMarginStart(dp(8));
@@ -428,7 +426,7 @@ public final class DownloadCenterActivity extends Activity {
         else if (windowsRunning) setState(item, "active", prog,
                 gbShort(part) + " / " + gbShort(image.size), "⬇  Downloading", "", true);
         else if (part > 0) setState(item, "paused", prog,
-                gbShort(part) + " / " + gbShort(image.size), "❚❚  Paused", "Resume", true);
+                gbShort(part) + " / " + gbShort(image.size), "❚❚  Paused", "", true);
         else setState(item, "paused", 0, "0 / " + gbShort(image.size),
                 "◷  Waiting", "", false);
         if (item.activePill != null && item.activePill.getTag() instanceof View)
@@ -550,12 +548,13 @@ public final class DownloadCenterActivity extends Activity {
                         at != null ? pairMb(at[0], at[1]) : "Downloading", "⬇  Downloading", "", true); }
             else if (to.isFile()) setState(item, "done", 1000,
                     pairMb(to.length(), to.length()), "✓  Completed", "Just now", true);
-            else if (Download.partial(to) > 0) setState(item, "paused", 0,
-                    mbShort(Download.partial(to)) + " downloaded", "❚❚  Paused", "", true);
+            else if (Download.partial(to) > 0) setState(item, "paused",
+                    Download.knownTotal(to) > 0 ? (int) (1000 * Download.partial(to) / Download.knownTotal(to)) : 0,
+                    pairMb(Download.partial(to), Download.knownTotal(to)), "❚❚  Paused", "", true);
             else setState(item, "paused", 0, "Microsoft official", "◷  Waiting", "", false);
         };
         item.tap = () -> {
-            if (running[0]) { cancel[0] = true; return; }
+            if (running[0] || Download.live(to)) { cancel[0] = true; Download.cancel(to); return; }
             running[0] = true;
             cancel[0] = false;
             item.running = true;
@@ -590,7 +589,10 @@ public final class DownloadCenterActivity extends Activity {
                     running[0] = false;
                     item.running = false;
                     refresh.run();
-                    if (shown != null) Toast.makeText(this, shown, Toast.LENGTH_LONG).show();
+                    if (shown != null) {
+                        item.status.setText(shown);
+                        Toast.makeText(this, shown, Toast.LENGTH_LONG).show();
+                    }
                 });
             }, "pocketnt-library").start();
         };
@@ -607,7 +609,7 @@ public final class DownloadCenterActivity extends Activity {
         icon.setImageResource(R.drawable.store_chrome);
         int iconSize = Math.max(34, Math.min(64, artHeight * 60 / 100));
         icon.setLayoutParams(new FrameLayout.LayoutParams(dp(iconSize), dp(iconSize), Gravity.CENTER));
-        String meta = chrome == null ? "Browser" : "Browser  •  " + chrome.arch
+        String meta = chrome == null ? "Browser" : chrome.arch
                 + (chrome.mb > 0 ? "  •  " + chrome.mb + " MB" : "");
         finishCard(item, art(new int[]{0xFF1A1210, 0xFF2A1A12, 0xFF121A12}, icon, null, item, false),
                 "Chrome", meta);
@@ -625,19 +627,24 @@ public final class DownloadCenterActivity extends Activity {
             item.running = running[0];
             if (store.has(program)) setState(item, "done", 1000,
                     (program.mb > 0 ? program.mb + " MB" : "Installed"), "✓  Completed", "Installed", true);
+            else if (store.downloaded(program)) setState(item, "done", 1000,
+                    pairMb(new File(root, "ProgramData/PocketNT/" + program.file).length(),
+                            new File(root, "ProgramData/PocketNT/" + program.file).length()),
+                    "✓  Completed", "Ready", true);
             else if (store.partial(program) > 0) setState(item, "paused",
                     program.mb > 0 ? (int) (1000 * store.partial(program) / (program.mb * 1048576L)) : 0,
-                    mbShort(store.partial(program)) + " downloaded", "❚❚  Paused", "", true);
+                    pairMb(store.partial(program), program.mb * 1048576L), "❚❚  Paused", "", true);
             else setState(item, "paused", 0, "Queued", "◷  Waiting", "", false);
         };
+        File chromeTo = new File(root, "ProgramData/PocketNT/" + program.file);
         item.tap = () -> {
-            if (running[0]) { cancel[0] = true; return; }
-            if (store.has(program)) { startActivity(new Intent(this, StoreActivity.class)); return; }
+            if (running[0] || Download.live(chromeTo)) { cancel[0] = true; Download.cancel(chromeTo); return; }
+            if (store.has(program) || store.downloaded(program)) { startActivity(new Intent(this, StoreActivity.class)); return; }
             running[0] = true;
             cancel[0] = false;
             item.running = true;
             setState(item, "active", 0, "Starting", "⬇  Downloading", "", true);
-            File to = new File(root, "ProgramData/PocketNT/" + program.file);
+            File to = chromeTo;
             long[] last = {Download.partial(to), System.nanoTime()};
             double[] rate = {0};
             new Thread(() -> {
@@ -668,7 +675,10 @@ public final class DownloadCenterActivity extends Activity {
                     running[0] = false;
                     item.running = false;
                     refresh.run();
-                    if (shown != null) Toast.makeText(this, shown, Toast.LENGTH_LONG).show();
+                    if (shown != null) {
+                        item.status.setText(shown);
+                        Toast.makeText(this, shown, Toast.LENGTH_LONG).show();
+                    }
                     else if (!cancel[0]) Toast.makeText(this, R.string.download_library_ready, Toast.LENGTH_LONG).show();
                 });
             }, "pocketnt-chrome").start();
@@ -768,6 +778,24 @@ public final class DownloadCenterActivity extends Activity {
         bar.setProgressTintList(ColorStateList.valueOf(LIME));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF3D3D3D));
         return bar;
+    }
+
+    /** A real icon button: vector icon, button role for accessibility, label and tooltip. */
+    private ImageButton iconButton(int iconRes, String label) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(iconRes);
+        b.setImageTintList(ColorStateList.valueOf(INK));
+        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        b.setPadding(dp(8), dp(7), dp(8), dp(7));
+        b.setContentDescription(label);
+        b.setTooltipText(label);
+        b.setFocusable(true);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xFF262626);
+        g.setCornerRadius(dp(999));
+        g.setStroke(dp(1), LINE);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), g, g));
+        return b;
     }
 
     private Button circleButton(String glyph, boolean active, int sp) {

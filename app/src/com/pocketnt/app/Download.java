@@ -33,8 +33,26 @@ final class Download {
 
     /** Files downloading right now, whoever started them: screens come and go, downloads do not. */
     private static final java.util.Map<String, long[]> LIVE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> CANCEL = java.util.concurrent.ConcurrentHashMap.newKeySet();
     static boolean live(File to) { return LIVE.containsKey(to.getAbsolutePath()); }
     static long[] liveProgress(File to) { return LIVE.get(to.getAbsolutePath()); }
+    /** Pause whoever is downloading this file, from whichever screen started it. */
+    static void cancel(File to) { CANCEL.add(to.getAbsolutePath()); }
+    /** Total size learned on an earlier try, so a paused card shows a true percent. */
+    static long knownTotal(File to) {
+        try {
+            File f = new File(to.getPath() + ".total");
+            if (f.isFile()) return Long.parseLong(new String(java.nio.file.Files.readAllBytes(f.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8).trim());
+        } catch (Exception ignored) { }
+        return 0;
+    }
+    private static void rememberTotal(File to, long total) {
+        if (total <= 0) return;
+        try { java.nio.file.Files.write(new File(to.getPath() + ".total").toPath(),
+                Long.toString(total).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        catch (Exception ignored) { }
+    }
 
     static File part(File to) { return new File(to.getPath() + ".part"); }
 
@@ -54,15 +72,45 @@ final class Download {
 
     /** Not for the main thread. sha256 is null for a file that is always the newest. */
     static void get(Context ctx, String address, String sha256, File to, Progress progress) throws IOException {
-        if (LIVE.putIfAbsent(to.getAbsolutePath(), new long[] {partial(to), 0}) != null)
+        // Older versions let the server gzip the stream, which range resume cannot
+        // continue (ID1ID2 error). A gzip-magic partial of a non-gzip file is corrupt:
+        // drop it and start clean instead of appending to it forever.
+        if (!address.endsWith(".gz") && !address.endsWith(".tgz")) {
+            for (File stale : new File[] {part(to), segment(to, 0)}) {
+                try (InputStream in = new FileInputStream(stale)) {
+                    if (in.read() == 0x1f && in.read() == 0x8b) {
+                        part(to).delete();
+                        for (int i = 0; i < 4; i++) segment(to, i).delete();
+                        new File(to.getPath() + ".total").delete();
+                        break;
+                    }
+                } catch (Exception ignored) { }
+            }
+        }
+        // Already whole on disk: never download a second copy over it.
+        if (to.isFile() && to.length() > 0 && (sha256 == null || sha256.contentEquals(hash(to)))) {
+            progress.at(to.length(), to.length());
+            return;
+        }
+        // A previous try may still be stopping after Pause. Wait for it to let go
+        // of the file, then resume, instead of failing silently as the old code did.
+        for (int i = 0; LIVE.containsKey(to.getAbsolutePath()) && i < 150; i++) {
+            try { Thread.sleep(100); } catch (InterruptedException e) {
+                Thread.currentThread().interrupt(); throw new IOException("cancelled");
+            }
+        }
+        if (LIVE.putIfAbsent(to.getAbsolutePath(), new long[] {partial(to), knownTotal(to)}) != null)
             throw new IOException("already downloading");
+        CANCEL.remove(to.getAbsolutePath());
         try {
             getInner(ctx, address, sha256, to, (done, all) -> {
                 LIVE.put(to.getAbsolutePath(), new long[] {done, all});
-                return progress.at(done, all);
+                if (all > 0) rememberTotal(to, all);
+                return !CANCEL.contains(to.getAbsolutePath()) && progress.at(done, all);
             });
         } finally {
             LIVE.remove(to.getAbsolutePath());
+            CANCEL.remove(to.getAbsolutePath());
         }
     }
 
@@ -73,6 +121,7 @@ final class Download {
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         try {
             c.setRequestProperty("User-Agent", "PocketNT");
+            c.setRequestProperty("Accept-Encoding", "identity");
             c.setConnectTimeout(20000);
             c.setReadTimeout(30000);
             if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
@@ -119,6 +168,7 @@ final class Download {
         HttpURLConnection probe = (HttpURLConnection) new URL(address).openConnection();
         try {
             probe.setRequestProperty("User-Agent", "PocketNT");
+            probe.setRequestProperty("Accept-Encoding", "identity");
             probe.setConnectTimeout(20000);
             probe.setReadTimeout(30000);
             probe.setRequestProperty("Range", "bytes=0-0");
@@ -151,14 +201,27 @@ final class Download {
                     HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
                     try {
                         c.setRequestProperty("User-Agent", "PocketNT");
+            c.setRequestProperty("Accept-Encoding", "identity");
                         c.setConnectTimeout(20000);
                         c.setReadTimeout(30000);
                         c.setRequestProperty("Range", "bytes=" + (start + have) + "-" + (end - 1));
-                        if (c.getResponseCode() != 206) throw new IOException("range " + c.getResponseCode());
+                        int code = c.getResponseCode();
+                        if (code == 416 && have >= end - start) return;
+                        if (code != 206 && code != 200) throw new IOException("range " + code);
                         try (InputStream in = c.getInputStream();
-                             OutputStream out = new FileOutputStream(segment, have > 0)) {
+                             OutputStream out = new FileOutputStream(segment, code == 206 && have > 0)) {
                             byte[] b = new byte[1 << 18];
-                            long left = end - start - have;
+                            if (code == 200) {
+                                // Server ignored Range: skip to this segment, write it whole.
+                                long skip = start;
+                                while (skip > 0) {
+                                    long skipped = in.skip(Math.min(skip, 1 << 18));
+                                    if (skipped <= 0) { if (in.read() < 0) break; skipped = 1; }
+                                    skip -= skipped;
+                                }
+                                done.addAndGet(-have);
+                            }
+                            long left = code == 200 ? end - start : end - start - have;
                             for (int n; left > 0 && (n = in.read(b, 0, (int) Math.min(b.length, left))) > 0; ) {
                                 out.write(b, 0, n);
                                 left -= n;

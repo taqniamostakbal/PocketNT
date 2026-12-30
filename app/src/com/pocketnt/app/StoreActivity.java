@@ -96,7 +96,7 @@ public final class StoreActivity extends Activity {
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(12), dp(6), dp(12), dp(6));
+        page.setPadding(dp(64), dp(6), dp(12), dp(6));  // left room for the side bubble, expanded or not
 
         // Top bar exactly as the reference: logo at the right in RTL, search with
         // Ctrl+K, then one dark pill holding home, downloads, store, start, settings.
@@ -178,6 +178,7 @@ public final class StoreActivity extends Activity {
         page.addView(chrome);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         scroll.setSmoothScrollingEnabled(true);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         scroll.setVerticalScrollBarEnabled(true);
@@ -191,8 +192,8 @@ public final class StoreActivity extends Activity {
         scroll.setVerticalScrollbarTrackDrawable(track);
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
-        grid.setPadding(0, dp(4), dp(8), dp(14));
-        scroll.addView(grid);
+        grid.setPadding(dp(2), dp(4), dp(10), dp(14));
+        scroll.addView(grid, new ScrollView.LayoutParams(-1, -2));
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         whole.addView(page, new FrameLayout.LayoutParams(-1, -1));
@@ -285,16 +286,20 @@ public final class StoreActivity extends Activity {
     private View sectionTitle(String titleText) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(2), dp(10), dp(2), dp(6));
+        row.setPadding(dp(8), dp(10), dp(8), dp(6));
         TextView bar = text(15, VIOLET, true);
         bar.setText("|");
         row.addView(bar);
         TextView t = text(15, INK, true);
         t.setText(titleText);
-        t.setPadding(dp(6), 0, 0, 0);
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(dp(6), 0, dp(6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView all = text(11, FAINT, false);
         all.setText(getString(R.string.store_all) + "  \u2039");
+        all.setSingleLine();
+        all.setPadding(dp(6), dp(4), dp(6), dp(4));
         all.setOnClickListener(v -> { category = ""; search.setText(""); limit = 60; recreate(); });
         row.addView(all);
         return row;
@@ -314,7 +319,7 @@ public final class StoreActivity extends Activity {
         banner.setElevation(dp(4));
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView big = text(21, 0xFF141414, true);
+        TextView big = text(19, 0xFF141414, true);
         big.setText(getString(R.string.store_hero_title));
         big.setLineSpacing(0, 1.05f);
         words.addView(big);
@@ -513,7 +518,7 @@ public final class StoreActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             for (int j = i; j < Math.min(count, i + columns); j++) {
                 View card = card(shown.get(j));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(202), 1);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(196), 1);
                 p.setMargins(dp(5), dp(5), dp(5), dp(5));
                 row.addView(card, p);
                 if (j < 12) Ui.enter(card, j);
@@ -588,38 +593,41 @@ public final class StoreActivity extends Activity {
         badgeBg.setStroke(dp(1), 0xFF3A3A3A);
         badge.setBackground(badgeBg);
         badge.setElevation(dp(3));
-        top.addView(badge, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        top.addView(badge, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(dp(10), 0, dp(6), 0);
-        TextView name = text(14, INK, true);
+        TextView name = text(13, INK, true);
         name.setText(p.name);
-        name.setSingleLine();
+        name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setLineSpacing(0, 1.05f);
         names.addView(name);
         TextView what = text(11, FAINT, false);
         what.setText(getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? p.whatAr : p.what);
         what.setSingleLine();
         what.setEllipsize(android.text.TextUtils.TruncateAt.END);
         names.addView(what);
-        TextView meta = text(11, 0xFFDFFF00, true);
-        meta.setText(Language.latin(p.arch + (p.mb > 0 ? "  ·  " + getString(R.string.program_size, p.mb) : "")));
+        TextView meta = text(10, 0xFFDFFF00, true);
+        meta.setSingleLine();
+        meta.setText(Language.latin(p.arch + (p.mb > 0 ? "  ·  " + p.mb + " MB" : "")));
         names.addView(meta);
         top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         v.addView(top);
 
-        TextView official = text(10, FAINT, false);
-        official.setText(getString(R.string.store_official, p.host()));
+        TextView official = text(9, FAINT, false);
+        official.setText(Language.latin(p.host()));
         official.setPadding(0, dp(6), 0, 0);
         official.setSingleLine();
         official.setEllipsize(android.text.TextUtils.TruncateAt.END);
         v.addView(official);
 
+        v.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         bar.setProgressTintList(ColorStateList.valueOf(VIOLET));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x33FFFFFF));
-        bar.setVisibility(View.INVISIBLE);
+        bar.setVisibility(View.GONE);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(8));
         bp.topMargin = dp(10);
         v.addView(bar, bp);
@@ -627,9 +635,10 @@ public final class StoreActivity extends Activity {
 
         TextView state = text(11, FAINT, false);
         state.setPadding(0, dp(5), 0, 0);
-        state.setMaxLines(2);
+        state.setSingleLine();
         state.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        v.addView(state, new LinearLayout.LayoutParams(-1, dp(26)));
+        state.setVisibility(View.GONE);
+        v.addView(state, new LinearLayout.LayoutParams(-1, -2));
         status.put(p.id, state);
 
         Button action = new Button(this);
@@ -663,6 +672,7 @@ public final class StoreActivity extends Activity {
         if (action == null || state == null) return;
         if (running.containsKey(p.id) || Programs.active(p.id)) {
             action.setText(R.string.work_pause);
+            state.setVisibility(View.VISIBLE);
             long[] at = Programs.progressOf(p.id);
             if (at != null && at[1] > 0) {
                 bars.get(p.id).setVisibility(View.VISIBLE);
@@ -672,34 +682,30 @@ public final class StoreActivity extends Activity {
             }
             return;
         }
-        bars.get(p.id).setVisibility(View.INVISIBLE);
-        state.setVisibility(View.VISIBLE);
-        if (!installed) {
-            action.setText(R.string.store_install);
-            action.setAlpha(1f);
-            state.setText("");
-        } else if (store.has(p)) {
+        if (store.has(p)) {
             action.setText(R.string.store_open);
             state.setText(R.string.store_installed);
+        } else if (store.downloaded(p)) {
+            action.setText(R.string.store_install);
+            state.setText(R.string.download_library_ready);
         } else if (store.partial(p) > 0) {
             action.setText(R.string.store_resume);
             state.setText(Language.latin(getString(R.string.store_paused, (int) (store.partial(p) >> 20))));
         } else {
             action.setText(R.string.store_install);
-            state.setText(Language.latin(p.mb > 0 ? getString(R.string.program_about, p.host(), p.mb, p.needs) : getString(R.string.store_about_plain, p.host())));
+            state.setText("");
         }
+        boolean showState = state.getText().length() > 0;
+        state.setVisibility(showState ? View.VISIBLE : View.GONE);
+        bars.get(p.id).setVisibility(store.partial(p) > 0 && !store.has(p) ? View.VISIBLE : View.GONE);
+        if (store.partial(p) > 0 && p.mb > 0)
+            bars.get(p.id).setProgress((int) Math.min(1000, 1000 * store.partial(p) / (p.mb * 1048576L)));
     }
 
     private void tap(Programs.Program p) {
         Programs busy = running.get(p.id);
         if (busy != null) { busy.cancel(); return; }
         if (Programs.active(p.id)) { Programs.cancelActive(p.id); return; }
-        if (!installed) {
-            VioletDialog.show(this, p.name, getString(R.string.store_need_windows),
-                    getString(R.string.store_go_setup),
-                    () -> startActivity(new Intent(this, MainActivity.class)), getString(R.string.close));
-            return;
-        }
         if (store.has(p)) {
             String exe = store.openPath(p);
             if (exe != null) { startActivity(ProgramActivity.starter(this, exe)); return; }
@@ -714,6 +720,7 @@ public final class StoreActivity extends Activity {
         running.put(p.id, job);
         bars.get(p.id).setVisibility(View.VISIBLE);
         bars.get(p.id).setProgress(0);
+        status.get(p.id).setVisibility(View.VISIBLE);
         status.get(p.id).setText(R.string.program_loading);
         refresh(p);
         job.download(p, new Programs.Listener() {
@@ -731,17 +738,26 @@ public final class StoreActivity extends Activity {
             @Override public void downloaded(Programs.Program x, String line) {
                 main.post(() -> {
                     running.remove(x.id);
+                    installed = Session.get(StoreActivity.this).kernel.installed();
                     refresh(x);
-                    startActivity(ProgramActivity.starter(StoreActivity.this,
-                            "C:\\Windows\\System32\\cmd.exe\t/c\t" + line));
+                    if (installed) {
+                        startActivity(ProgramActivity.starter(StoreActivity.this,
+                                "C:\\Windows\\System32\\cmd.exe\t/c\t" + line));
+                    } else {
+                        status.get(x.id).setVisibility(View.VISIBLE);
+                        status.get(x.id).setText(R.string.download_library_ready);
+                        Toast.makeText(StoreActivity.this, R.string.download_library_ready,
+                                Toast.LENGTH_LONG).show();
+                    }
                 });
             }
             @Override public void failed(Programs.Program x, String why, boolean kept) {
                 main.post(() -> {
                     running.remove(x.id);
                     refresh(x);
-                    if (kept) status.get(x.id).setText(R.string.store_failed);
-                    else Toast.makeText(StoreActivity.this, why, Toast.LENGTH_LONG).show();
+                    status.get(x.id).setVisibility(View.VISIBLE);
+                    status.get(x.id).setText(kept ? getString(R.string.store_failed) : why);
+                    if (!kept) Toast.makeText(StoreActivity.this, why, Toast.LENGTH_LONG).show();
                 });
             }
         });

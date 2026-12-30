@@ -192,6 +192,12 @@ final class Programs {
         return null;
     }
 
+    /** The whole installer is already here, waiting for Windows to install it. */
+    boolean downloaded(Program p) {
+        File to = new File(root, "ProgramData/PocketNT/" + p.file);
+        return to.isFile() && to.length() > 0;
+    }
+
     long partial(Program p) {
         return Download.partial(new File(root, "ProgramData/PocketNT/" + p.file));
     }
