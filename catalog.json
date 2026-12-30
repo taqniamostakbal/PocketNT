@@ -8196,7 +8196,7 @@
 "whatAr": "أدوات",
 "cat": "tools",
 "arch": "x64",
-"kind": "msi",
+"kind": "exe",
 "file": "hp-hpclick.exe",
 "exeName": "HPClick.exe",
 "nested": "",

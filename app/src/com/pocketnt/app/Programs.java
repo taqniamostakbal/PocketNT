@@ -294,7 +294,11 @@ final class Programs {
         s.append("set Z=\"%ProgramFiles%\\7-Zip\\7z.exe\"\r\n");
         s.append("title Installing ").append(p.name).append("\r\n");
         s.append("echo.\r\necho   Installing ").append(p.name).append(". This window closes by itself when it is done.\r\necho.\r\n");
-        switch (p.kind) {
+        String kind = p.kind;
+        String lowerFile = p.file.toLowerCase(java.util.Locale.ROOT);
+        if (lowerFile.endsWith(".zip") || lowerFile.endsWith(".7z")) kind = "zip";
+        if (lowerFile.endsWith(".msi")) kind = "msi";
+        switch (kind) {
             case "zip": case "portable":
                 if (p.file.endsWith(".exe")) {  // a single portable program file
                     s.append("md \"%ProgramFiles%\\").append(dir).append("\" 2>nul\r\n");
@@ -322,23 +326,50 @@ final class Programs {
                     s.append("rd /s /q \"").append(p.id).append("-tmp\" 2>nul\r\n");
                 }
                 break;
-            case "msi": case "wix":
+            case "msi":
                 s.append("msiexec /i \"").append(p.file).append("\" /quiet /norestart\r\n");
                 break;
-            default:  // exe, inno, nullsoft, burn: the maker's installer with its silent switches
-                String silent = p.silent.isEmpty() ? "/S" : p.silent.replace("\"", "");
-                s.append("\"").append(p.file).append("\" ").append(silent).append("\r\n");
+            case "wix":
+                if (p.file.toLowerCase(java.util.Locale.ROOT).endsWith(".msi"))
+                    s.append("msiexec /i \"").append(p.file).append("\" /quiet /norestart\r\n");
+                else
+                    s.append("\"").append(p.file).append("\" ")
+                     .append(p.silent.isEmpty() ? "/quiet /norestart" : p.silent.replace("\"", "")).append("\r\n");
                 break;
+            default:  // exe, inno, nullsoft, burn: the maker's installer, silent by kind
+                String silent = p.silent;
+                if (silent.isEmpty()) {
+                    switch (p.kind) {
+                        case "inno": silent = "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"; break;
+                        case "burn": silent = "/quiet /norestart"; break;
+                        default: silent = "/S"; break;  // nullsoft and plain exe
+                    }
+                }
+                s.append("\"").append(p.file).append("\" ").append(silent.replace("\"", "")).append("\r\n");
+                break;
+        }
+        // Lethal honesty: a failed installer must never write .done or lose the
+        // downloaded file. 3010 and 1641 mean success, restart needed.
+        if (!kind.equals("zip") && !kind.equals("portable")) {
+            s.append("set RC=%ERRORLEVEL%\r\n");
+            s.append("if not \"%RC%\"==\"0\" if not \"%RC%\"==\"3010\" if not \"%RC%\"==\"1641\" goto failed\r\n");
         }
         // Find the real program file wherever the installer put it, then shortcut it.
         s.append("set FOUND=\r\n");
         s.append("if exist \"%ProgramFiles%\\").append(dir).append("\\").append(p.exeName)
          .append("\" set FOUND=%ProgramFiles%\\").append(dir).append("\\").append(p.exeName).append("\r\n");
-        s.append("if not defined FOUND for /d %%d in (\"%ProgramFiles%\\*\") do if exist \"%%d\\").append(p.exeName)
-         .append("\" set FOUND=%%d\\").append(p.exeName).append("\r\n");
-        s.append("if not defined FOUND for /d %%d in (\"%ProgramFiles(x86)%\\*\") do if exist \"%%d\\").append(p.exeName)
-         .append("\" set FOUND=%%d\\").append(p.exeName).append("\r\n");
-        s.append("if not defined FOUND for /d %%d in (\"%ProgramFiles%\\*\") do for %%f in (\"%%d\\*.exe\") do if not defined FOUND set FOUND=%%f\r\n");
+        // Generic names (3.exe, runtime.exe) match other programs: only the
+        // program's own folder may vouch for them, never a global search.
+        String base = p.exeName.toLowerCase(java.util.Locale.ROOT);
+        boolean generic = base.matches("[0-9.]+\\.exe")
+                || java.util.Arrays.asList("runtime.exe", "cli.exe", "sdk.exe", "beta.exe",
+                        "preview.exe", "canary.exe", "x86.exe", "arm64.exe", "setup.exe").contains(base);
+        if (!generic) {
+            s.append("if not defined FOUND for /d %%d in (\"%ProgramFiles%\\*\") do if exist \"%%d\\").append(p.exeName)
+             .append("\" set FOUND=%%d\\").append(p.exeName).append("\r\n");
+            s.append("if not defined FOUND for /d %%d in (\"%ProgramFiles(x86)%\\*\") do if exist \"%%d\\").append(p.exeName)
+             .append("\" set FOUND=%%d\\").append(p.exeName).append("\r\n");
+        }
         s.append("if not defined FOUND echo   Installed. Open it from the Start menu in Windows.\r\n");
         s.append("if not defined FOUND echo ok>") .append(p.id).append(".done\r\nif not defined FOUND exit /b 0\r\n");
         s.append("powershell -NoProfile -Command \"$s = New-Object -ComObject WScript.Shell; foreach ($d in 'Desktop', 'Programs') { $l = $s.CreateShortcut((Join-Path ([Environment]::GetFolderPath($d)) '")

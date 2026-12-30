@@ -33,6 +33,38 @@ final class Ui {
             .withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(260)
                 .setInterpolator(new OvershootInterpolator(2.2f)).start()).start();
     }
+    /** The one navigation of the whole app: same pill, same order, every screen.
+     *  0 home, 1 downloads, 2 store, 3 apps, 4 settings. */
+    static android.widget.LinearLayout topNav(android.app.Activity a,int active){
+        android.widget.LinearLayout nav=new android.widget.LinearLayout(a);
+        nav.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        nav.setPadding(dp(a,4),dp(a,4),dp(a,4),dp(a,4));
+        GradientDrawable bg=new GradientDrawable();bg.setColor(0xFF1E242E);bg.setCornerRadius(dp(a,999));bg.setStroke(dp(a,1),0xFF323A46);
+        nav.setBackground(bg);
+        String[][] items={{"⌂",a.getString(R.string.nav_home)},{"↓",a.getString(R.string.download_center)},
+            {"▦",a.getString(R.string.download_open_store)},{"▤",a.getString(R.string.apps_title)},
+            {"⚙",a.getString(R.string.nav_settings)}};
+        for(int i=0;i<items.length;i++){
+            boolean on=i==active;
+            TextView item=text(a,10,on?0xFF141414:INK,true);
+            item.setText(items[i][1]+"  "+items[i][0]);
+            item.setSingleLine();item.setGravity(android.view.Gravity.CENTER);
+            item.setPadding(dp(a,8),dp(a,7),dp(a,8),dp(a,7));
+            item.setContentDescription(items[i][1]);
+            GradientDrawable g=new GradientDrawable();g.setColor(on?VIOLET:0x00000000);g.setCornerRadius(dp(a,999));
+            item.setBackground(new RippleDrawable(ColorStateList.valueOf(on?0x55000000:0x33DFFF00),g,g));
+            int index=i;
+            item.setOnClickListener(v->{press(item);
+                if(index==active)return;
+                if(index==0)a.finish();
+                else if(index==1)a.startActivity(new android.content.Intent(a,DownloadCenterActivity.class));
+                else if(index==2)a.startActivity(new android.content.Intent(a,StoreActivity.class));
+                else if(index==3)a.startActivity(new android.content.Intent(a,AppsActivity.class));
+                else a.startActivity(new android.content.Intent(a,MainActivity.class));});
+            nav.addView(item);
+        }
+        return nav;
+    }
     static void pageIn(View v){
         v.setAlpha(0f);v.setTranslationY(dp(v.getContext(),20));
         v.animate().alpha(1f).translationY(0f).setDuration(340)

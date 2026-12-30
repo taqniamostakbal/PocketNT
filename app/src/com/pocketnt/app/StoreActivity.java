@@ -244,44 +244,7 @@ public final class StoreActivity extends Activity {
         out.putString("search", search == null ? "" : search.getText().toString());
     }
 
-    private LinearLayout topNav() {
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setPadding(dp(4), dp(4), dp(4), dp(4));
-        GradientDrawable navBg = new GradientDrawable();
-        navBg.setColor(0xFF1E242E); navBg.setCornerRadius(dp(999)); navBg.setStroke(dp(1), 0xFF323A46);
-        nav.setBackground(navBg);
-        String[][] items = {{"\u2302", getString(R.string.nav_home)}, {"\u2193", getString(R.string.download_center)},
-                {"\u25a6", getString(R.string.download_open_store)}, {"\u25a4", getString(R.string.apps_title)},
-                {"\u2699", getString(R.string.nav_settings)}};
-        for (int i = 0; i < items.length; i++) {
-            boolean active = i == 2;
-            TextView item = text(10, active ? 0xFF141414 : INK, true);
-            item.setText(items[i][1] + "  " + items[i][0]);
-            item.setSingleLine();
-            item.setGravity(Gravity.CENTER);
-            item.setPadding(dp(8), dp(7), dp(8), dp(7));
-            if (active) {
-                GradientDrawable g = new GradientDrawable();
-                g.setColor(VIOLET); g.setCornerRadius(dp(999));
-                item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55000000), g, g));
-            } else {
-                GradientDrawable g = new GradientDrawable();
-                g.setColor(0x00000000); g.setCornerRadius(dp(999));
-                item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33DFFF00), g, g));
-            }
-            int index = i;
-            item.setOnClickListener(v -> {
-                Ui.press(item);
-                if (index == 0) finish();
-                else if (index == 1) startActivity(new Intent(this, DownloadCenterActivity.class));
-                else if (index == 3) startActivity(new Intent(this, AppsActivity.class));
-                else if (index == 4) startActivity(new Intent(this, MainActivity.class));
-            });
-            nav.addView(item);
-        }
-        return nav;
-    }
+    private LinearLayout topNav() { return Ui.topNav(this, 2); }
 
     private View sectionTitle(String titleText) {
         LinearLayout row = new LinearLayout(this);

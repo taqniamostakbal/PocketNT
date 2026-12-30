@@ -84,6 +84,11 @@ public final class DownloadCenterActivity extends Activity {
             return WindowInsets.CONSUMED;
         });
         page.addView(head());
+        LinearLayout navRow = new LinearLayout(this);
+        navRow.setGravity(Gravity.CENTER);
+        navRow.setPadding(0, dp(4), 0, 0);
+        navRow.addView(Ui.topNav(this, 1));
+        page.addView(navRow);
         page.addView(filters());
 
         HorizontalScrollView scroll = new HorizontalScrollView(this);
@@ -105,7 +110,6 @@ public final class DownloadCenterActivity extends Activity {
         for (int i = 0; i < row.getChildCount(); i++) Ui.enter(row.getChildAt(i), i);
         scroll.addView(row);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        page.addView(bottomNav());
         page.addView(footer());
         setContentView(page);
         Ui.pageIn(page);
@@ -698,47 +702,6 @@ public final class DownloadCenterActivity extends Activity {
         setState(item, "paused", 0, "4 connections  •  Resume", "⬇  Open the store", "", true);
         item.tap = () -> startActivity(new Intent(this, StoreActivity.class));
         return item.card;
-    }
-
-    private LinearLayout bottomNav() {
-        LinearLayout nav = new LinearLayout(this);
-        nav.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setPadding(0, dp(2), 0, 0);
-        nav.addView(new View(this), new LinearLayout.LayoutParams(dp(104), 1));
-        LinearLayout center = new LinearLayout(this);
-        center.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        center.setGravity(Gravity.CENTER);
-        center.addView(navItem("⌂", "Home", false, v -> finish()));
-        center.addView(navItem("⬇", "Downloads", true, v -> { }));
-        center.addView(navItem("▤", "Library", false,
-                v -> startActivity(new Intent(this, AppsActivity.class))));
-        center.addView(navItem("▦", "Files", false,
-                v -> startActivity(new Intent(this, AppsActivity.class))));
-        center.addView(navItem("⚙", "Settings", false,
-                v -> startActivity(new Intent(this, MainActivity.class))));
-        nav.addView(center, new LinearLayout.LayoutParams(0, -2, 1));
-        Button manage = pillButton("☰  Manage", true);
-        manage.setTextSize(12);
-        manage.setOnClickListener(v -> { Ui.press(v); startActivity(new Intent(this, StoreActivity.class)); });
-        nav.addView(manage, new LinearLayout.LayoutParams(dp(104), dp(32)));
-        return nav;
-    }
-
-    private LinearLayout navItem(String glyph, String label, boolean active, View.OnClickListener tap) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        Button circle = circleButton(glyph, active, active ? 18 : 16);
-        circle.setOnClickListener(v -> { Ui.press(circle); tap.onClick(v); });
-        int size = active ? 33 : 29;
-        item.addView(circle, new LinearLayout.LayoutParams(dp(size), dp(size)));
-        TextView name = text(10, active ? LIME : FAINT, active);
-        name.setText(label);
-        name.setGravity(Gravity.CENTER);
-        item.addView(name);
-        item.setLayoutParams(new LinearLayout.LayoutParams(dp(68), -2));
-        return item;
     }
 
     private LinearLayout footer() {
