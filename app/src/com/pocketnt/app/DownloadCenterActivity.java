@@ -544,8 +544,11 @@ public final class DownloadCenterActivity extends Activity {
         boolean[] running = {false};
         boolean[] cancel = {false};
         Runnable refresh = () -> {
-            item.running = running[0];
-            if (to.isFile()) setState(item, "done", 1000,
+            item.running = running[0] || Download.live(to);
+            if (Download.live(to)) { long[] at = Download.liveProgress(to);
+                setState(item, "active", at != null && at[1] > 0 ? (int) (1000 * at[0] / at[1]) : 0,
+                        at != null ? pairMb(at[0], at[1]) : "Downloading", "⬇  Downloading", "", true); }
+            else if (to.isFile()) setState(item, "done", 1000,
                     pairMb(to.length(), to.length()), "✓  Completed", "Just now", true);
             else if (Download.partial(to) > 0) setState(item, "paused", 0,
                     mbShort(Download.partial(to)) + " downloaded", "❚❚  Paused", "", true);

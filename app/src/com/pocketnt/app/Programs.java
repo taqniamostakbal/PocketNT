@@ -69,6 +69,12 @@ final class Programs {
     }
 
     private static List<Program> cached;
+    /** Downloads live here, not in a screen: leaving the store never loses or restarts one. */
+    private static final java.util.Map<String, Programs> ACTIVE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, long[]> PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
+    static boolean active(String id) { return ACTIVE.containsKey(id); }
+    static long[] progressOf(String id) { return PROGRESS.get(id); }
+    static void cancelActive(String id) { Programs j = ACTIVE.get(id); if (j != null) j.cancel(); }
     private final Context ctx;
     private final File root;
     private volatile boolean cancelled;
@@ -235,8 +241,14 @@ final class Programs {
 
     /** Downloads into Windows (ProgramData\PocketNT), resuming a .part, then hands back the install line. */
     void download(Program p, Listener listener) {
+        if (ACTIVE.putIfAbsent(p.id, this) != null) {
+            long[] at = PROGRESS.get(p.id);
+            if (at != null) listener.progress(p, at[0], at[1]);
+            return;  // already downloading: never a second copy of the same file
+        }
         cancelled = false;
         if (root.getUsableSpace() < (p.needs + Math.max(p.mb, 50)) * 1_000_000L) {
+            ACTIVE.remove(p.id, this);
             listener.failed(p, ctx.getString(R.string.program_space, p.needs + p.mb), partial(p) > 0);
             return;
         }
@@ -247,6 +259,7 @@ final class Programs {
                 File to = new File(folder, p.file);
                 String first = p.id.equals("7zip") ? "" : SevenZip.first(ctx, root, (done, all) -> !cancelled);
                 Download.get(ctx, p.address, p.sha256, to, (done, all) -> {
+                    PROGRESS.put(p.id, new long[] {done, all});
                     listener.progress(p, done, all);
                     return !cancelled;
                 });
@@ -254,7 +267,8 @@ final class Programs {
             } catch (IOException e) {
                 wrong = String.valueOf(e.getMessage());
             }
-            if (wrong == null) listener.downloaded(p, line);
+            ACTIVE.remove(p.id, this);
+            if (wrong == null) { PROGRESS.remove(p.id); listener.downloaded(p, line); }
             else listener.failed(p, wrong, partial(p) > 0);
         }, "pocketnt-program").start();
     }

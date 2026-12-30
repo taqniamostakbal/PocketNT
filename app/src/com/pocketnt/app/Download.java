@@ -31,6 +31,11 @@ final class Download {
 
     private Download() { }
 
+    /** Files downloading right now, whoever started them: screens come and go, downloads do not. */
+    private static final java.util.Map<String, long[]> LIVE = new java.util.concurrent.ConcurrentHashMap<>();
+    static boolean live(File to) { return LIVE.containsKey(to.getAbsolutePath()); }
+    static long[] liveProgress(File to) { return LIVE.get(to.getAbsolutePath()); }
+
     static File part(File to) { return new File(to.getPath() + ".part"); }
 
     /** Bytes already here from an earlier try, for a Resume button. */
@@ -49,6 +54,19 @@ final class Download {
 
     /** Not for the main thread. sha256 is null for a file that is always the newest. */
     static void get(Context ctx, String address, String sha256, File to, Progress progress) throws IOException {
+        if (LIVE.putIfAbsent(to.getAbsolutePath(), new long[] {partial(to), 0}) != null)
+            throw new IOException("already downloading");
+        try {
+            getInner(ctx, address, sha256, to, (done, all) -> {
+                LIVE.put(to.getAbsolutePath(), new long[] {done, all});
+                return progress.at(done, all);
+            });
+        } finally {
+            LIVE.remove(to.getAbsolutePath());
+        }
+    }
+
+    private static void getInner(Context ctx, String address, String sha256, File to, Progress progress) throws IOException {
         if (!part(to).isFile() && parallel(ctx, address, sha256, to, progress)) return;
         File part = part(to);
         long have = part.isFile() ? part.length() : 0;
@@ -62,7 +80,7 @@ final class Download {
             if (code == 416 && have > 0) {  // already whole, or stale: let the hash decide below
                 if (sha256 != null && sha256.contentEquals(hash(part))) { finish(part, to); return; }
                 part.delete();
-                get(ctx, address, sha256, to, progress);
+                getInner(ctx, address, sha256, to, progress);
                 return;
             }
             if (code != 200 && code != 206) throw new IOException(new URL(address).getHost() + ": " + code);

@@ -115,9 +115,9 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     private void colorBar() {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(getColor(R.color.bar));
-        bg.setStroke(dp(1), getColor(R.color.bar_line));
-        bg.setCornerRadius(dp(12));
+        bg.setColor(0xF2141414);
+        bg.setStroke(dp(1), 0xFF3A3A3A);
+        bg.setCornerRadius(dp(20));
         bar.setBackground(bg);
         GradientDrawable grip = new GradientDrawable();
         grip.setColor(getColor(R.color.grip));
@@ -399,7 +399,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) panel.getLayoutParams();
         int left = clear.left + beside, right = clear.right + beside;
         if (Math.abs(at.leftMargin - left) <= 4 && Math.abs(at.rightMargin - right) <= 4 && at.topMargin == clear.top && at.bottomMargin == clear.bottom) return false;
-        at.setMargins(left, clear.top, right, clear.bottom + (pcShown ? dp(232) : 0));
+        at.setMargins(left, clear.top, right, clear.bottom);  // keyboard overlays, Windows never shrinks
         // Later: this can be within a layout, as when the phone is turned, which would forget it.
         panel.post(() -> {
             panel.setLayoutParams(at);
@@ -471,7 +471,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         pcKeyboard = new PcKeyboard(this, panel, arabic);
         pcKeyboard.onClose = this::hidePcKeyboard;
         pcKeyboard.setVisibility(View.GONE);
-        FrameLayout.LayoutParams keyboardAt = new FrameLayout.LayoutParams(dp(760), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        FrameLayout.LayoutParams keyboardAt = new FrameLayout.LayoutParams(Math.min(dp(760), getResources().getDisplayMetrics().widthPixels - dp(48)), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         keyboardAt.setMargins(dp(34), dp(6), dp(6), dp(6));
         frame.addView(pcKeyboard, keyboardAt);
 
@@ -602,7 +602,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private void reserveKeyboardSpace() {
         if (panel == null) return;
         FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) panel.getLayoutParams();
-        at.bottomMargin = clear.bottom + (pcShown ? dp(232) : 0);
+        at.bottomMargin = clear.bottom;  // overlay only: no black band, no shrink
         panel.setLayoutParams(at);
         panel.post(this::onSize);
     }
@@ -818,15 +818,23 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     protected View barButton(int label, Runnable r) {
-        TextView t = text(getString(label), 13, getColor(R.color.ink));
-        t.setPadding(dp(10), dp(8), dp(10), dp(8));
-        t.setGravity(Gravity.CENTER);
+        TextView t = text(getString(label), 13, 0xFFFFFFFF);
+        t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        t.setPadding(dp(14), dp(10), dp(14), dp(10));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(0xFF2B2B2B); card.setCornerRadius(dp(14));
+        card.setStroke(dp(1), 0xFF3A3A3A);
+        t.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x44DFFF00), card, card));
         t.setOnClickListener(v -> {
             showBar(false);
             r.run();
         });
         t.setFocusable(false);
-        bar.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(218), ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.setMargins(dp(4), dp(3), dp(4), dp(3));
+        bar.addView(t, bp);
         return t;
     }
 

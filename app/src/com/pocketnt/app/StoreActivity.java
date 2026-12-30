@@ -227,6 +227,14 @@ public final class StoreActivity extends Activity {
         if (state != null && state.getString("search") != null) search.setText(state.getString("search"));
         fill();
         Programs.refresh(this, this::fill);
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (isDestroyed()) return;
+                for (Programs.Program p : Programs.all(StoreActivity.this))
+                    if (Programs.active(p.id) && actions.containsKey(p.id)) refresh(p);
+                main.postDelayed(this, 700);
+            }
+        }, 700);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -505,7 +513,7 @@ public final class StoreActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             for (int j = i; j < Math.min(count, i + columns); j++) {
                 View card = card(shown.get(j));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(178), 1);
                 p.setMargins(dp(5), dp(5), dp(5), dp(5));
                 row.addView(card, p);
                 if (j < 12) Ui.enter(card, j);
@@ -587,10 +595,12 @@ public final class StoreActivity extends Activity {
         TextView name = text(14, INK, true);
         name.setText(p.name);
         name.setSingleLine();
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         names.addView(name);
         TextView what = text(11, FAINT, false);
         what.setText(getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? p.whatAr : p.what);
         what.setSingleLine();
+        what.setEllipsize(android.text.TextUtils.TruncateAt.END);
         names.addView(what);
         TextView meta = text(11, 0xFFDFFF00, true);
         meta.setText(Language.latin(p.arch + (p.mb > 0 ? "  ·  " + getString(R.string.program_size, p.mb) : "")));
@@ -602,21 +612,24 @@ public final class StoreActivity extends Activity {
         official.setText(getString(R.string.store_official, p.host()));
         official.setPadding(0, dp(6), 0, 0);
         official.setSingleLine();
+        official.setEllipsize(android.text.TextUtils.TruncateAt.END);
         v.addView(official);
 
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         bar.setProgressTintList(ColorStateList.valueOf(VIOLET));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x33FFFFFF));
-        bar.setVisibility(View.GONE);
+        bar.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(8));
         bp.topMargin = dp(10);
         v.addView(bar, bp);
         bars.put(p.id, bar);
 
-        TextView state = text(12, FAINT, false);
+        TextView state = text(11, FAINT, false);
         state.setPadding(0, dp(5), 0, 0);
-        v.addView(state);
+        state.setMaxLines(2);
+        state.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        v.addView(state, new LinearLayout.LayoutParams(-1, dp(32)));
         status.put(p.id, state);
 
         Button action = new Button(this);
@@ -630,7 +643,7 @@ public final class StoreActivity extends Activity {
                 new int[] {VIOLET, 0xFFC6F000});
         pill.setCornerRadius(dp(24));
         action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(96), dp(38));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(40));
         ap.topMargin = dp(8);
         v.addView(action, ap);
         actions.put(p.id, action);
@@ -648,16 +661,23 @@ public final class StoreActivity extends Activity {
         Button action = actions.get(p.id);
         TextView state = status.get(p.id);
         if (action == null || state == null) return;
-        if (running.containsKey(p.id)) {
-            action.setText(R.string.store_cancel);
+        if (running.containsKey(p.id) || Programs.active(p.id)) {
+            action.setText(R.string.work_pause);
+            long[] at = Programs.progressOf(p.id);
+            if (at != null && at[1] > 0) {
+                bars.get(p.id).setVisibility(View.VISIBLE);
+                bars.get(p.id).setProgress((int) (1000 * at[0] / at[1]));
+                state.setText(Language.latin(getString(R.string.store_downloading,
+                        (int) (at[0] >> 20), (int) Math.max(1, at[1] >> 20))));
+            }
             return;
         }
-        bars.get(p.id).setVisibility(View.GONE);
+        bars.get(p.id).setVisibility(View.INVISIBLE);
         state.setVisibility(View.VISIBLE);
         if (!installed) {
             action.setText(R.string.store_install);
             action.setAlpha(1f);
-            state.setVisibility(View.GONE);
+            state.setText("");
         } else if (store.has(p)) {
             action.setText(R.string.store_open);
             state.setText(R.string.store_installed);
@@ -673,6 +693,7 @@ public final class StoreActivity extends Activity {
     private void tap(Programs.Program p) {
         Programs busy = running.get(p.id);
         if (busy != null) { busy.cancel(); return; }
+        if (Programs.active(p.id)) { Programs.cancelActive(p.id); return; }
         if (!installed) {
             VioletDialog.show(this, p.name, getString(R.string.store_need_windows),
                     getString(R.string.store_go_setup),
