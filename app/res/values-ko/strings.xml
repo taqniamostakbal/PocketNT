@@ -272,4 +272,12 @@
     <string name="download_programs_about">Search, download with resume, then install inside Windows.</string>
     <string name="download_open_store">Open store</string>
     <string name="download_center">Downloads</string>
+    <string name="apps_schedule_daily">Open every day at this time</string>
+    <string name="apps_scheduled_daily">%1$s will open every day at this time.</string>
+    <string name="apps_net_block">Block its network</string>
+    <string name="apps_net_allow">Allow its network</string>
+    <string name="apps_net_blocked_note">%1$s cannot reach the network from the next Windows start. Loopback still works.</string>
+    <string name="apps_net_allowed_note">%1$s can reach the network again from the next Windows start.</string>
+    <string name="feature_speed">Faster x64 and 32-bit programs</string>
+    <string name="feature_speed_about">Keeps translated code between runs (XtaCache)</string>
 </resources>

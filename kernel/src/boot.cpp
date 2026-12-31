@@ -567,6 +567,13 @@ static std::u16string fewer_processes(const std::u16string& image, const std::u1
 }
 
 [[noreturn]] void boot(const BootSpec& spec) {
+    {
+        std::u16string img = spec.image;
+        size_t slash = img.find_last_of(u"\\/");
+        if (slash != std::u16string::npos) img = img.substr(slash + 1);
+        g_config.image_name.clear();
+        for (char16_t c : img) g_config.image_name += static_cast<char>(c >= u'A' && c <= u'Z' ? c + 32 : c < 128 ? c : '?');
+    }
     auto& as = AddressSpace::get();
     auto& proc = process();
     proc.pid = static_cast<u64>(getpid()) * 8;

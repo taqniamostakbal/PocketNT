@@ -15,6 +15,19 @@ Goal: real Windows meaning, area by area, with proof at each stage and no fake c
 - Task Scheduler stage 1: long press a program in Start, open it in 15 minutes or 1 hour.
   Android's alarm launches it even if Start is closed. Windows Task Scheduler service and
   its triggers are later stages.
+- Firewall stage 2 (0.2.36): long press a program in Start, Block its network. The kernel reads
+  POCKETNT_NET_BLOCK, a comma list of exe names, and refuses that program's outbound TCP connect
+  and UDP send (the UDP path bypassed stage 1), refuses inbound accepts from outside loopback,
+  and binds its wildcard listens to loopback only. Loopback and other programs keep working.
+  Applies from the next Windows start. Inbound rules by port and the Windows Firewall service
+  itself are later stages.
+- Task Scheduler stage 2 (0.2.36): long press a program in Start, Open every day at this time.
+  Android's repeating alarm launches it daily. The Windows Task Scheduler service, its COM
+  interface and its triggers are still later stages.
+- XtaCache (0.2.36): Settings features gain Faster x64 and 32-bit programs, on by default. It
+  sets the XtaCache service to automatic start through POCKETNT_SERVICES, so the translated
+  code cache service is ready before the first translated program instead of starting on demand.
+  Whether Prism then keeps code between runs still needs proof on a real ARM phone.
 - Stable signing: CI signs with one fixed key from repository secrets when present, so
   updates install over the previous fork build. The first stable build still needs one
   uninstall of the old debug-signed build.

@@ -15,17 +15,24 @@ final class Services {
         final int name, about;
         final boolean on;  // unless the user chose otherwise
         final String[] services;
+        final int start;  // registry Start value while on: 2 automatic, 3 when wanted
 
         Feature(String id, int name, int about, boolean on, String... services) {
+            this(id, name, about, on, 3, services);
+        }
+
+        Feature(String id, int name, int about, boolean on, int start, String... services) {
             this.id = id;
             this.name = name;
             this.about = about;
             this.on = on;
+            this.start = start;
             this.services = services;
         }
     }
 
     private static final Feature[] ALL = {
+        new Feature("speed", R.string.feature_speed, R.string.feature_speed_about, true, 2, "XtaCache"),
         new Feature("install", R.string.feature_install, R.string.feature_install_about, true, "msiserver", "VSS", "swprv"),
         new Feature("packages", R.string.feature_packages, R.string.feature_packages_about, true, "AppXSvc", "ClipSVC", "InstallService", "LicenseManager"),
         new Feature("look", R.string.feature_look, R.string.feature_look_about, true, "Themes"),
@@ -46,11 +53,11 @@ final class Services {
         return prefs(ctx).getBoolean("feature " + f.id, f.on);
     }
 
-    /** For the kernel's POCKETNT_SERVICES: 3 starts when it is wanted, 4 never. */
+    /** For the kernel's POCKETNT_SERVICES: 2 automatic, 3 starts when it is wanted, 4 never. */
     static String setting(Context ctx) {
         StringBuilder s = new StringBuilder();
         for (Feature f : ALL)
-            for (String one : f.services) s.append(s.length() == 0 ? "" : ",").append(one).append(on(ctx, f) ? "=3" : "=4");
+            for (String one : f.services) s.append(s.length() == 0 ? "" : ",").append(one).append(on(ctx, f) ? "=" + f.start : "=4");
         return s.toString();
     }
 

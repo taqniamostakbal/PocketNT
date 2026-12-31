@@ -359,10 +359,14 @@ Ui.bars(this);
         v.setOnLongClickListener(x -> {
             new AlertDialog.Builder(this).setTitle(a.name)
                     .setItems(new CharSequence[] {getString(R.string.apps_open), getString(R.string.apps_pin),
-                            getString(R.string.apps_schedule_15), getString(R.string.apps_schedule_60)}, (d, w) -> {
+                            getString(R.string.apps_schedule_15), getString(R.string.apps_schedule_60),
+                            getString(R.string.apps_schedule_daily),
+                            getString(netBlocked(a) ? R.string.apps_net_allow : R.string.apps_net_block)}, (d, w) -> {
                         if (w == 0) startActivity(ProgramActivity.starter(this, a));
                         else if (w == 1) ProgramActivity.pin(this, a.path, a.name, a.icon, ProgramActivity.starter(this, a));
-                        else schedule(a, w == 2 ? 15 : 60);
+                        else if (w == 2 || w == 3) schedule(a, w == 2 ? 15 : 60);
+                        else if (w == 4) scheduleDaily(a);
+                        else toggleNetBlock(a);
                     }).show();
             return true;
         });
@@ -395,6 +399,43 @@ Ui.bars(this);
     }
 
     private boolean netOff() { return getSharedPreferences("app", 0).getBoolean("net_off", false); }
+
+    /** Firewall stage 2: one program blocked by its exe name; the kernel reads POCKETNT_NET_BLOCK. */
+    private String exeName(WindowsApps.App a) {
+        String p = a.target != null && !a.target.isEmpty() ? a.target : a.path;
+        int slash = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'));
+        return (slash >= 0 ? p.substring(slash + 1) : p).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private boolean netBlocked(WindowsApps.App a) {
+        String all = getSharedPreferences("app", 0).getString("net_block", "");
+        for (String one : all.split(",")) if (one.trim().equals(exeName(a))) return true;
+        return false;
+    }
+
+    private void toggleNetBlock(WindowsApps.App a) {
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        for (String one : getSharedPreferences("app", 0).getString("net_block", "").split(","))
+            if (!one.trim().isEmpty()) set.add(one.trim());
+        boolean block = !set.remove(exeName(a));
+        if (block) set.add(exeName(a));
+        getSharedPreferences("app", 0).edit().putString("net_block", String.join(",", set)).commit();
+        Toast.makeText(this, getString(block ? R.string.apps_net_blocked_note : R.string.apps_net_allowed_note, a.name),
+                Toast.LENGTH_LONG).show();
+    }
+
+    /** Task Scheduler stage 2: the same program every day at this time, through Android's alarm. */
+    private void scheduleDaily(WindowsApps.App a) {
+        Intent i = new Intent(this, ScheduleReceiver.class)
+                .putExtra("program", "pntshell.exe\tstart\t" + a.path)
+                .putExtra("target", a.target).putExtra("name", a.name);
+        PendingIntent pi = PendingIntent.getBroadcast(this, (a.path + "daily").hashCode(), i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager am = getSystemService(AlarmManager.class);
+        if (am != null) am.setInexactRepeating(AlarmManager.RTC_WAKEUP,
+                System.currentTimeMillis() + AlarmManager.INTERVAL_DAY, AlarmManager.INTERVAL_DAY, pi);
+        Toast.makeText(this, getString(R.string.apps_scheduled_daily, a.name), Toast.LENGTH_LONG).show();
+    }
 
     /** Firewall stage 1: the kernel refuses outbound connections at the next Windows start. */
     private void toggleNet() {

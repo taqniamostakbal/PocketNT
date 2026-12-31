@@ -18,6 +18,7 @@ struct BootConfig {
     u32 cpus = 1;
     i32 screen_w = 1280, screen_h = 800;  // the display win32k draws on
     u32 dpi = 96;                         // and its DPI, the same for as long as the session lasts
+    std::string image_name;               // this program's file name, lower case, for per-program rules
 };
 extern BootConfig g_config;
 

@@ -377,4 +377,12 @@
     <string name="store_stats_official">official source</string>
     <string name="store_popular">Popular apps</string>
     <string name="store_featured">Featured programs</string>
+    <string name="apps_schedule_daily">Open every day at this time</string>
+    <string name="apps_scheduled_daily">%1$s will open every day at this time.</string>
+    <string name="apps_net_block">Block its network</string>
+    <string name="apps_net_allow">Allow its network</string>
+    <string name="apps_net_blocked_note">%1$s cannot reach the network from the next Windows start. Loopback still works.</string>
+    <string name="apps_net_allowed_note">%1$s can reach the network again from the next Windows start.</string>
+    <string name="feature_speed">Faster x64 and 32-bit programs</string>
+    <string name="feature_speed_about">Keeps translated code between runs (XtaCache)</string>
 </resources>

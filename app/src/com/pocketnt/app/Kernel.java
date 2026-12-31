@@ -223,6 +223,8 @@ final class Kernel {
         pb.environment().put("POCKETNT_SERVICES", Services.setting(ctx));
         pb.environment().put("POCKETNT_LOGTIME", "1");
         if (ctx.getSharedPreferences("app", 0).getBoolean("net_off", false)) pb.environment().put("POCKETNT_NET", "off");
+        String netBlock = ctx.getSharedPreferences("app", 0).getString("net_block", "");
+        if (netBlock != null && !netBlock.isEmpty()) pb.environment().put("POCKETNT_NET_BLOCK", netBlock);
         if (Gpu.unfit()) pb.environment().put("POCKETNT_GPU", "0");
         if (Gpu.old()) pb.environment().put("POCKETNT_GPU_OLD", "1");
         if ((ctx.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {  // files/environment: NAME=value lines, for tests
