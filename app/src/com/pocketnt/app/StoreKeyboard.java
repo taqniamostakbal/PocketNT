@@ -84,8 +84,8 @@ final class StoreKeyboard extends LinearLayout {
         bottom.addView(key("⌫", 1.2f, listener::backspace));
         bottom.addView(limeKey("Space ␣", 3.4f, () -> listener.type(" ")));
         bottom.addView(limeKey("Enter ⏎", 1.8f, listener::hide));
-        bottom.addView(key("✕", 1f, listener::clear));
-        bottom.addView(key("▾", 1f, listener::hide));
+        bottom.addView(key(arabic ? "مسح" : "Clear", 1.2f, listener::clear));
+        bottom.addView(key("✕", 1f, listener::hide));
         addView(bottom);
     }
 

@@ -178,7 +178,7 @@ public final class StoreActivity extends Activity {
         catsScroll.setHorizontalFadingEdgeEnabled(false);
         catsScroll.setClipToPadding(false);
         LinearLayout cats = new LinearLayout(this);
-        cats.setPadding(dp(2), dp(7), dp(2), dp(3));
+        cats.setPadding(dp(10), dp(7), dp(10), dp(3));
         for (String c : CATEGORIES) cats.addView(chip(c));
         catsScroll.addView(cats);
         chrome.addView(catsScroll);
@@ -219,7 +219,7 @@ public final class StoreActivity extends Activity {
 
         whole.addView(page, new FrameLayout.LayoutParams(-1, -1));
         boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
-        keyboard = new StoreKeyboard(this, arabic, new StoreKeyboard.Listener() {
+        keyboard = new StoreKeyboard(this, false, new StoreKeyboard.Listener() {  // program names are English; عربي toggle stays
             @Override public void type(String text) { search.append(text); }
             @Override public void backspace() {
                 CharSequence now = search.getText();
@@ -280,7 +280,16 @@ public final class StoreActivity extends Activity {
     private void scrollToSection(View anchor, int navIndex) {
         setNavActive(navIndex);
         if (pageScroll == null || anchor == null) return;
-        pageScroll.post(() -> pageScroll.smoothScrollTo(0, Math.max(0, anchor.getTop() - dp(4))));
+        pageScroll.post(() -> {
+            int y = Math.max(0, anchor.getTop() - dp(4));
+            pageScroll.smoothScrollTo(0, y);
+            // One tap must land there: if layout moved under us, go again.
+            pageScroll.postDelayed(() -> {
+                int target = Math.max(0, anchor.getTop() - dp(4));
+                if (Math.abs(pageScroll.getScrollY() - target) > dp(24))
+                    pageScroll.smoothScrollTo(0, target);
+            }, 380);
+        });
     }
 
     private void setNavActive(int active) {
@@ -386,8 +395,8 @@ public final class StoreActivity extends Activity {
         panes.setImageResource(R.drawable.ic_plump_windows);
         FrameLayout.LayoutParams panesP = new FrameLayout.LayoutParams(dp(74), dp(74), Gravity.CENTER);
         art.addView(panes, panesP);
-        String[] floats = {"Google Chrome", "Visual Studio Code", "Spotify"};
-        int[] spots = {Gravity.TOP | Gravity.LEFT, Gravity.TOP | Gravity.RIGHT, Gravity.BOTTOM | Gravity.LEFT};
+        String[] floats = {"Google Chrome", "Visual Studio Code", "Spotify", "VLC"};
+        int[] spots = {Gravity.TOP | Gravity.LEFT, Gravity.TOP | Gravity.RIGHT, Gravity.BOTTOM | Gravity.LEFT, Gravity.BOTTOM | Gravity.RIGHT};
         for (int i = 0; i < floats.length; i++) {
             ImageView tile = new ImageView(this);
             tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -415,7 +424,7 @@ public final class StoreActivity extends Activity {
         // Stats card at the left, real numbers only.
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.VERTICAL);
-        stats.setPadding(dp(14), dp(8), dp(14), dp(8));
+        stats.setPadding(dp(14), dp(6), dp(14), dp(6));
         stats.setBackground(glass(18));
         TextView statsTitle = text(11, FAINT, true);
         statsTitle.setText(getString(R.string.store_stats));
@@ -425,9 +434,9 @@ public final class StoreActivity extends Activity {
             {"ARM64", getString(R.string.store_stats_arch)},
             {"winget", getString(R.string.store_stats_official)}};
         for (String[] r : rows) {
-            TextView big2 = text(14, INK, true);
+            TextView big2 = text(13, INK, true);
             big2.setText(r[0]);
-            big2.setPadding(0, dp(4), 0, 0);
+            big2.setPadding(0, dp(2), 0, 0);
             stats.addView(big2);
             TextView small = text(10, FAINT, false);
             small.setText(r[1]);
@@ -436,7 +445,7 @@ public final class StoreActivity extends Activity {
         long freeGb = new java.io.File(getFilesDir().getAbsolutePath()).getFreeSpace() >> 30;
         TextView free = text(10, VIOLET, true);
         free.setText(Language.latin(freeGb + " GB"));
-        free.setPadding(0, dp(4), 0, 0);
+        free.setPadding(0, dp(2), 0, 0);
         stats.addView(free);
         row.addView(stats, new LinearLayout.LayoutParams(dp(148), -1));
         return row;

@@ -204,7 +204,7 @@
     <string name="program_get">تثبيت</string>
     <string name="program_again">تثبيت من جديد</string>
     <string name="program_loading">جارٍ التنزيل…</string>
-    <string name="program_space">لا توجد مساحة كافية على الهاتف: المطلوب نحو %1$d م.ب.</string>
+    <string name="program_space">لا توجد مساحة كافية: المطلوب نحو %1$d م.ب والمتاح %2$d م.ب. فرّغ مساحة ثم عاود.</string>
     <string name="program_failed">لم يُثبَّت %1$s</string>
     <string name="program_broken">لم يكتمل التنزيل. حاول مرة أخرى.</string>
     <string name="features_keep">حفظ</string>

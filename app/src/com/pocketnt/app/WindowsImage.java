@@ -159,10 +159,11 @@ final class WindowsImage {
 
     /** How much of an unfinished download there is. */
     long part(Context ctx) {
+        Uri u = find(ctx, true);
+        if (u == null) { clearSegments(ctx); return 0; }  // no file, no ghost progress
         long[] segments = segmentState(ctx);
         if (segments != null) return sum(segments);
-        Uri u = find(ctx, true);
-        return u == null ? 0 : Math.max(0, sizeOf(ctx, u));
+        return Math.max(0, sizeOf(ctx, u));
     }
 
     void delete(Context ctx) {
@@ -418,7 +419,47 @@ final class WindowsImage {
                         c.disconnect();
                     }
                 } catch (IOException e) {
-                    synchronized (failures) { failures.add(e); }
+                    // Retry this segment from where it stopped, a few times,
+                    // before the whole image is allowed to fail.
+                    boolean recovered = false;
+                    for (int attempt = 0; attempt < 4 && !cancelled.get() && !recovered; attempt++) {
+                        try {
+                            Thread.sleep(1500L * (attempt + 1));
+                            long at = start + done[index];
+                            if (at >= end) { recovered = true; break; }
+                            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                            try {
+                                c.setConnectTimeout(15000);
+                                c.setReadTimeout(30000);
+                                c.setRequestProperty("User-Agent", "Android");
+                                c.setRequestProperty("Accept-Encoding", "identity");
+                                c.setRequestProperty("Range", "bytes=" + at + "-" + (end - 1));
+                                int code = c.getResponseCode();
+                                if (code != 206 || c.getContentLengthLong() != end - at)
+                                    throw new IOException("status " + code);
+                                try (InputStream in = c.getInputStream()) {
+                                    byte[] b = new byte[1 << 18];
+                                    for (int n; at < end && (n = in.read(b, 0, (int) Math.min(b.length, end - at))) > 0; ) {
+                                        ByteBuffer buffer = ByteBuffer.wrap(b, 0, n);
+                                        long position = at;
+                                        while (buffer.hasRemaining())
+                                            position += Os.pwrite(f.getFileDescriptor(), buffer, position);
+                                        at += n;
+                                        synchronized (done) { done[index] = at - start; saveSegments(ctx, done); }
+                                        if (!progress.at(totalDone.addAndGet(n), size, false)) {
+                                            cancelled.set(true);
+                                            return;
+                                        }
+                                    }
+                                }
+                                recovered = at >= end;
+                            } finally { c.disconnect(); }
+                        } catch (Exception retry) {
+                            if (retry instanceof Gone || retry instanceof Full) break;
+                        }
+                    }
+                    if (!recovered && !cancelled.get())
+                        synchronized (failures) { failures.add(e); }
                 }
             }, "pocketnt-windows-" + i);
             threads.add(thread);

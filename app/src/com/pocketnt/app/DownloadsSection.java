@@ -49,8 +49,9 @@ final class DownloadsSection {
     View build() {
         image = WindowsImage.of(host.getResources().getConfiguration().getLocales().get(0));
         int widthDp = host.getResources().getConfiguration().screenWidthDp;
-        // Wider cards than the old crowded row: about four across, the rest scroll.
-        cardWidth = Math.max(176, (widthDp - 64 - 12 - 24) / 4);
+        // Exactly three whole cards across (page padding 64+12, two 8dp gaps):
+        // the third card is never cut at the edge, the rest scroll.
+        cardWidth = Math.max(150, (widthDp - 64 - 12 - 16) / 3);
         artHeight = 76;
         LinearLayout section = new LinearLayout(host);
         section.setOrientation(LinearLayout.VERTICAL);
@@ -80,6 +81,17 @@ final class DownloadsSection {
         footCounts.setPadding(dp(4), dp(5), dp(4), dp(2));
         section.addView(footCounts);
         refreshCounts();
+        // Live truth: while this page is alive, re-read every download state
+        // twice a second, so progress, speed and status never lie or freeze.
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (host.isDestroyed() || host.isFinishing()) return;
+                for (Item item : items)
+                    if (item.refresh != null && (item.running || item.tag.equals("active")))
+                        item.refresh.run();
+                main.postDelayed(this, 700);
+            }
+        }, 600);
         return section;
     }
 
@@ -102,14 +114,45 @@ final class DownloadsSection {
         LinearLayout card;
         ProgressBar bar;
         TextView pct, amounts, status, eta, circle, activePill;
-        String tag = "paused";
+        String tag = "waiting";
         boolean running;
         Runnable tap;
+        Runnable refresh;
+        long lastAt, lastTime;
+        double speed;
     }
 
 
 
     private int dpCard(int widthDp) { return Math.max(150, (widthDp - 28 - 20) / 3); }
+
+    private boolean ar() {
+        return "ar".equals(host.getResources().getConfiguration().getLocales().get(0).getLanguage());
+    }
+    private String t(String arabic, String english) { return ar() ? arabic : english; }
+    private String stDone() { return t("\u2713  اكتمل", "\u2713  Completed"); }
+    private String stActive() { return t("\u2b07  جارٍ التنزيل", "\u2b07  Downloading"); }
+    private String stPaused() { return t("\u275a\u275a  متوقف", "\u275a\u275a  Paused"); }
+    private String stWaiting() { return t("\u25f7  في الانتظار", "\u25f7  Waiting"); }
+    private String speedText(double rate) {
+        return "\u2b07  " + String.format(Locale.US, "%.1f MB/s", rate / 1_000_000.0);
+    }
+    private String etaSuffix(long seconds) {
+        return etaText(seconds) + t(" متبقية", " left");
+    }
+    /** Speed from the live registry, for a card whose download another screen started. */
+    private void liveState(Item item, long done, long all) {
+        long now = System.nanoTime();
+        if (item.lastTime > 0 && now > item.lastTime && done >= item.lastAt) {
+            double instant = (done - item.lastAt) * 1e9 / (now - item.lastTime);
+            item.speed = item.speed == 0 ? instant : item.speed * 0.6 + instant * 0.4;
+        }
+        item.lastAt = done; item.lastTime = now;
+        item.running = true;
+        setState(item, "active", all > 0 ? (int) (1000 * done / all) : 0,
+                pairMb(done, all), item.speed > 1024 ? speedText(item.speed) : stActive(),
+                item.speed > 1024 && all > done ? etaSuffix((long) ((all - done) / item.speed)) : "", true);
+    }
 
 
 
@@ -127,7 +170,8 @@ final class DownloadsSection {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF121E2E); bg.setCornerRadius(dp(999));
         box.setBackground(bg);
-        String[] labels = {"All", "Downloading ↓", "Completed", "Paused"};
+        String[] labels = {t("الكل", "All"), t("جارٍ التنزيل ↓", "Downloading ↓"),
+                t("اكتمل", "Completed"), t("متوقف", "Paused")};
         String[] keys = {"all", "active", "done", "paused"};
         List<Button> pills = new ArrayList<>();
         for (int i = 0; i < labels.length; i++) {
@@ -296,19 +340,25 @@ final class DownloadsSection {
         for (Item i : items) {
             if (i.tag.equals("active")) active++;
             else if (i.tag.equals("done")) done++;
-            else paused++;
+            else if (i.tag.equals("paused")) paused++;
         }
-        footCounts.setText("⬇  Downloading: " + active + "      ❚❚  Paused: " + paused
-                + "      ✓  Completed: " + done + "      •••  More");
+        footCounts.setText(t("⬇  جارٍ التنزيل: ", "⬇  Downloading: ") + active
+                + t("      ❚❚  متوقف: ", "      ❚❚  Paused: ") + paused
+                + t("      ✓  اكتمل: ", "      ✓  Completed: ") + done);
     }
 
-    // Windows card
+    // Windows card. The download lives in statics, not in a screen: leaving
+    // and returning (or a recreate) can never make it read Paused while it runs.
+    private static volatile boolean winRunning, winCancel, winChecking, winWaiting;
+    private static volatile long winAt, winTotal;
+    private static volatile double winRate;
+    private static volatile String winError;
     private boolean windowsRunning, windowsCancel;
     private long winLastAt, winLastTime;
     private double winSpeed;
 
     private LinearLayout windowsCard() {
-        Item item = baseCard(true, "Windows 11 Arabic", "ISO");
+        Item item = baseCard(true, "Windows 11 Arabic", "ESD");
         ImageView panes = new ImageView(host);
         panes.setImageResource(R.drawable.ic_plump_windows);
         int paneSize = Math.max(34, Math.min(66, artHeight * 62 / 100));
@@ -330,12 +380,13 @@ final class DownloadsSection {
             item.activePill.setTag(active);
         }
         finishCard(item, art, "Windows 11 " + languageEnglish(),
-                "ISO  •  " + gbShort(image.size));
+                "ESD  •  " + gbShort(image.size));
         item.tap = () -> {
-            if (windowsRunning) windowsCancel = true;
+            if (winRunning) { winCancel = true; windowsCancel = true; }
             else if (image.here(host) != null) host.startActivity(new Intent(host, MainActivity.class));
             else downloadWindows(item);
         };
+        item.refresh = () -> refreshWindows(item);
         refreshWindows(item);
         return item.card;
     }
@@ -360,23 +411,38 @@ final class DownloadsSection {
     }
 
     private void refreshWindows(Item item) {
-        long part = image.part(host);
         boolean here = image.here(host) != null;
+        long part = winRunning ? Math.max(image.part(host), winAt) : image.part(host);
         int prog = here ? 1000 : (int) (1000 * part / Math.max(1, image.size));
-        item.running = windowsRunning;
+        item.running = winRunning;
+        windowsRunning = winRunning;
         if (here) setState(item, "done", 1000, gbShort(image.size) + " / " + gbShort(image.size),
-                "✓  Completed", "Ready", true);
-        else if (windowsRunning) setState(item, "active", prog,
-                gbShort(part) + " / " + gbShort(image.size), "⬇  Downloading", "", true);
+                stDone(), t("جاهز", "Ready"), true);
+        else if (winRunning && winChecking) setState(item, "active", prog,
+                gbShort(part) + " / " + gbShort(image.size),
+                t("جارٍ التحقق من الملف…", "Checking the file…"), "", true);
+        else if (winRunning) setState(item, "active", prog,
+                gbShort(part) + " / " + gbShort(image.size),
+                winWaiting ? t("◷  في انتظار الاتصال…", "◷  Waiting for connection…")
+                        : winRate > 1024 ? speedText(winRate) : stActive(),
+                winRate > 1024 && image.size > part
+                        ? etaSuffix((long) ((image.size - part) / winRate)) : "", true);
+        else if (winError != null) setState(item, "paused", prog,
+                gbShort(part) + " / " + gbShort(image.size), winError, "", true);
+        else if (part >= image.size) setState(item, "paused", 1000,
+                gbShort(part) + " / " + gbShort(image.size),
+                t("اكتمل، اضغط للتحقق", "Downloaded, tap to check"), "", true);
         else if (part > 0) setState(item, "paused", prog,
-                gbShort(part) + " / " + gbShort(image.size), "❚❚  Paused", "", true);
-        else setState(item, "paused", 0, "0 / " + gbShort(image.size),
-                "◷  Waiting", "", false);
+                gbShort(part) + " / " + gbShort(image.size), stPaused(), "", true);
+        else setState(item, "waiting", 0, "0 / " + gbShort(image.size), stWaiting(), "", false);
         if (item.activePill != null && item.activePill.getTag() instanceof View)
-            ((View) item.activePill.getTag()).setVisibility(part > 0 || windowsRunning ? View.VISIBLE : View.GONE);
+            ((View) item.activePill.getTag()).setVisibility(part > 0 || winRunning ? View.VISIBLE : View.GONE);
     }
 
     private void downloadWindows(Item item) {
+        if (winRunning) return;
+        winRunning = true; winCancel = false; winChecking = false; winError = null;
+        winAt = image.part(host); winTotal = image.size; winRate = 0;
         windowsRunning = true;
         windowsCancel = false;
         winLastAt = image.part(host);
@@ -389,14 +455,18 @@ final class DownloadsSection {
             try {
                 android.net.Uri file = chosen.download(host, (at, total, waiting) -> {
                     showWindowsSpeed(item, at, total, waiting);
-                    return !windowsCancel;
+                    return !winCancel;
                 });
-                chosen.check(host, file, (at, total, waiting) -> !windowsCancel);
+                winChecking = true;
+                main.post(() -> refreshWindows(item));
+                chosen.check(host, file, (at, total, waiting) -> !winCancel);
                 WindowsImage.publish(host, file);
             } catch (Exception e) {
-                error = windowsCancel ? null : String.valueOf(e.getMessage());
+                error = winCancel ? null : String.valueOf(e.getMessage());
             }
             String shown = error;
+            winRunning = false; winChecking = false;
+            if (shown != null) winError = t("⚠  توقف: ", "⚠  Stopped: ") + shown;
             main.post(() -> {
                 windowsRunning = false;
                 refreshWindows(item);
@@ -406,21 +476,17 @@ final class DownloadsSection {
         }, "pocketnt-download-center").start();
     }
 
-    private void showWindowsSpeed(Item item, long at, long total, boolean waiting) {
+    private synchronized void showWindowsSpeed(Item item, long at, long total, boolean waiting) {
+        // Four segment threads call this at once: one lock, one true speed.
+        winAt = at; winTotal = total; winWaiting = waiting;
         long now = System.nanoTime();
         if (now - winLastTime < 350_000_000L && at < total) return;
         double instant = Math.max(0, at - winLastAt) * 1e9 / Math.max(1, now - winLastTime);
         winSpeed = winSpeed == 0 ? instant : winSpeed * 0.65 + instant * 0.35;
+        winRate = winSpeed;
         winLastAt = at;
         winLastTime = now;
-        main.post(() -> {
-            item.running = true;
-            int prog = (int) (1000 * at / Math.max(1, total));
-            String eta = winSpeed > 1024 ? etaText((long) ((total - at) / winSpeed)) + " left" : "";
-            setState(item, "active", prog, gbShort(at) + " / " + gbShort(total),
-                    waiting ? "◷  Waiting" : "⬇  Downloading  •  "
-                            + String.format(Locale.US, "%.1f MB/s", winSpeed / 1_000_000.0), eta, true);
-        });
+        main.post(() -> { if (!host.isDestroyed()) refreshWindows(item); });
     }
 
     private List<Library> libraries() {
@@ -487,21 +553,20 @@ final class DownloadsSection {
         Runnable refresh = () -> {
             item.running = running[0] || Download.live(to);
             if (Download.live(to)) { long[] at = Download.liveProgress(to);
-                setState(item, "active", at != null && at[1] > 0 ? (int) (1000 * at[0] / at[1]) : 0,
-                        at != null ? pairMb(at[0], at[1]) : "Downloading", "⬇  Downloading", "", true); }
+                liveState(item, at != null ? at[0] : 0, at != null ? at[1] : 0); }
             else if (to.isFile()) setState(item, "done", 1000,
-                    pairMb(to.length(), to.length()), "✓  Completed", "Just now", true);
+                    pairMb(to.length(), to.length()), stDone(), t("جاهز", "Ready"), true);
             else if (Download.partial(to) > 0) setState(item, "paused",
                     Download.knownTotal(to) > 0 ? (int) (1000 * Download.partial(to) / Download.knownTotal(to)) : 0,
-                    pairMb(Download.partial(to), Download.knownTotal(to)), "❚❚  Paused", "", true);
-            else setState(item, "paused", 0, "Microsoft official", "◷  Waiting", "", false);
+                    pairMb(Download.partial(to), Download.knownTotal(to)), stPaused(), "", true);
+            else setState(item, "waiting", 0, t("رسمي من Microsoft", "Microsoft official"), stWaiting(), "", false);
         };
         item.tap = () -> {
             if (running[0] || Download.live(to)) { cancel[0] = true; Download.cancel(to); return; }
             running[0] = true;
             cancel[0] = false;
             item.running = true;
-            setState(item, "active", 0, "Starting", "⬇  Downloading", "", true);
+            setState(item, "active", 0, t("جارٍ البدء…", "Starting…"), stActive(), "", true);
             long[] last = {Download.partial(to), System.nanoTime()};
             double[] rate = {0};
             new Thread(() -> {
@@ -518,8 +583,8 @@ final class DownloadsSection {
                                 item.running = true;
                                 setState(item, "active", all > 0 ? (int) (1000 * done / all) : 0,
                                         pairMb(done, all),
-                                        "⬇  Downloading  •  " + String.format(Locale.US, "%.1f MB/s", rate[0] / 1_000_000.0),
-                                        rate[0] > 1024 && all > done ? etaText((long) ((all - done) / rate[0])) + " left" : "", true);
+                                        speedText(rate[0]),
+                                        rate[0] > 1024 && all > done ? etaSuffix((long) ((all - done) / rate[0])) : "", true);
                             });
                         }
                         return !cancel[0];
@@ -539,6 +604,7 @@ final class DownloadsSection {
                 });
             }, "pocketnt-library").start();
         };
+        item.refresh = refresh;
         refresh.run();
         return item.card;
     }
@@ -557,7 +623,7 @@ final class DownloadsSection {
         finishCard(item, art(new int[]{0xFF1A1210, 0xFF2A1A12, 0xFF121A12}, icon, null, item, false),
                 "Chrome", meta);
         if (chrome == null) {
-            setState(item, "paused", 0, "Queued", "◷  Waiting", "", false);
+            setState(item, "waiting", 0, t("في الصف", "Queued"), stWaiting(), "", false);
             item.tap = () -> openStore.run();
             return item.card;
         }
@@ -569,15 +635,15 @@ final class DownloadsSection {
         Runnable refresh = () -> {
             item.running = running[0];
             if (store.has(program)) setState(item, "done", 1000,
-                    (program.mb > 0 ? program.mb + " MB" : "Installed"), "✓  Completed", "Installed", true);
+                    (program.mb > 0 ? program.mb + " MB" : t("مثبت", "Installed")), stDone(), t("مثبت", "Installed"), true);
             else if (store.downloaded(program)) setState(item, "done", 1000,
                     pairMb(new File(root, "ProgramData/PocketNT/" + program.file).length(),
                             new File(root, "ProgramData/PocketNT/" + program.file).length()),
-                    "✓  Completed", "Ready", true);
+                    stDone(), t("جاهز", "Ready"), true);
             else if (store.partial(program) > 0) setState(item, "paused",
                     program.mb > 0 ? (int) (1000 * store.partial(program) / (program.mb * 1048576L)) : 0,
-                    pairMb(store.partial(program), program.mb * 1048576L), "❚❚  Paused", "", true);
-            else setState(item, "paused", 0, "Queued", "◷  Waiting", "", false);
+                    pairMb(store.partial(program), program.mb * 1048576L), stPaused(), "", true);
+            else setState(item, "waiting", 0, t("في الصف", "Queued"), stWaiting(), "", false);
         };
         File chromeTo = new File(root, "ProgramData/PocketNT/" + program.file);
         item.tap = () -> {
@@ -586,7 +652,7 @@ final class DownloadsSection {
             running[0] = true;
             cancel[0] = false;
             item.running = true;
-            setState(item, "active", 0, "Starting", "⬇  Downloading", "", true);
+            setState(item, "active", 0, t("جارٍ البدء…", "Starting…"), stActive(), "", true);
             File to = chromeTo;
             long[] last = {Download.partial(to), System.nanoTime()};
             double[] rate = {0};
@@ -604,8 +670,8 @@ final class DownloadsSection {
                                 item.running = true;
                                 setState(item, "active", all > 0 ? (int) (1000 * done / all) : 0,
                                         pairMb(done, all),
-                                        "⬇  Downloading  •  " + String.format(Locale.US, "%.1f MB/s", rate[0] / 1_000_000.0),
-                                        "", true);
+                                        speedText(rate[0]),
+                                        rate[0] > 1024 && all > done ? etaSuffix((long) ((all - done) / rate[0])) : "", true);
                             });
                         }
                         return !cancel[0];
@@ -626,19 +692,22 @@ final class DownloadsSection {
                 });
             }, "pocketnt-chrome").start();
         };
+        item.refresh = refresh;
         refresh.run();
         return item.card;
     }
 
     private LinearLayout programsCard() {
-        Item item = baseCard(false, "All Programs", "Store");
+        Item item = baseCard(false, t("كل البرامج", "All Programs"), t("المتجر", "Store"));
         ImageView panes = new ImageView(host);
         panes.setImageResource(R.drawable.ic_plump_windows);
         int allSize = Math.max(32, Math.min(58, artHeight * 55 / 100));
         panes.setLayoutParams(new FrameLayout.LayoutParams(dp(allSize), dp(allSize), Gravity.CENTER));
         finishCard(item, art(new int[]{0xFF0A1E3A, 0xFF123B7A, 0xFF0B2A4A}, panes, "winget", item, false),
-                "All Programs", Programs.all(host).size() + " official programs");
-        setState(item, "paused", 0, "4 connections  •  Resume", "⬇  Open the store", "", true);
+                t("كل البرامج", "All Programs"),
+                Programs.all(host).size() + t(" برنامجا رسميا", " official programs"));
+        setState(item, "store", 0, t("4 اتصالات  •  استئناف", "4 connections  •  Resume"),
+                t("⬇  افتح المتجر", "⬇  Open the store"), "", true);
         item.tap = () -> openStore.run();
         return item.card;
     }
@@ -720,9 +789,9 @@ final class DownloadsSection {
         if (bytes >= 1_000_000_000L) return gbShort(bytes);
         return String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0);
     }
-    private static String etaText(long seconds) {
-        if (seconds < 60) return seconds + " sec";
-        if (seconds < 3600) return (seconds / 60) + " min";
-        return (seconds / 3600) + " h " + ((seconds % 3600) / 60) + " min";
+    private String etaText(long seconds) {
+        if (seconds < 60) return seconds + t(" ثانية", " sec");
+        if (seconds < 3600) return (seconds / 60) + t(" دقيقة", " min");
+        return (seconds / 3600) + t(" ساعة ", " h ") + ((seconds % 3600) / 60) + t(" دقيقة", " min");
     }
 }

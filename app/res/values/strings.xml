@@ -230,7 +230,7 @@
     <string name="program_get">Install</string>
     <string name="program_again">Install again</string>
     <string name="program_loading">Downloading…</string>
-    <string name="program_space">There is not enough free space on the phone: about %1$d MB are needed.</string>
+    <string name="program_space">Not enough free space: about %1$d MB needed, %2$d MB free. Free some space and try again.</string>
     <string name="program_failed">%1$s was not installed</string>
     <string name="program_broken">The download did not arrive whole. Please try again.</string>
     <string name="features_keep">Save</string>

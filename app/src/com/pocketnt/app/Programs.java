@@ -103,9 +103,14 @@ final class Programs {
 
     private static void add(Map<String, Program> byId, String json) throws Exception {
         JSONArray a = new JSONArray(json);
+        java.util.Set<String> removed = new java.util.HashSet<>(java.util.Arrays.asList(
+                "videolan-vlc", "7zip-7zip", "microsoft-edit", "notepad-notepad",
+                "sumatrapdf-sumatrapdf", "clsid2-mpc-hc", "git",
+                "microsoft-visualstudio-2022-remotetools"));
         for (int i = 0; i < a.length(); i++) {
             Program p = new Program(a.getJSONObject(i));
-            if (!p.id.isEmpty() && p.address.startsWith("https://")) byId.put(p.id, p);
+            if (!p.id.isEmpty() && !removed.contains(p.id) && p.address.startsWith("https://"))
+                byId.put(p.id, p);
         }
     }
 
@@ -255,7 +260,8 @@ final class Programs {
         cancelled = false;
         if (root.getUsableSpace() < (p.needs + Math.max(p.mb, 50)) * 1_000_000L) {
             ACTIVE.remove(p.id, this);
-            listener.failed(p, ctx.getString(R.string.program_space, p.needs + p.mb), partial(p) > 0);
+            listener.failed(p, ctx.getString(R.string.program_space, p.needs + p.mb,
+                    (int) (root.getUsableSpace() / 1_000_000L)), partial(p) > 0);
             return;
         }
         new Thread(() -> {
