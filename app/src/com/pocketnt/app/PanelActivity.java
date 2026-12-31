@@ -46,6 +46,12 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     protected Session session;
     protected PanelView panel;
     protected LinearLayout bar;
+    private LinearLayout barShell;
+    private LinearLayout barHead;
+    private ScrollView barScroll;
+    private View barFadeTop, barFadeBottom, barThumb, barTrack;
+    private TextView barChevron;
+    private android.animation.ObjectAnimator barChevronAnim;
     private MouseDock mouseDock;
     private boolean keyboardShown;
     protected final Handler main = new Handler(Looper.getMainLooper());
@@ -109,17 +115,20 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         colorBar();
         
         mouseDock.color();
+        if (barShell != null) barShell.setVisibility(View.GONE);
         bar.setVisibility(View.GONE);
+        if (barHead != null) barHead.removeAllViews();
         bar.removeAllViews();
         fillBar();
+        if (barScroll != null) barScroll.post(() -> { barScroll.scrollTo(0, 0); updateBarScroll(); });
     }
 
     private void colorBar() {
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {0xF71A2A42, 0xF70C1626});
-        bg.setStroke(dp(1), 0xFF33507A);
-        bg.setCornerRadius(dp(24));
-        bar.setBackground(bg);
+        bg.setStroke(dp(1), 0xFF3D6496);
+        bg.setCornerRadius(dp(20));
+        if (barShell != null) barShell.setBackground(bg); else bar.setBackground(bg);
         GradientDrawable grip = new GradientDrawable();
         grip.setColor(getColor(R.color.grip));
         grip.setStroke(dp(1), getColor(R.color.grip_line));
@@ -423,18 +432,84 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             if (r - l != or - ol || b - t != ob - ot) onSize();
         });
 
+        // Compact floating menu: fixed head, only the rows scroll, with a
+        // visible thumb, edge fades and a bouncing chevron while more is below.
+        barShell = new LinearLayout(this);
+        barShell.setOrientation(LinearLayout.VERTICAL);
+        barShell.setPadding(dp(8), dp(8), dp(8), dp(8));
+        barShell.setVisibility(View.GONE);
+        barShell.setElevation(dp(14));
+        barShell.setClipToOutline(true);
+        barHead = new LinearLayout(this);
+        barHead.setOrientation(LinearLayout.VERTICAL);
+        barShell.addView(barHead, new LinearLayout.LayoutParams(-1, -2));
+        View barRule = new View(this);
+        barRule.setBackgroundColor(0xFF2A4468);
+        LinearLayout.LayoutParams ruleAt = new LinearLayout.LayoutParams(-1, dp(1));
+        ruleAt.setMargins(dp(4), dp(2), dp(4), dp(2));
+        barShell.addView(barRule, ruleAt);
+        FrameLayout scrollHost = new FrameLayout(this);
+        barScroll = new ScrollView(this);
+        barScroll.setVerticalScrollBarEnabled(false);
+        barScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        barScroll.setFillViewport(true);
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
-        bar.setPadding(dp(10), dp(10), dp(10), dp(12));
+        bar.setPadding(0, dp(2), 0, dp(16));
         bar.setVisibility(View.GONE);
-        ScrollView all = new ScrollView(this);  // for a low screen
-        all.setVerticalScrollBarEnabled(false);
-        all.addView(bar);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        lp.leftMargin = dp(30);
-        lp.topMargin = dp(10);
-        lp.bottomMargin = dp(10);
-        frame.addView(all, lp);
+        barScroll.addView(bar, new FrameLayout.LayoutParams(-1, -2));
+        scrollHost.addView(barScroll, new FrameLayout.LayoutParams(-1, -1));
+        barFadeTop = new View(this);
+        barFadeTop.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xE6122036, 0x00122036}));
+        barFadeTop.setAlpha(0f);
+        scrollHost.addView(barFadeTop, new FrameLayout.LayoutParams(-1, dp(26), Gravity.TOP));
+        barFadeBottom = new View(this);
+        barFadeBottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[] {0xE60C1626, 0x000C1626}));
+        scrollHost.addView(barFadeBottom, new FrameLayout.LayoutParams(-1, dp(30), Gravity.BOTTOM));
+        barTrack = new View(this);
+        GradientDrawable trackBg = new GradientDrawable();
+        trackBg.setColor(0xFF1D2C44); trackBg.setCornerRadius(dp(999));
+        barTrack.setBackground(trackBg);
+        FrameLayout.LayoutParams trackAt = new FrameLayout.LayoutParams(dp(4), -1, Gravity.RIGHT);
+        trackAt.setMargins(0, dp(6), dp(1), dp(6));
+        scrollHost.addView(barTrack, trackAt);
+        barThumb = new View(this);
+        GradientDrawable thumbBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xFF4DA3FF, 0xFF1677FF});
+        thumbBg.setCornerRadius(dp(999));
+        barThumb.setBackground(thumbBg);
+        FrameLayout.LayoutParams thumbAt = new FrameLayout.LayoutParams(dp(4), dp(36), Gravity.RIGHT | Gravity.TOP);
+        thumbAt.setMargins(0, dp(6), dp(1), 0);
+        scrollHost.addView(barThumb, thumbAt);
+        // Dragging the track jumps through the menu like a real scrollbar.
+        View.OnTouchListener scrub = (v, e) -> {
+            if (barScroll == null || bar.getHeight() <= barScroll.getHeight()) return false;
+            float f = Math.max(0f, Math.min(1f, e.getY() / Math.max(1, v.getHeight())));
+            barScroll.scrollTo(0, Math.round(f * (bar.getHeight() - barScroll.getHeight())));
+            return true;
+        };
+        barTrack.setOnTouchListener(scrub);
+        barScroll.getViewTreeObserver().addOnScrollChangedListener(this::updateBarScroll);
+        barChevron = text("\u2304", 15, 0xFFFFFFFF);
+        barChevron.setGravity(Gravity.CENTER);
+        GradientDrawable chevBg = new GradientDrawable();
+        chevBg.setColor(0xE61677FF); chevBg.setCornerRadius(dp(999));
+        chevBg.setStroke(dp(1), 0xFF4DA3FF);
+        barChevron.setBackground(chevBg);
+        barChevron.setElevation(dp(6));
+        barChevron.setOnClickListener(v -> barScroll.smoothScrollBy(0, Math.max(dp(120), barScroll.getHeight() * 3 / 4)));
+        FrameLayout.LayoutParams chevAt = new FrameLayout.LayoutParams(dp(30), dp(22), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        chevAt.bottomMargin = dp(4);
+        scrollHost.addView(barChevron, chevAt);
+        barShell.addView(scrollHost, new LinearLayout.LayoutParams(-1, 0, 1));
+        int screenH = getResources().getDisplayMetrics().heightPixels;
+        int menuH = Math.max(dp(240), Math.min(Math.round(screenH * 0.86f), dp(540)));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(208), menuH, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        lp.leftMargin = dp(26);
+        frame.addView(barShell, lp);
+        ScrollView all = barScroll;
         // The bar would cover a part of the desktop: a handle at the edge shows and hides it, by a tap or drawn out.
         handle = text("\u203A", 16, getColor(R.color.ink));
         handle.setGravity(Gravity.CENTER);
@@ -555,15 +630,27 @@ abstract class PanelActivity extends Activity implements Link.Listener {
                         .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
             }
         }
+        if (barShell != null) barShell.setVisibility(on ? View.VISIBLE : View.GONE);
         bar.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (on) {  // spring-in with staggered rows
-            bar.setAlpha(0f); bar.setTranslationX(-dp(36)); bar.setScaleX(0.96f); bar.setScaleY(0.96f);
-            bar.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(240)
+        if (barChevronAnim != null) { barChevronAnim.cancel(); barChevronAnim = null; }
+        if (on) {  // spring-in with staggered rows, always from the top
+            if (barScroll != null) barScroll.scrollTo(0, 0);
+            View shell = barShell != null ? barShell : bar;
+            shell.setAlpha(0f); shell.setTranslationX(-dp(30)); shell.setScaleX(0.97f); shell.setScaleY(0.97f);
+            shell.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(230)
                     .setInterpolator(new android.view.animation.OvershootInterpolator(0.9f)).start();
             for (int i = 0; i < bar.getChildCount(); i++) {
                 View child = bar.getChildAt(i);
-                child.setAlpha(0f); child.setTranslationX(-dp(18));
-                child.animate().alpha(1f).translationX(0f).setStartDelay(25L * i).setDuration(220).start();
+                child.setAlpha(0f); child.setTranslationX(-dp(14));
+                child.animate().alpha(1f).translationX(0f).setStartDelay(Math.min(180L, 16L * i)).setDuration(200).start();
+            }
+            if (barScroll != null) barScroll.post(this::updateBarScroll);
+            if (barChevron != null) {
+                barChevronAnim = android.animation.ObjectAnimator.ofFloat(barChevron, "translationY", 0f, (float) dp(4));
+                barChevronAnim.setDuration(550);
+                barChevronAnim.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                barChevronAnim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                barChevronAnim.start();
             }
         }
         matchCapture();
@@ -826,24 +913,24 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(6), dp(2), dp(2), dp(10));
+        head.setPadding(dp(4), dp(1), dp(1), dp(7));
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_launcher_foreground);
-        head.addView(logo, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        head.addView(logo, new LinearLayout.LayoutParams(dp(30), dp(30)));
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView name = text("PocketNT", 16, 0xFF4DA3FF);
+        TextView name = text("PocketNT", 15, 0xFF4DA3FF);
         name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
-        TextView sub = text(getString(R.string.bar_subtitle), 11, 0xFF9DB4D0);
+        TextView sub = text(getString(R.string.bar_subtitle), 10, 0xFF9DB4D0);
         words.addView(name);
         words.addView(sub);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1);
-        wp.setMargins(dp(10), 0, dp(6), 0);
+        wp.setMargins(dp(8), 0, dp(5), 0);
         head.addView(words, wp);
         ImageView close = new ImageView(this);
         close.setImageResource(R.drawable.ic_menu_close);
         close.setColorFilter(0xFF9DB4D0);
-        close.setPadding(dp(8), dp(8), dp(8), dp(8));
+        close.setPadding(dp(7), dp(7), dp(7), dp(7));
         GradientDrawable chip = new GradientDrawable();
         chip.setColor(0xFF1D2C44); chip.setCornerRadius(dp(999));
         chip.setStroke(dp(1), 0xFF33507A);
@@ -851,17 +938,17 @@ abstract class PanelActivity extends Activity implements Link.Listener {
                 android.content.res.ColorStateList.valueOf(0x441677FF), chip, chip));
         close.setContentDescription(getString(R.string.close));
         close.setOnClickListener(v -> showBar(false));
-        head.addView(close, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        bar.addView(head, new LinearLayout.LayoutParams(dp(252), -2));
+        head.addView(close, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        (barHead != null ? barHead : bar).addView(head, new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** A small group title inside the menu. */
     protected void barSection(int label) {
-        TextView t = text(getString(label), 11, 0xFF7E97B8);
+        TextView t = text(getString(label), 10, 0xFF7E97B8);
         t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
         t.setLetterSpacing(0.08f);
-        t.setPadding(dp(8), dp(12), dp(8), dp(5));
-        bar.addView(t, new LinearLayout.LayoutParams(dp(252), -2));
+        t.setPadding(dp(6), dp(9), dp(6), dp(3));
+        bar.addView(t, new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** Shows a toggle row as on (blue check pill) or off (dim empty pill). */
@@ -882,31 +969,31 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(8), dp(7), dp(10), dp(7));
+        row.setPadding(dp(6), dp(4), dp(16), dp(4));
         row.setContentDescription(getString(label));
         GradientDrawable card = new GradientDrawable();
-        card.setColor(0xFF17273C); card.setCornerRadius(dp(16));
+        card.setColor(0xFF17273C); card.setCornerRadius(dp(13));
         card.setStroke(dp(1), 0xFF2A4468);
         row.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x441677FF), card, card));
         ImageView pic = new ImageView(this);
         pic.setImageResource(icon);
         pic.setColorFilter(0xFF8FC2FF);
-        pic.setPadding(dp(7), dp(7), dp(7), dp(7));
+        pic.setPadding(dp(6), dp(6), dp(6), dp(6));
         GradientDrawable tile = new GradientDrawable();
-        tile.setColor(0xFF12325E); tile.setCornerRadius(dp(11));
+        tile.setColor(0xFF12325E); tile.setCornerRadius(dp(9));
         pic.setBackground(tile);
-        row.addView(pic, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        TextView t = text(getString(label), 13, 0xFFFFFFFF);
+        row.addView(pic, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        TextView t = text(getString(label), 12, 0xFFFFFFFF);
         t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         t.setSingleLine();
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
-        tp.setMargins(dp(11), 0, dp(8), 0);
+        tp.setMargins(dp(9), 0, dp(6), 0);
         row.addView(t, tp);
-        TextView pill = text("\u203a", 15, 0xFF63799A);
+        TextView pill = text("\u203a", 14, 0xFF63799A);
         pill.setGravity(Gravity.CENTER);
-        row.addView(pill, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        row.addView(pill, new LinearLayout.LayoutParams(dp(22), dp(22)));
         row.setTag(pill);
         row.setOnClickListener(v -> {
             Ui.press(row);
@@ -914,10 +1001,36 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             r.run();
         });
         row.setFocusable(false);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(252), -2);
-        bp.setMargins(0, dp(3), 0, dp(3));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(38));
+        bp.setMargins(0, dp(2), 0, dp(2));
         bar.addView(row, bp);
         return row;
+    }
+
+    /** Thumb, fades and chevron always tell the truth about the scroll. */
+    protected void updateBarScroll() {
+        if (barScroll == null || bar == null || barThumb == null) return;
+        int view = barScroll.getHeight(), content = bar.getHeight();
+        boolean scrolls = content > view + dp(4) && view > 0;
+        barThumb.setVisibility(scrolls ? View.VISIBLE : View.GONE);
+        if (barTrack != null) barTrack.setVisibility(scrolls ? View.VISIBLE : View.GONE);
+        if (!scrolls) {
+            if (barFadeTop != null) barFadeTop.setAlpha(0f);
+            if (barFadeBottom != null) barFadeBottom.setAlpha(0f);
+            if (barChevron != null) barChevron.setVisibility(View.GONE);
+            return;
+        }
+        int y = barScroll.getScrollY(), max = content - view;
+        int track = view - dp(12);
+        int thumbH = Math.max(dp(30), Math.round(track * (float) view / content));
+        FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) barThumb.getLayoutParams();
+        if (at.height != thumbH) { at.height = thumbH; barThumb.setLayoutParams(at); }
+        barThumb.setTranslationY(Math.round((track - thumbH) * (float) y / Math.max(1, max)));
+        float topF = Math.min(1f, y / (float) dp(36));
+        float botF = Math.min(1f, (max - y) / (float) dp(36));
+        if (barFadeTop != null) barFadeTop.setAlpha(topF);
+        if (barFadeBottom != null) barFadeBottom.setAlpha(botF);
+        if (barChevron != null) barChevron.setVisibility(max - y > dp(24) ? View.VISIBLE : View.GONE);
     }
 
     protected int dp(int v) {
