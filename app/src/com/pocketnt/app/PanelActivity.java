@@ -30,6 +30,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -114,10 +115,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     private void colorBar() {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF2141414);
-        bg.setStroke(dp(1), 0xFF2A3A4F);
-        bg.setCornerRadius(dp(20));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xF71A2A42, 0xF70C1626});
+        bg.setStroke(dp(1), 0xFF33507A);
+        bg.setCornerRadius(dp(24));
         bar.setBackground(bg);
         GradientDrawable grip = new GradientDrawable();
         grip.setColor(getColor(R.color.grip));
@@ -179,7 +180,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     // ---- A mouse or trackpad for Windows alone ----
 
-    private TextView captureButton;
+    private View captureButton;
 
     private boolean wantsCapture() {
         return getSharedPreferences("app", MODE_PRIVATE).getBoolean("capture", false);
@@ -199,7 +200,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         } else if (!on && panel.hasPointerCapture()) panel.releasePointerCapture();
         if (captureButton == null) return;
         captureButton.setVisibility(hasMouse() ? View.VISIBLE : View.GONE);
-        captureButton.setText(wantsCapture() ? "\u2713 " + getString(R.string.bar_capture) : getString(R.string.bar_capture));
+        barState(captureButton, wantsCapture());
     }
 
     // One that is connected while the desktop is there counts, too.
@@ -229,7 +230,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     protected void addCaptureButton() {
-        captureButton = (TextView) barButton(R.string.bar_capture, () -> {
+        captureButton = barButton(R.string.bar_capture, R.drawable.ic_menu_capture, () -> {
             boolean on = !wantsCapture();
             getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("capture", on).apply();
             matchCapture();
@@ -424,12 +425,15 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
-        bar.setPadding(dp(6), dp(6), dp(6), dp(6));
+        bar.setPadding(dp(10), dp(10), dp(10), dp(12));
         bar.setVisibility(View.GONE);
         ScrollView all = new ScrollView(this);  // for a low screen
+        all.setVerticalScrollBarEnabled(false);
         all.addView(bar);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        lp.leftMargin = dp(24);
+        lp.leftMargin = dp(30);
+        lp.topMargin = dp(10);
+        lp.bottomMargin = dp(10);
         frame.addView(all, lp);
         // The bar would cover a part of the desktop: a handle at the edge shows and hides it, by a tap or drawn out.
         handle = text("\u203A", 16, getColor(R.color.ink));
@@ -682,13 +686,13 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (panel == null) return;  // the setup looks after it itself
         if (session.awake()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (awakeButton != null) awakeButton.setText(session.wantsAwake() ? "\u2713 " + getString(R.string.bar_awake) : getString(R.string.bar_awake));
+        if (awakeButton != null) barState(awakeButton, session.wantsAwake());
     }
 
-    private TextView awakeButton;
+    private View awakeButton;
 
     protected void addAwakeButton() {
-        awakeButton = (TextView) barButton(R.string.bar_awake, () -> {
+        awakeButton = barButton(R.string.bar_awake, R.drawable.ic_menu_awake, () -> {
             session.wantAwake(!session.wantsAwake());
             Toast.makeText(this, session.wantsAwake() ? R.string.awake_on : R.string.awake_off, Toast.LENGTH_LONG).show();
         });
@@ -707,10 +711,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         mouseDock.setVisibility(panel.mouseMode() && wantsDock() && !keyboardShown ? View.VISIBLE : View.GONE);
         if (dockButton == null) return;
         dockButton.setVisibility(panel.mouseMode() ? View.VISIBLE : View.GONE);
-        dockButton.setText(wantsDock() ? "\u2713 " + getString(R.string.mouse_dock) : getString(R.string.mouse_dock));
+        barState(dockButton, wantsDock());
     }
 
-    private TextView dockButton;
+    private View dockButton;
 
     private boolean wantsDock() {
         return getSharedPreferences("app", MODE_PRIVATE).getBoolean("dock shown", true);
@@ -718,7 +722,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     /** Shows or hides the buttons of the virtual mouse, whose gestures do without them. It is there while that mouse is on. */
     protected void addDockButton() {
-        dockButton = (TextView) barButton(R.string.mouse_dock, () -> {
+        dockButton = barButton(R.string.mouse_dock, R.drawable.ic_menu_dock, () -> {
             boolean on = !wantsDock();
             getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("dock shown", on).apply();
             refreshMouseDock();
@@ -817,25 +821,103 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         return t;
     }
 
-    protected View barButton(int label, Runnable r) {
+    /** The menu head: logo, name, what this panel is, and a close button. */
+    protected void barHeader() {
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(6), dp(2), dp(2), dp(10));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_launcher_foreground);
+        head.addView(logo, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView name = text("PocketNT", 16, 0xFF4DA3FF);
+        name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        TextView sub = text(getString(R.string.bar_subtitle), 11, 0xFF9DB4D0);
+        words.addView(name);
+        words.addView(sub);
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1);
+        wp.setMargins(dp(10), 0, dp(6), 0);
+        head.addView(words, wp);
+        ImageView close = new ImageView(this);
+        close.setImageResource(R.drawable.ic_menu_close);
+        close.setColorFilter(0xFF9DB4D0);
+        close.setPadding(dp(8), dp(8), dp(8), dp(8));
+        GradientDrawable chip = new GradientDrawable();
+        chip.setColor(0xFF1D2C44); chip.setCornerRadius(dp(999));
+        chip.setStroke(dp(1), 0xFF33507A);
+        close.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x441677FF), chip, chip));
+        close.setContentDescription(getString(R.string.close));
+        close.setOnClickListener(v -> showBar(false));
+        head.addView(close, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        bar.addView(head, new LinearLayout.LayoutParams(dp(252), -2));
+    }
+
+    /** A small group title inside the menu. */
+    protected void barSection(int label) {
+        TextView t = text(getString(label), 11, 0xFF7E97B8);
+        t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        t.setLetterSpacing(0.08f);
+        t.setPadding(dp(8), dp(12), dp(8), dp(5));
+        bar.addView(t, new LinearLayout.LayoutParams(dp(252), -2));
+    }
+
+    /** Shows a toggle row as on (blue check pill) or off (dim empty pill). */
+    protected void barState(View row, boolean on) {
+        if (row == null || !(row.getTag() instanceof TextView)) return;
+        TextView pill = (TextView) row.getTag();
+        pill.setText(on ? "\u2713" : "\u25cb");
+        pill.setTextColor(on ? 0xFFFFFFFF : 0xFF63799A);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(on ? 0xFF1677FF : 0xFF1D2C44);
+        g.setCornerRadius(dp(999));
+        if (!on) g.setStroke(dp(1), 0xFF33507A);
+        pill.setBackground(g);
+    }
+
+    /** One menu card: icon chip, label, and a state pill the toggles light up. */
+    protected View barButton(int label, int icon, Runnable r) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(7), dp(10), dp(7));
+        row.setContentDescription(getString(label));
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(0xFF17273C); card.setCornerRadius(dp(16));
+        card.setStroke(dp(1), 0xFF2A4468);
+        row.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x441677FF), card, card));
+        ImageView pic = new ImageView(this);
+        pic.setImageResource(icon);
+        pic.setColorFilter(0xFF8FC2FF);
+        pic.setPadding(dp(7), dp(7), dp(7), dp(7));
+        GradientDrawable tile = new GradientDrawable();
+        tile.setColor(0xFF12325E); tile.setCornerRadius(dp(11));
+        pic.setBackground(tile);
+        row.addView(pic, new LinearLayout.LayoutParams(dp(34), dp(34)));
         TextView t = text(getString(label), 13, 0xFFFFFFFF);
         t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        t.setPadding(dp(14), dp(10), dp(14), dp(10));
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable card = new GradientDrawable();
-        card.setColor(0xFF172334); card.setCornerRadius(dp(14));
-        card.setStroke(dp(1), 0xFF2A3A4F);
-        t.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x441677FF), card, card));
-        t.setOnClickListener(v -> {
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
+        tp.setMargins(dp(11), 0, dp(8), 0);
+        row.addView(t, tp);
+        TextView pill = text("\u203a", 15, 0xFF63799A);
+        pill.setGravity(Gravity.CENTER);
+        row.addView(pill, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        row.setTag(pill);
+        row.setOnClickListener(v -> {
+            Ui.press(row);
             showBar(false);
             r.run();
         });
-        t.setFocusable(false);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(218), ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.setMargins(dp(4), dp(3), dp(4), dp(3));
-        bar.addView(t, bp);
-        return t;
+        row.setFocusable(false);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(252), -2);
+        bp.setMargins(0, dp(3), 0, dp(3));
+        bar.addView(row, bp);
+        return row;
     }
 
     protected int dp(int v) {

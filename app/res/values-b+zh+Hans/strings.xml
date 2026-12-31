@@ -83,6 +83,12 @@
     <string name="error_no_browser">没有找到浏览器。网址是 %1$s</string>
     <string name="error_setup">安装已停止：%1$s</string>
 
+    <string name="bar_subtitle">Windows 控制</string>
+    <string name="bar_sec_input">输入</string>
+    <string name="bar_sec_programs">程序</string>
+    <string name="bar_sec_screen">屏幕</string>
+    <string name="bar_sec_window">窗口和文件</string>
+    <string name="bar_sec_system">系统</string>
     <string name="bar_handle">显示或隐藏菜单</string>
     <string name="bar_hint">点这里打开菜单：键盘、程序等</string>
     <string name="bar_awake">保持屏幕常亮</string>

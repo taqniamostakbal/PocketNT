@@ -95,6 +95,12 @@
     <string name="error_setup">Setup stopped: %1$s</string>
 
     <!-- The bar -->
+    <string name="bar_subtitle">Windows controls</string>
+    <string name="bar_sec_input">Input</string>
+    <string name="bar_sec_programs">Programs</string>
+    <string name="bar_sec_screen">Screen</string>
+    <string name="bar_sec_window">Window and files</string>
+    <string name="bar_sec_system">System</string>
     <string name="bar_handle">Show or hide the menu</string>
     <string name="bar_hint">Tap here for the menu: keyboard, programs and more</string>
     <string name="bar_awake">Keep the screen on</string>

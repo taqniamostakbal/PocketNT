@@ -87,6 +87,12 @@
     <string name="error_setup">توقف الإعداد: %1$s</string>
 
     <!-- The bar -->
+    <string name="bar_subtitle">أدوات التحكم في ويندوز</string>
+    <string name="bar_sec_input">الإدخال</string>
+    <string name="bar_sec_programs">البرامج</string>
+    <string name="bar_sec_screen">الشاشة</string>
+    <string name="bar_sec_window">النافذة والملفات</string>
+    <string name="bar_sec_system">النظام</string>
     <string name="bar_handle">إظهار القائمة أو إخفاؤها</string>
     <string name="bar_hint">المس هنا لفتح القائمة: لوحة المفاتيح والبرامج وغيرها</string>
     <string name="bar_awake">إبقاء الشاشة مضاءة</string>

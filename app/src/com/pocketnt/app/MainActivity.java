@@ -209,30 +209,33 @@ Ui.bars(this);
 
     @Override
     protected void fillBar() {
-        barButton(R.string.bar_keyboard, this::togglePcKeyboard);
-        barButton(R.string.bar_programs, () -> Programs.show(this, session.kernel.root()));
-        addAwakeButton();
-        barButton(R.string.bar_display, this::showDisplaySettings);
-        barButton(R.string.bar_mouse, this::toggleMouseMode);
+        barHeader();
+        barSection(R.string.bar_sec_input);
+        barButton(R.string.bar_keyboard, R.drawable.ic_keyboard, this::togglePcKeyboard);
+        barButton(R.string.bar_mouse, R.drawable.ic_menu_mouse, this::toggleMouseMode);
         addDockButton();
         addCaptureButton();
-        barButton(R.string.bar_own_window, this::popOut);
-        barButton(R.string.bar_shortcut, () -> {
+        barSection(R.string.bar_sec_programs);
+        barButton(R.string.bar_programs, R.drawable.ic_menu_programs, () -> Programs.show(this, session.kernel.root()));
+        barButton(R.string.bar_features, R.drawable.ic_controls, () -> Services.show(this));
+        if (Programs32.missing(session.kernel)) barButton(R.string.bar_32, R.drawable.ic_menu_chip, () -> Programs32.show(this));
+        barSection(R.string.bar_sec_screen);
+        barButton(R.string.bar_display, R.drawable.ic_menu_display, this::showDisplaySettings);
+        addAwakeButton();
+        barSection(R.string.bar_sec_window);
+        barButton(R.string.bar_own_window, R.drawable.ic_menu_window, this::popOut);
+        barButton(R.string.bar_shortcut, R.drawable.ic_menu_shortcut, () -> {
             Session.Window w = session.frontWindow();
             if (w == null) Toast.makeText(this, R.string.no_window, Toast.LENGTH_SHORT).show();
             else ProgramActivity.makeShortcut(this, w);
         });
-        View storage = barButton(R.string.bar_storage, this::askForStorage);
+        View storage = barButton(R.string.bar_storage, R.drawable.ic_folder, this::askForStorage);
         storage.setVisibility(Older.mayUseFiles(this) ? View.GONE : View.VISIBLE);
-        barButton(R.string.bar_features, () -> Services.show(this));
-        if (Programs32.missing(session.kernel)) barButton(R.string.bar_32, () -> Programs32.show(this));
-        barButton(R.string.bar_again, () -> showSetup(false, true));
-        barButton(R.string.bar_log, this::showLog);
-        if (Language.canChoose()) {
-            TextView t = (TextView) barButton(R.string.language_app, () -> Language.choose(this));
-            t.setText(getString(R.string.language_sign, t.getText()));
-        }
-        barButton(R.string.help, () -> Help.show(this));
+        barSection(R.string.bar_sec_system);
+        barButton(R.string.bar_again, R.drawable.ic_menu_again, () -> showSetup(false, true));
+        barButton(R.string.bar_log, R.drawable.ic_menu_log, this::showLog);
+        if (Language.canChoose()) barButton(R.string.language_app, R.drawable.ic_language, () -> Language.choose(this));
+        barButton(R.string.help, R.drawable.ic_menu_help, () -> Help.show(this));
     }
 
     @Override
