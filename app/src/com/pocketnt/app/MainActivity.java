@@ -559,9 +559,9 @@ Ui.bars(this);
                 boolean active = ((Integer) chip.getTag()) == pct;
                 GradientDrawable bg = new GradientDrawable();
                 bg.setCornerRadius(dp(8));
-                bg.setColor(active ? 0xFFDFFF00 : 0x26808080);
+                bg.setColor(active ? 0xFF1677FF : 0x26808080);
                 chip.setBackground(bg);
-                chip.setTextColor(active ? 0xFF141414 : defaultChipColor);
+                chip.setTextColor(active ? 0xFFFFFFFF : defaultChipColor);
             }
             if (refreshResRef[0] != null) refreshResRef[0].run();
         };
@@ -678,9 +678,9 @@ Ui.bars(this);
                 boolean active = resChosen[0] == resPresets[i];
                 GradientDrawable bg = new GradientDrawable();
                 bg.setCornerRadius(dp(8));
-                bg.setColor(active ? 0xFFDFFF00 : 0x26808080);
+                bg.setColor(active ? 0xFF1677FF : 0x26808080);
                 resChips.get(i).setBackground(bg);
-                resChips.get(i).setTextColor(active ? 0xFF141414 : defaultChipColor);
+                resChips.get(i).setTextColor(active ? 0xFFFFFFFF : defaultChipColor);
             }
         };
 

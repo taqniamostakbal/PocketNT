@@ -116,7 +116,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private void colorBar() {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF2141414);
-        bg.setStroke(dp(1), 0xFF3A3A3A);
+        bg.setStroke(dp(1), 0xFF2A3A4F);
         bg.setCornerRadius(dp(20));
         bar.setBackground(bg);
         GradientDrawable grip = new GradientDrawable();
@@ -823,10 +823,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         t.setPadding(dp(14), dp(10), dp(14), dp(10));
         t.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable card = new GradientDrawable();
-        card.setColor(0xFF2B2B2B); card.setCornerRadius(dp(14));
-        card.setStroke(dp(1), 0xFF3A3A3A);
+        card.setColor(0xFF172334); card.setCornerRadius(dp(14));
+        card.setStroke(dp(1), 0xFF2A3A4F);
         t.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x44DFFF00), card, card));
+                android.content.res.ColorStateList.valueOf(0x441677FF), card, card));
         t.setOnClickListener(v -> {
             showBar(false);
             r.run();

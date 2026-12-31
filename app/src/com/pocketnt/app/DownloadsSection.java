@@ -84,7 +84,7 @@ final class DownloadsSection {
     }
 
     private static final int INK = 0xFFFFFFFF, FAINT = 0xFFB9B9B9, DIM = 0xFF8E8E8E,
-            LIME = 0xFFDFFF00, CARD = 0xFF2A2A2A, LINE = 0xFF3A3A3A, PANEL = 0xFF1B1B1B;
+            LIME = 0xFF1677FF, CARD = 0xFF162232, LINE = 0xFF2A3A4F, PANEL = 0xFF0E1726;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<Item> items = new ArrayList<>();
     private WindowsImage image;
@@ -125,7 +125,7 @@ final class DownloadsSection {
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(dp(3), dp(3), dp(3), dp(3));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF232323); bg.setCornerRadius(dp(999));
+        bg.setColor(0xFF121E2E); bg.setCornerRadius(dp(999));
         box.setBackground(bg);
         String[] labels = {"All", "Downloading ↓", "Completed", "Paused"};
         String[] keys = {"all", "active", "done", "paused"};
@@ -253,7 +253,7 @@ final class DownloadsSection {
         cg.setShape(GradientDrawable.OVAL);
         cg.setColor(whiteCircle ? 0xFFFFFFFF : 0xCC222222);
         cg.setStroke(dp(1), whiteCircle ? 0xFFFFFFFF : 0xFF777777);
-        circle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), cg, cg));
+        circle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x551677FF), cg, cg));
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.BOTTOM | Gravity.RIGHT);
         cp.setMargins(dp(6), dp(6), dp(6), dp(6));
         tile.addView(circle, cp);
@@ -285,8 +285,8 @@ final class DownloadsSection {
         cg.setShape(GradientDrawable.OVAL);
         cg.setColor(done ? LIME : item.running ? 0xFFFFFFFF : 0xCC222222);
         cg.setStroke(dp(1), done ? LIME : item.running ? 0xFFFFFFFF : 0xFF777777);
-        item.circle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), cg, cg));
-        item.circle.setTextColor(done || item.running ? 0xFF141414 : INK);
+        item.circle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x551677FF), cg, cg));
+        item.circle.setTextColor(done ? 0xFFFFFFFF : item.running ? 0xFF141414 : INK);
         refreshCounts();
     }
 
@@ -318,7 +318,7 @@ final class DownloadsSection {
         if (item.activePill != null) {
             item.activePill.setOnClickListener(v -> chooseLanguage(item));
             // Active pill top right, like the reference.
-            TextView active = text(7, 0xFF141414, true);
+            TextView active = text(7, 0xFFFFFFFF, true);
             active.setText("• Active");
             active.setPadding(dp(5), dp(1), dp(5), dp(1));
             GradientDrawable ab = new GradientDrawable();
@@ -636,7 +636,7 @@ final class DownloadsSection {
         panes.setImageResource(R.drawable.ic_plump_windows);
         int allSize = Math.max(32, Math.min(58, artHeight * 55 / 100));
         panes.setLayoutParams(new FrameLayout.LayoutParams(dp(allSize), dp(allSize), Gravity.CENTER));
-        finishCard(item, art(new int[]{0xFF10200A, 0xFF243A0A, 0xFF141A10}, panes, "winget", item, false),
+        finishCard(item, art(new int[]{0xFF0A1E3A, 0xFF123B7A, 0xFF0B2A4A}, panes, "winget", item, false),
                 "All Programs", Programs.all(host).size() + " official programs");
         setState(item, "paused", 0, "4 connections  •  Resume", "⬇  Open the store", "", true);
         item.tap = () -> openStore.run();
@@ -664,10 +664,10 @@ final class DownloadsSection {
         b.setTooltipText(label);
         b.setFocusable(true);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF262626);
+        g.setColor(0xFF152233);
         g.setCornerRadius(dp(999));
         g.setStroke(dp(1), LINE);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), g, g));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x551677FF), g, g));
         return b;
     }
 
@@ -676,14 +676,14 @@ final class DownloadsSection {
         b.setText(glyph);
         b.setAllCaps(false);
         b.setTextSize(sp);
-        b.setTextColor(active ? 0xFF141414 : INK);
+        b.setTextColor(active ? 0xFFFFFFFF : INK);
         b.setTypeface(host.getResources().getFont(R.font.cairo), Typeface.BOLD);
         b.setPadding(0, 0, 0, 0);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(active ? LIME : 0xFF262626);
+        g.setColor(active ? LIME : 0xFF152233);
         g.setStroke(dp(1), active ? LIME : LINE);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), g, g));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x551677FF), g, g));
         return b;
     }
 
@@ -699,12 +699,12 @@ final class DownloadsSection {
     }
 
     private void stylePill(Button b, boolean filled, boolean inFilterBox) {
-        b.setTextColor(filled ? 0xFF141414 : FAINT);
+        b.setTextColor(filled ? 0xFFFFFFFF : FAINT);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(filled ? LIME : inFilterBox ? 0x00000000 : 0xFF262626);
+        g.setColor(filled ? LIME : inFilterBox ? 0x00000000 : 0xFF152233);
         g.setCornerRadius(dp(999));
         if (!inFilterBox) g.setStroke(dp(1), filled ? LIME : LINE);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55DFFF00), g, g));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x551677FF), g, g));
     }
 
     private TextView text(int sp, int color, boolean bold) { return Ui.text(host, sp, color, bold); }

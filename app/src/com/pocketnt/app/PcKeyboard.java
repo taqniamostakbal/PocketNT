@@ -88,7 +88,7 @@ final class PcKeyboard extends LinearLayout {
         tools.addView(tool("End", () -> panel.press(0x23)));
         tools.addView(tool("Ins", () -> panel.press(0x2D)));
         addView(tools);
-        TextView grip = Ui.text(getContext(), 11, 0xFFDFFF00, true);
+        TextView grip = Ui.text(getContext(), 11, 0xFF1677FF, true);
         grip.setText("↘ Resize"); grip.setGravity(Gravity.CENTER);
         final float[] rd = new float[2];
         grip.setOnTouchListener((v, e) -> {
@@ -109,18 +109,18 @@ final class PcKeyboard extends LinearLayout {
         head.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(Ui.dp(getContext(), 10), 0, Ui.dp(getContext(), 4), 0);
-        TextView title = Ui.text(getContext(), 12, 0xFF141414, true);
+        TextView title = Ui.text(getContext(), 12, 0xFFFFFFFF, true);
         title.setText("PC Keyboard  ·  EN / عربي   ⠿");
         title.setGravity(Gravity.CENTER_VERTICAL);
         android.graphics.drawable.GradientDrawable lime = new android.graphics.drawable.GradientDrawable();
-        lime.setColor(0xFFDFFF00); lime.setCornerRadius(Ui.dp(getContext(), 10));
+        lime.setColor(0xFF1677FF); lime.setCornerRadius(Ui.dp(getContext(), 10));
         head.setBackground(lime);
         head.addView(title, new LinearLayout.LayoutParams(0, Ui.dp(getContext(), 34), 1));
-        TextView collapse = Ui.text(getContext(), 18, 0xFF141414, true);
+        TextView collapse = Ui.text(getContext(), 18, 0xFFFFFFFF, true);
         collapse.setText(collapsed ? "+" : "−"); collapse.setGravity(Gravity.CENTER);
         collapse.setOnClickListener(v -> { collapsed = !collapsed; build(); });
         head.addView(collapse, new LinearLayout.LayoutParams(Ui.dp(getContext(), 42), Ui.dp(getContext(), 34)));
-        TextView close = Ui.text(getContext(), 18, 0xFF141414, true);
+        TextView close = Ui.text(getContext(), 18, 0xFFFFFFFF, true);
         close.setText("×"); close.setGravity(Gravity.CENTER);
         close.setOnClickListener(v -> { if (onClose != null) onClose.run(); else hideAnimated(); });
         head.addView(close, new LinearLayout.LayoutParams(Ui.dp(getContext(), 42), Ui.dp(getContext(), 34)));
@@ -139,7 +139,7 @@ final class PcKeyboard extends LinearLayout {
     }
     private TextView keyView(Key key) {
         boolean limeKey = key.vk == 0x20 || key.vk == 0x0D;
-        TextView t = Ui.text(getContext(), limeKey ? 13 : 12, limeKey ? 0xFF141414 : Ui.INK, true);
+        TextView t = Ui.text(getContext(), limeKey ? 13 : 12, limeKey ? 0xFFFFFFFF : Ui.INK, true);
         t.setText(arabic && !limeKey ? key.ar : key.en);
         t.setGravity(Gravity.CENTER);
         t.setBackground(Ui.ripple(limeKey ? limeBg() : keyBg(false)));
@@ -154,7 +154,7 @@ final class PcKeyboard extends LinearLayout {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 v.animate().cancel();
                 v.animate().scaleX(0.9f).scaleY(0.88f).setDuration(45).start();
-                if (!limeKey && key.latch == 0) { t.setBackground(Ui.ripple(limeBg())); t.setTextColor(0xFF141414); }
+                if (!limeKey && key.latch == 0) { t.setBackground(Ui.ripple(limeBg())); t.setTextColor(0xFFFFFFFF); }
                 if (key.latch != 0) panel.latch(key.latch);
                 else panel.press(key.vk);
                 if (repeat) t.postDelayed(again[0], 380);
@@ -174,9 +174,9 @@ final class PcKeyboard extends LinearLayout {
 
     private android.graphics.drawable.GradientDrawable limeBg() {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(0xFFDFFF00);
+        g.setColor(0xFF1677FF);
         g.setCornerRadius(Ui.dp(getContext(), 10));
-        g.setStroke(Ui.dp(getContext(), 1), 0xFFDFFF00);
+        g.setStroke(Ui.dp(getContext(), 1), 0xFF1677FF);
         return g;
     }
 
@@ -195,9 +195,9 @@ final class PcKeyboard extends LinearLayout {
     private android.graphics.drawable.GradientDrawable keyBg(boolean tool) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                tool ? new int[] {0xFF232323, 0xFF1F1F1F} : new int[] {0xFF2B2B2B, 0xFF242424});
+                tool ? new int[] {0xFF121E2E, 0xFF1F1F1F} : new int[] {0xFF172334, 0xFF131F30});
         g.setCornerRadius(Ui.dp(getContext(), 10));
-        g.setStroke(Ui.dp(getContext(), 1), 0x663A3A3A);
+        g.setStroke(Ui.dp(getContext(), 1), 0x662A3A4F);
         return g;
     }
 

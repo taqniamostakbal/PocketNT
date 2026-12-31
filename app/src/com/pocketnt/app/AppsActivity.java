@@ -78,10 +78,10 @@ public final class AppsActivity extends Activity {
             return;
         }
         boolean dark = true;  // PocketNT's own dark violet identity, day and night
-        back = dark ? 0xFF232323 : 0xFFFFFFFF;
-        card = dark ? 0xFF2B2B2B : 0xF2FFFFFF;
-        line = dark ? 0xFFDFFF00 : 0xFF3A3A3A;
-        ink = dark ? 0xFFFFFFFF : 0xFF232323;
+        back = dark ? 0xFF121E2E : 0xFFFFFFFF;
+        card = dark ? 0xFF172334 : 0xF2FFFFFF;
+        line = dark ? 0xFF1677FF : 0xFF2A3A4F;
+        ink = dark ? 0xFFFFFFFF : 0xFF121E2E;
         faint = dark ? 0xFFB8B8B8 : 0xFF5B6068;
         getWindow().setDecorFitsSystemWindows(false);
 Ui.bars(this);
@@ -351,8 +351,8 @@ Ui.bars(this);
     private View program(View v, WindowsApps.App a) {
         GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xE622262E, 0xD914171C, 0xCC141A20});
-        glass.setCornerRadius(dp(20)); glass.setStroke(dp(1), 0xFF3A3A3A);
-        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33DFFF00), glass, glass));
+        glass.setCornerRadius(dp(20)); glass.setStroke(dp(1), 0xFF2A3A4F);
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x331677FF), glass, glass));
         v.setElevation(dp(3));
         v.setOnTouchListener((x, e) -> { if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) x.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start(); else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) x.animate().scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start(); return false; });
         v.setOnClickListener(x -> startActivity(ProgramActivity.starter(this, a)));
@@ -385,8 +385,8 @@ Ui.bars(this);
         t.setPadding(dp(14), dp(10), dp(14), dp(10));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xE622262E, 0xD914171C, 0xCC141A20});
-        g.setCornerRadius(dp(22)); g.setStroke(dp(1), 0xFF3A3A3A);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33DFFF00), g, g));
+        g.setCornerRadius(dp(22)); g.setStroke(dp(1), 0xFF2A3A4F);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x331677FF), g, g));
         t.setOnClickListener(go);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMarginStart(dp(8));

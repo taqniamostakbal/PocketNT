@@ -8,15 +8,15 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.TextView;
-/** PocketNT dark lime identity, exact reference: charcoal panels, lime action, Cairo. */
+/** PocketNT blue identity from the app icon: deep navy panels, blue action, Cairo. */
 final class Ui {
-    static final int INK=0xFFFFFFFF, FAINT=0xFFB8B8B8, VIOLET=0xFFDFFF00, BLUE=0xFFDFFF00, PINK=0xFFDFFF00, SKY=0xFFDFFF00, DEEP=0xFF1A1A1A, CARD=0xFF2B2B2B, LINE=0xFF3A3A3A, RADIUS_CARD=26, RADIUS_PILL=999;
+    static final int INK=0xFFFFFFFF, FAINT=0xFFB8B8B8, VIOLET=0xFF1677FF, BLUE=0xFF1677FF, PINK=0xFF1677FF, SKY=0xFF1677FF, DEEP=0xFF0D1522, CARD=0xFF172334, LINE=0xFF2A3A4F, RADIUS_CARD=26, RADIUS_PILL=999;
     private Ui(){}
     static int dp(Context c,int v){return Math.round(v*c.getResources().getDisplayMetrics().density);}
     static GradientDrawable ground(){GradientDrawable g=new GradientDrawable();g.setColor(DEEP);return g;}
     static GradientDrawable glass(Context c,int r){GradientDrawable g=new GradientDrawable();g.setColor(CARD);g.setCornerRadius(dp(c,r));g.setStroke(dp(c,1),LINE);return g;}
     static GradientDrawable accent(Context c){GradientDrawable g=new GradientDrawable();g.setColor(VIOLET);g.setCornerRadius(dp(c,RADIUS_PILL));return g;}
-    static RippleDrawable ripple(GradientDrawable g){return new RippleDrawable(ColorStateList.valueOf(0x55DFFF00),g,g);}
+    static RippleDrawable ripple(GradientDrawable g){return new RippleDrawable(ColorStateList.valueOf(0x551677FF),g,g);}
     static TextView text(Context c,int sp,int color,boolean bold){TextView t=new TextView(c);t.setTypeface(c.getResources().getFont(R.font.cairo),bold?Typeface.BOLD:Typeface.NORMAL);t.setTextSize(sp);t.setTextColor(color);return t;}
     static void bars(android.app.Activity a){a.getWindow().setStatusBarColor(DEEP);a.getWindow().setNavigationBarColor(DEEP);Older.colourBars(a.getWindow(),true);}
     /** Staggered rise and settle, not a classic fade. */
@@ -52,13 +52,13 @@ final class Ui {
             {"⚙",a.getString(R.string.nav_settings)}};
         for(int i=0;i<items.length;i++){
             boolean on=i==active;
-            TextView item=text(a,10,on?0xFF141414:INK,true);
+            TextView item=text(a,10,on?0xFFFFFFFF:INK,true);
             item.setText(items[i][1]+"  "+items[i][0]);
             item.setSingleLine();item.setGravity(android.view.Gravity.CENTER);
             item.setPadding(dp(a,8),dp(a,7),dp(a,8),dp(a,7));
             item.setContentDescription(items[i][1]);
             GradientDrawable g=new GradientDrawable();g.setColor(on?VIOLET:0x00000000);g.setCornerRadius(dp(a,999));
-            item.setBackground(new RippleDrawable(ColorStateList.valueOf(on?0x55000000:0x33DFFF00),g,g));
+            item.setBackground(new RippleDrawable(ColorStateList.valueOf(on?0x55000000:0x331677FF),g,g));
             int index=i;
             item.setOnClickListener(v->{press(item);
                 if(handler!=null&&handler.test(index))return;

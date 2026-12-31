@@ -40,9 +40,9 @@ final class KeyRow extends HorizontalScrollView {
             t.setPadding(Math.round(8 * d), 0, Math.round(8 * d), 0);
             android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[] {0xFF2B2B2B, 0xFF232323});
+                    new int[] {0xFF172334, 0xFF121E2E});
             pill.setCornerRadius(14 * d);
-            pill.setStroke(Math.round(d), 0xFF3A3A3A);
+            pill.setStroke(Math.round(d), 0xFF2A3A4F);
             t.setBackground(pill);
             t.setTextColor(0xFFFFFFFF);
             t.setFocusable(false);
@@ -68,7 +68,7 @@ final class KeyRow extends HorizontalScrollView {
     void color() {
         android.graphics.drawable.GradientDrawable bar = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xF21A1A1A, 0xF215181D, 0xF21F1F1F});
+                new int[] {0xF20D1522, 0xF215181D, 0xF21F1F1F});
         setBackground(bar);
         ink = getContext().getColor(R.color.ink);
         for (TextView t : buttons) t.setTextColor(0xFFFFFFFF);

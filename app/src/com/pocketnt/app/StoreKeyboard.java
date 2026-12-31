@@ -44,9 +44,9 @@ final class StoreKeyboard extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(dp(8), dp(6), dp(8), dp(8));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xF21A1A1A, 0xF2242424, 0xF21F1F1F});
+                new int[] {0xF20D1522, 0xF2131F30, 0xF21F1F1F});
         bg.setCornerRadii(new float[] {dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0});
-        bg.setStroke(dp(1), 0xFF3A3A3A);
+        bg.setStroke(dp(1), 0xFF2A3A4F);
         setBackground(bg);
         setElevation(dp(8));
         build();
@@ -55,9 +55,9 @@ final class StoreKeyboard extends LinearLayout {
     private void build() {
         removeAllViews();
         TextView handle = new TextView(getContext());
-        handle.setText("⠿  PC Keyboard"); handle.setTextColor(0xFF141414); handle.setTextSize(12);
+        handle.setText("⠿  PC Keyboard"); handle.setTextColor(0xFFFFFFFF); handle.setTextSize(12);
         handle.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD); handle.setGravity(Gravity.CENTER);
-        GradientDrawable lime = new GradientDrawable(); lime.setColor(0xFFDFFF00); lime.setCornerRadius(dp(10)); handle.setBackground(lime);
+        GradientDrawable lime = new GradientDrawable(); lime.setColor(0xFF1677FF); lime.setCornerRadius(dp(10)); handle.setBackground(lime);
         final float[] down = new float[4];
         handle.setOnTouchListener((v, e) -> {
             View parent = (View) getParent(); if (parent == null) return true;
@@ -97,10 +97,10 @@ final class StoreKeyboard extends LinearLayout {
         t.setGravity(Gravity.CENTER);
         t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF2B2B2B, 0xFF242424});
+                new int[] {0xFF172334, 0xFF131F30});
         g.setCornerRadius(dp(12));
-        g.setStroke(dp(1), 0x663A3A3A);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44DFFF00), g, g));
+        g.setStroke(dp(1), 0x662A3A4F);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x441677FF), g, g));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(30), weight);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         t.setLayoutParams(p);
@@ -112,13 +112,13 @@ final class StoreKeyboard extends LinearLayout {
         TextView t = new TextView(getContext());
         t.setText(label);
         t.setTextSize(14);
-        t.setTextColor(0xFF141414);
+        t.setTextColor(0xFFFFFFFF);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFFDFFF00);
+        g.setColor(0xFF1677FF);
         g.setCornerRadius(dp(12));
-        g.setStroke(dp(1), 0xFFDFFF00);
+        g.setStroke(dp(1), 0xFF1677FF);
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), g, g));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(36), weight);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));

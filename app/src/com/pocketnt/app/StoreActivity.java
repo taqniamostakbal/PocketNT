@@ -44,7 +44,7 @@ import java.util.Map;
  * before Windows is installed; installing waits for it, and says so.
  */
 public final class StoreActivity extends Activity {
-    private static final int INK = 0xFFFFFFFF, FAINT = 0xFFB8B8B8, VIOLET = 0xFFDFFF00, PINK = 0xFFDFFF00;
+    private static final int INK = 0xFFFFFFFF, FAINT = 0xFFB8B8B8, VIOLET = 0xFF1677FF, PINK = 0xFF1677FF;
     private static final String[] CATEGORIES = {"", "tools", "games", "security", "graphics",
             "dev", "office", "media", "browser", "chat", "text", "ai"};
     private static int catString(String cat) {
@@ -115,7 +115,7 @@ public final class StoreActivity extends Activity {
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(dp(8), 0, dp(8), 0);
-        TextView title = text(17, INK, true);
+        TextView title = text(17, 0xFF5CC8FF, true);
         title.setText("PocketNT"); title.setSingleLine();
         titles.addView(title);
         subtitle = text(9, FAINT, false);
@@ -156,7 +156,7 @@ public final class StoreActivity extends Activity {
         ctrlK.setText("Ctrl + K");
         ctrlK.setPadding(dp(5), dp(3), dp(5), dp(3));
         GradientDrawable ctrlBg = new GradientDrawable();
-        ctrlBg.setColor(0xFF1C2410); ctrlBg.setCornerRadius(dp(8)); ctrlBg.setStroke(dp(1), 0xFF4A5A1A);
+        ctrlBg.setColor(0xFF0E2238); ctrlBg.setCornerRadius(dp(8)); ctrlBg.setStroke(dp(1), 0xFF1E4E79);
         ctrlK.setBackground(ctrlBg);
         box.addView(ctrlK);
         TextView clearBtn = text(13, FAINT, true);
@@ -192,7 +192,7 @@ public final class StoreActivity extends Activity {
         scroll.setScrollbarFadingEnabled(false);
         scroll.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         GradientDrawable thumb = new GradientDrawable();
-        thumb.setColor(0xFFDFFF00); thumb.setCornerRadius(dp(4));
+        thumb.setColor(0xFF1677FF); thumb.setCornerRadius(dp(4));
         scroll.setVerticalScrollbarThumbDrawable(thumb);
         GradientDrawable track = new GradientDrawable();
         track.setColor(0x22000000); track.setCornerRadius(dp(4));
@@ -289,12 +289,12 @@ public final class StoreActivity extends Activity {
             if (!(navView.getChildAt(i) instanceof TextView)) continue;
             TextView item = (TextView) navView.getChildAt(i);
             boolean on = i == active;
-            item.setTextColor(on ? 0xFF141414 : INK);
+            item.setTextColor(on ? 0xFFFFFFFF : INK);
             GradientDrawable g = new GradientDrawable();
             g.setColor(on ? VIOLET : 0x00000000);
             g.setCornerRadius(dp(999));
             item.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(on ? 0x55000000 : 0x33DFFF00), g, g));
+                    ColorStateList.valueOf(on ? 0x55000000 : 0x331677FF), g, g));
         }
     }
 
@@ -346,22 +346,22 @@ public final class StoreActivity extends Activity {
     private View hero() {
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, dp(4), 0, 0);
-        // Lime hero banner, text at the right in RTL, artwork at the left.
+        // Blue hero banner, text at the right in RTL, artwork at the left.
         LinearLayout banner = new LinearLayout(this);
         banner.setGravity(Gravity.CENTER_VERTICAL);
         banner.setPadding(dp(18), dp(12), dp(18), dp(12));
         GradientDrawable bannerBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0xFFB8E600, 0xFFDFFF00, 0xFFC6F000});
+                new int[] {0xFF2EA8FF, 0xFF1677FF, 0xFF0047FF});
         bannerBg.setCornerRadius(dp(18));
         banner.setBackground(bannerBg);
         banner.setElevation(dp(4));
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView big = text(17, 0xFF141414, true);
+        TextView big = text(17, 0xFFFFFFFF, true);
         big.setText(getString(R.string.store_hero_title));
         big.setLineSpacing(0, 1.05f);
         words.addView(big);
-        TextView sub = text(11, 0xFF27300F, false);
+        TextView sub = text(11, 0xFFEAF4FF, false);
         sub.setText(getString(R.string.store_hero_sub));
         sub.setPadding(0, dp(4), 0, dp(8));
         words.addView(sub);
@@ -376,7 +376,7 @@ public final class StoreActivity extends Activity {
         LinearLayout discRow = new LinearLayout(this);
         discRow.addView(discover);
         words.addView(discRow);
-        TextView trust = text(10, 0xFF27300F, true);
+        TextView trust = text(10, 0xFFEAF4FF, true);
         trust.setText(Language.latin(getString(R.string.store_hero_trust, Programs.all(this).size())));
         trust.setPadding(0, dp(9), 0, 0);
         words.addView(trust);
@@ -493,17 +493,17 @@ public final class StoreActivity extends Activity {
         t.setPadding(dp(11), dp(6), dp(13), dp(6));
         boolean on = cat.equals(category);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(on ? VIOLET : 0xFF2B2B2B);
+        g.setColor(on ? VIOLET : 0xFF172334);
         g.setCornerRadius(dp(20));
-        g.setStroke(dp(1), on ? VIOLET : 0xFF3A3A3A);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44DFFF00), g, g));
+        g.setStroke(dp(1), on ? VIOLET : 0xFF2A3A4F);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x441677FF), g, g));
         ImageView icon = new ImageView(this);
         String iconName = "ic_cat_" + (cat.isEmpty() ? "all" : cat);
         int res = getResources().getIdentifier(iconName, "drawable", getPackageName());
         if (res != 0) icon.setImageResource(res);
-        icon.setImageTintList(ColorStateList.valueOf(on ? 0xFF141414 : 0xFFDFFF00));
+        icon.setImageTintList(ColorStateList.valueOf(on ? 0xFFFFFFFF : 0xFF5CC8FF));
         t.addView(icon, new LinearLayout.LayoutParams(dp(17), dp(17)));
-        TextView label = text(12, on ? 0xFF141414 : INK, true);
+        TextView label = text(12, on ? 0xFFFFFFFF : INK, true);
         label.setText(cat.isEmpty() ? R.string.store_all : catString(cat));
         label.setPadding(dp(6), 0, 0, 0);
         t.addView(label);
@@ -569,10 +569,10 @@ public final class StoreActivity extends Activity {
             Button more = new Button(this);
             more.setText(Language.latin(getString(R.string.store_more) + "  (" + (shown.size() - count) + ")"));
             more.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
-            more.setTextColor(0xFF141414);
+            more.setTextColor(0xFFFFFFFF);
             more.setAllCaps(false);
             GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[] {VIOLET, 0xFFC6F000});
+                    new int[] {VIOLET, 0xFF0047FF});
             pill.setCornerRadius(dp(22));
             more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(280), dp(42));
@@ -628,7 +628,7 @@ public final class StoreActivity extends Activity {
         GradientDrawable badgeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFFF8F7FF, 0xFFDDD6FE});
         badgeBg.setCornerRadius(dp(14));
-        badgeBg.setStroke(dp(1), 0xFF3A3A3A);
+        badgeBg.setStroke(dp(1), 0xFF2A3A4F);
         badge.setBackground(badgeBg);
         badge.setElevation(dp(3));
         top.addView(badge, new LinearLayout.LayoutParams(dp(42), dp(42)));
@@ -646,7 +646,7 @@ public final class StoreActivity extends Activity {
         what.setSingleLine();
         what.setEllipsize(android.text.TextUtils.TruncateAt.END);
         names.addView(what);
-        TextView meta = text(10, 0xFFDFFF00, true);
+        TextView meta = text(10, 0xFF1677FF, true);
         meta.setSingleLine();
         meta.setText(Language.latin(p.arch + (p.mb > 0 ? "  ·  " + p.mb + " MB" : "")));
         names.addView(meta);
@@ -681,13 +681,13 @@ public final class StoreActivity extends Activity {
 
         Button action = new Button(this);
         action.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
-        action.setTextColor(0xFF141414);
+        action.setTextColor(0xFFFFFFFF);
         action.setAllCaps(false);
         action.setTextSize(13);
         action.setPadding(0, 0, 0, 0);
         action.setIncludeFontPadding(false);
         GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {VIOLET, 0xFFC6F000});
+                new int[] {VIOLET, 0xFF0047FF});
         pill.setCornerRadius(dp(24));
         action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(40));
@@ -803,9 +803,9 @@ public final class StoreActivity extends Activity {
 
     private GradientDrawable glass(int corner) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xF22B2B2B, 0xF2242424, 0xF2141A20});
+                new int[] {0xF2172334, 0xF2131F30, 0xF2141A20});
         g.setCornerRadius(dp(corner));
-        g.setStroke(dp(1), 0xFF3A3A3A);
+        g.setStroke(dp(1), 0xFF2A3A4F);
         return g;
     }
 

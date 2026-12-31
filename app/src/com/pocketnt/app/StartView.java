@@ -28,15 +28,15 @@ final class StartView extends View {
         if(leaving<0&&ready&&(now>=1.65f||!moves))leaving=now;
         if(leaving>=0){setAlpha(1-part(now,leaving,leaving+.28f));if(now>=leaving+.28f){post(()->{if(getParent() instanceof ViewGroup)((ViewGroup)getParent()).removeView(this);});return;}}
         float w=getWidth(),h=getHeight(),cx=w/2f,cy=h/2f-30;
-        paint.setShader(new LinearGradient(0,0,w,h,0xFF1A1A1A,0xFF171B20,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
-        // Lime ribbon sweeping behind the mark.
+        paint.setShader(new LinearGradient(0,0,w,h,0xFF0D1522,0xFF171B20,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
+        // Blue ribbon sweeping behind the mark.
         float sweep=soft(t,.05f,.75f);Path ribbon=new Path();float rw=Math.min(w*.72f,620),rh=54;
         ribbon.moveTo(cx-rw/2*sweep,cy-18);ribbon.lineTo(cx+rw/2*sweep,cy-34);ribbon.lineTo(cx+rw/2*sweep-28,cy+rh-34);ribbon.lineTo(cx-rw/2*sweep-28,cy+rh-18);ribbon.close();
         paint.setColor(0xFF1677FF);c.drawPath(ribbon,paint);
         // Pocket window.
         float scale=.82f+.18f*soft(t,.15f,.9f);c.save();c.translate(cx,cy);c.scale(scale,scale);
         paint.setColor(0xFF141414);c.drawRoundRect(new RectF(-86,-76,86,76),24,24,paint);
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(0xFF3A3A3A);c.drawRoundRect(new RectF(-86,-76,86,76),24,24,paint);paint.setStyle(Paint.Style.FILL);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(0xFF2A3A4F);c.drawRoundRect(new RectF(-86,-76,86,76),24,24,paint);paint.setStyle(Paint.Style.FILL);
         int[] colors={0xFF5CC8FF,0xFF2EA8FF,0xFF2EA8FF,0xFF0047FF};
         float[][] pos={{-72,-62},{4,-62},{-72,4},{4,4}};
         for(int i=0;i<4;i++){float k=soft(t,.25f+i*.16f,.75f+i*.16f);float x=pos[i][0]+(1-k)*(i%2==0?-90:90);float y=pos[i][1]+(1-k)*(i<2?-70:70);
