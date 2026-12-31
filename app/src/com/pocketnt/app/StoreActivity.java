@@ -35,10 +35,13 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The PocketNT store: a landscape page of its own, distinct from the original app's dialogs.
- * Search, categories, official ARM64 and x64 downloads, progress with cancel and resume,
- * then installation inside Windows. Browsing works before Windows is installed; installing
- * waits for it, and says so instead of pretending.
+ * The one PocketNT interface: a single landscape page holding everything.
+ * At the top the downloads (Windows, runtime libraries, programs in flight,
+ * with pause and resume), below them the store (search, categories, official
+ * ARM64 and x64 programs), then installation inside Windows. The top
+ * navigation scrolls between the sections of this page; it never opens a
+ * second screen for downloads or the store. Browsing and downloading work
+ * before Windows is installed; installing waits for it, and says so.
  */
 public final class StoreActivity extends Activity {
     private static final int INK = 0xFFFFFFFF, FAINT = 0xFFB8B8B8, VIOLET = 0xFFDFFF00, PINK = 0xFFDFFF00;
@@ -78,6 +81,10 @@ public final class StoreActivity extends Activity {
     private LinearLayout chrome;
     private boolean chromeHidden;
     private int lastScrollY;
+    private ScrollView pageScroll;
+    private View downloadsAnchor, storeAnchor;
+    private LinearLayout navView;
+    private LinearLayout searchBox;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -112,10 +119,11 @@ public final class StoreActivity extends Activity {
         title.setText("PocketNT"); title.setSingleLine();
         titles.addView(title);
         subtitle = text(9, FAINT, false);
-        subtitle.setText(getString(R.string.store_title));
+        subtitle.setText(getString(R.string.download_center_subtitle));
         subtitle.setSingleLine();
+        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titles.addView(subtitle);
-        head.addView(titles);
+        head.addView(titles, new LinearLayout.LayoutParams(dp(196), -2));
 
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -158,9 +166,8 @@ public final class StoreActivity extends Activity {
         clearBtn.setOnClickListener(v -> search.setText(""));
         clearBtn.setVisibility(View.GONE);
         box.addView(clearBtn);
-        LinearLayout.LayoutParams boxP = new LinearLayout.LayoutParams(0, dp(40), 1);
-        boxP.setMarginStart(dp(6)); boxP.setMarginEnd(dp(10));
-        head.addView(box, boxP);
+        searchBox = box;  // search lives in the store section, full width
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         head.addView(topNav());
         page.addView(head);
 
@@ -175,9 +182,9 @@ public final class StoreActivity extends Activity {
         for (String c : CATEGORIES) cats.addView(chip(c));
         catsScroll.addView(cats);
         chrome.addView(catsScroll);
-        page.addView(chrome);
 
         ScrollView scroll = new ScrollView(this);
+        pageScroll = scroll;
         scroll.setFillViewport(true);
         scroll.setSmoothScrollingEnabled(true);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
@@ -190,10 +197,24 @@ public final class StoreActivity extends Activity {
         GradientDrawable track = new GradientDrawable();
         track.setColor(0x22000000); track.setCornerRadius(dp(4));
         scroll.setVerticalScrollbarTrackDrawable(track);
+        // One page, organized top to bottom: downloads first, then the store.
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        downloadsAnchor = plainTitle(getString(R.string.download_center));
+        content.addView(downloadsAnchor);
+        DownloadsSection downloads = new DownloadsSection(this, () -> scrollToSection(storeAnchor, 2));
+        content.addView(downloads.build());
+        storeAnchor = plainTitle(getString(R.string.store_title));
+        content.addView(storeAnchor);
+        LinearLayout.LayoutParams searchP = new LinearLayout.LayoutParams(-1, dp(42));
+        searchP.setMargins(dp(4), dp(4), dp(10), dp(2));
+        content.addView(searchBox, searchP);
+        content.addView(chrome);
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(dp(2), dp(4), dp(10), dp(14));
-        scroll.addView(grid, new ScrollView.LayoutParams(-1, -2));
+        content.addView(grid);
+        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         whole.addView(page, new FrameLayout.LayoutParams(-1, -1));
@@ -227,6 +248,8 @@ public final class StoreActivity extends Activity {
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
         if (state != null && state.getString("search") != null) search.setText(state.getString("search"));
         fill();
+        if ("store".equals(getIntent().getStringExtra("section")))
+            scrollToSection(storeAnchor, 2);
         Programs.refresh(this, this::fill);
         main.postDelayed(new Runnable() {
             @Override public void run() {
@@ -244,7 +267,59 @@ public final class StoreActivity extends Activity {
         out.putString("search", search == null ? "" : search.getText().toString());
     }
 
-    private LinearLayout topNav() { return Ui.topNav(this, 2); }
+    private LinearLayout topNav() {
+        navView = Ui.topNav(this, 1, index -> {
+            if (index == 1) { scrollToSection(downloadsAnchor, 1); return true; }
+            if (index == 2) { scrollToSection(storeAnchor, 2); return true; }
+            return false;
+        });
+        return navView;
+    }
+
+    /** The navigation moves inside this one page, never to another screen. */
+    private void scrollToSection(View anchor, int navIndex) {
+        setNavActive(navIndex);
+        if (pageScroll == null || anchor == null) return;
+        pageScroll.post(() -> pageScroll.smoothScrollTo(0, Math.max(0, anchor.getTop() - dp(4))));
+    }
+
+    private void setNavActive(int active) {
+        if (navView == null) return;
+        for (int i = 0; i < navView.getChildCount(); i++) {
+            if (!(navView.getChildAt(i) instanceof TextView)) continue;
+            TextView item = (TextView) navView.getChildAt(i);
+            boolean on = i == active;
+            item.setTextColor(on ? 0xFF141414 : INK);
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(on ? VIOLET : 0x00000000);
+            g.setCornerRadius(dp(999));
+            item.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(on ? 0x55000000 : 0x33DFFF00), g, g));
+        }
+    }
+
+    private View plainTitle(String titleText) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(7), dp(8), dp(2));
+        TextView bar = text(16, VIOLET, true);
+        bar.setText("|");
+        row.addView(bar);
+        TextView t = text(16, INK, true);
+        t.setText(titleText);
+        t.setSingleLine();
+        t.setPadding(dp(6), 0, dp(6), 0);
+        row.addView(t);
+        return row;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if ("downloads".equals(intent.getStringExtra("section")))
+            scrollToSection(downloadsAnchor, 1);
+        else scrollToSection(storeAnchor, 2);
+    }
 
     private View sectionTitle(String titleText) {
         LinearLayout row = new LinearLayout(this);
@@ -282,7 +357,7 @@ public final class StoreActivity extends Activity {
         banner.setElevation(dp(4));
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView big = text(19, 0xFF141414, true);
+        TextView big = text(17, 0xFF141414, true);
         big.setText(getString(R.string.store_hero_title));
         big.setLineSpacing(0, 1.05f);
         words.addView(big);

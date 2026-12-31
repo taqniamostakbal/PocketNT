@@ -174,7 +174,7 @@ Ui.bars(this);
         desktop.addView(to);
         desktop.setOnClickListener(v -> toDesktop());
         foot.addView(desktop, new LinearLayout.LayoutParams(-2, dp(44)));
-        foot.addView(chip(R.string.store_title, v -> startActivity(new Intent(this, StoreActivity.class))));
+        foot.addView(chip(R.string.store_title, v -> startActivity(new Intent(this, StoreActivity.class).putExtra("section", "store"))));
         foot.addView(chip(R.string.apps_print, v -> pickPrint()));
         foot.addView(chip(netOff() ? R.string.apps_net_off : R.string.apps_net_on, v -> toggleNet()));
         foot.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));

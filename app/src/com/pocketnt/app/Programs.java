@@ -82,7 +82,7 @@ final class Programs {
     Programs(Context ctx, File root) { this.ctx = ctx; this.root = root; }
 
     static void show(MainActivity a, File root) {
-        a.startActivity(new android.content.Intent(a, StoreActivity.class));
+        a.startActivity(new android.content.Intent(a, StoreActivity.class).putExtra("section", "store"));
     }
 
     /** Bundled catalogue, merged with the cached online one. Fast enough for the main thread. */

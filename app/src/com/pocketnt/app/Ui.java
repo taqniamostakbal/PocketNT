@@ -36,6 +36,12 @@ final class Ui {
     /** The one navigation of the whole app: same pill, same order, every screen.
      *  0 home, 1 downloads, 2 store, 3 apps, 4 settings. */
     static android.widget.LinearLayout topNav(android.app.Activity a,int active){
+        return topNav(a,active,null);
+    }
+    /** handler may claim an index (the one interface scrolls to its sections
+     *  instead of opening another screen); unclaimed indexes navigate. */
+    static android.widget.LinearLayout topNav(android.app.Activity a,int active,
+            java.util.function.IntPredicate handler){
         android.widget.LinearLayout nav=new android.widget.LinearLayout(a);
         nav.setGravity(android.view.Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(a,4),dp(a,4),dp(a,4),dp(a,4));
@@ -55,10 +61,13 @@ final class Ui {
             item.setBackground(new RippleDrawable(ColorStateList.valueOf(on?0x55000000:0x33DFFF00),g,g));
             int index=i;
             item.setOnClickListener(v->{press(item);
+                if(handler!=null&&handler.test(index))return;
                 if(index==active)return;
                 if(index==0)a.finish();
-                else if(index==1)a.startActivity(new android.content.Intent(a,DownloadCenterActivity.class));
-                else if(index==2)a.startActivity(new android.content.Intent(a,StoreActivity.class));
+                else if(index==1){android.content.Intent one=new android.content.Intent(a,StoreActivity.class);
+                    one.putExtra("section","downloads");a.startActivity(one);}
+                else if(index==2){android.content.Intent one=new android.content.Intent(a,StoreActivity.class);
+                    one.putExtra("section","store");a.startActivity(one);}
                 else if(index==3)a.startActivity(new android.content.Intent(a,AppsActivity.class));
                 else a.startActivity(new android.content.Intent(a,MainActivity.class));});
             nav.addView(item);
