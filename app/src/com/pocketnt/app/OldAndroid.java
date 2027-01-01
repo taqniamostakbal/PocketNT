@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.os.Build;
 import android.os.Bundle;
 
@@ -14,7 +14,7 @@ public final class OldAndroid extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        new AlertDialog.Builder(this).setTitle(R.string.old_title).setMessage(getString(R.string.old_about, Build.VERSION.RELEASE))
+        new CardDialog.Builder(this).setTitle(R.string.old_title).setMessage(getString(R.string.old_about, Build.VERSION.RELEASE))
                 .setPositiveButton(R.string.close, null)
                 .setOnDismissListener(d -> finish()).show();
     }

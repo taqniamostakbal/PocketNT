@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.widget.Toast;
@@ -58,7 +58,7 @@ final class Star {
     static void back(Activity a, Runnable changed) {
         if (!went) return;
         went = false;
-        new AlertDialog.Builder(a).setTitle(R.string.star_asked)
+        new CardDialog.Builder(a).setTitle(R.string.star_asked)
                 .setPositiveButton(R.string.star_given, (d, w) -> {
                     thank(a);
                     changed.run();

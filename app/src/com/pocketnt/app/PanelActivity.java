@@ -2,7 +2,7 @@ package com.pocketnt.app;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -361,7 +361,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
         content.addView(slider, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this).setTitle(R.string.pointer_speed_title).setView(content)
+        new CardDialog.Builder(this).setTitle(R.string.pointer_speed_title).setView(content)
                 .setNegativeButton(R.string.cancel, null)
                 .setNeutralButton(R.string.pointer_speed_reset, (d, which) -> setPointerSpeed(MouseCapture.DEFAULT_SPEED))
                 .setPositiveButton(android.R.string.ok, (d, which) -> setPointerSpeed(MouseCapture.MIN_SPEED + slider.getProgress() * 5))
@@ -409,7 +409,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private void captureKeys() {
         if (Build.VERSION.SDK_INT < 37) return;
         WindowManager.LayoutParams at = getWindow().getAttributes();
-        at.setKeyboardCaptureEnabled(true);
+        try { at.getClass().getMethod("setKeyboardCaptureEnabled", boolean.class).invoke(at, true); } catch (Exception ignored) { }  // API 37, by reflection so older SDKs build it
         getWindow().setAttributes(at);
     }
 
@@ -802,6 +802,23 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             keepClear(in);
             return v.onApplyWindowInsets(in);
         });
+        // Anas bubble and PC keyboard over the 0.6.2 panel, one equal inset on every side.
+        boolean arabicKeys = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+        PcKeyboard pcKeys = new PcKeyboard(this, panel, arabicKeys);
+        pcKeys.setVisibility(View.GONE);
+        FrameLayout.LayoutParams pcAt = new FrameLayout.LayoutParams(
+                Math.min(dp(760), getResources().getDisplayMetrics().widthPixels - dp(Ui.PAGE * 2)), -2,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        pcAt.setMargins(dp(Ui.PAGE), dp(Ui.PAGE), dp(Ui.PAGE), dp(Ui.PAGE));
+        frame.addView(pcKeys, pcAt);
+        KeyboardBubble bubble = new KeyboardBubble(this,
+                () -> pcKeys.setVisibility(pcKeys.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE),
+                () -> showBar(true));
+        pcKeys.onClose = () -> pcKeys.setVisibility(View.GONE);
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(
+                dp(KeyboardBubble.CLOSED_W), dp(KeyboardBubble.CLOSED_H), Gravity.LEFT | Gravity.BOTTOM);
+        bubbleAt.setMargins(dp(Ui.PAGE), dp(Ui.PAGE), dp(Ui.PAGE), dp(Ui.PAGE));
+        frame.addView(bubble, bubbleAt);
         Older.wholeScreen(getWindow());
         Refresh.prefer(getWindow());
         setContentView(frame);
@@ -1296,7 +1313,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         int sep = Math.max(program.lastIndexOf('\\'), program.lastIndexOf('/'));
         String shown = sep >= 0 ? program.substring(sep + 1) : program;
         boolean hasPath = program.length() > 3 && program.charAt(1) == ':' && (program.charAt(2) == '\\' || program.charAt(2) == '/');
-        AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle(R.string.x86_title).setMessage(getString(R.string.x86_about, shown))
+        CardDialog.Builder d = new CardDialog.Builder(this).setTitle(R.string.x86_title).setMessage(getString(R.string.x86_about, shown))
                 .setNegativeButton(R.string.close, null);
         if (hasPath) d.setPositiveButton(R.string.x86_unpack, (dlg, which) -> Programs.unpack(this, session.kernel.root(), program));
         if (Programs32.missing(session.kernel)) d.setNeutralButton(R.string.add32_add, (dlg, which) -> Programs32.show(this));
@@ -1306,7 +1323,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     /** A program could not start without this file, and would otherwise end without a word. */
     void missingFile(String program, String file) {
         if (isFinishing()) return;
-        new AlertDialog.Builder(this).setTitle(R.string.missing_title).setMessage(getString(R.string.missing_about, program, file))
+        new CardDialog.Builder(this).setTitle(R.string.missing_title).setMessage(getString(R.string.missing_about, program, file))
                 .setNegativeButton(R.string.close, null).show();
     }
 
@@ -1495,27 +1512,19 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         } catch (IOException e) {
             sb.append(e.getMessage());
         }
-        TextView t = text(sb.toString(), 11, getColor(R.color.log_ink));
-        t.setTypeface(android.graphics.Typeface.MONOSPACE);
-        t.setTextIsSelectable(true);
-        ScrollView s = new ScrollView(this);
-        s.setBackgroundColor(getColor(R.color.back));
-        s.addView(t);
-        new AlertDialog.Builder(this).setTitle(R.string.log_title).setView(s)
-                .setNeutralButton(R.string.help_report, (d, w) -> Report.show(this))
-                .setPositiveButton(R.string.close, null).show();
+        LogCard.show(this, sb.toString(), () -> Report.show(this));
     }
 
     /** Windows did not start, or ended. `again` is null where there is nothing to try. */
     protected void showLost(int title, String why, Runnable again) {
         if (isDestroyed() || isFinishing()) return;
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(title).setMessage(why).setCancelable(false)
+        CardDialog.Builder b = new CardDialog.Builder(this).setTitle(title).setMessage(why).setCancelable(false)
                 .setNegativeButton(R.string.close, (d, w) -> finishAndRemoveTask());
         if (again != null) b.setPositiveButton(R.string.lost_again, (d, w) -> again.run());
         boolean killed = title == R.string.lost_title && session.kernel.wasKilled();
-        AlertDialog d = b.setNeutralButton(killed ? R.string.kept_what : R.string.help_report, null).show();
+        CardDialog d = b.setNeutralButton(killed ? R.string.kept_what : R.string.help_report, null).show();
         // What it opens is above it, and leads back to it.
-        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+        d.getButton(CardDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             if (killed) Kept.show(this);
             else Report.show(this);
         });

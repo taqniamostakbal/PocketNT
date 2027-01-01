@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
-import android.app.ProgressDialog;
+
+
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -30,13 +30,13 @@ final class Cleanup {
     @SuppressWarnings("deprecation")  // a dialog that shows that it works
     static void show(MainActivity a) {
         File root = a.session.kernel.root();
-        ProgressDialog wait = ProgressDialog.show(a, null, a.getString(R.string.clean_looking), true, false);
+        CardProgress wait = CardProgress.show(a, null, a.getString(R.string.clean_looking), true, false);
         new Thread(() -> {
             long found = go(root, false);
             a.runOnUiThread(() -> {
                 if (a.isDestroyed()) return;
                 wait.dismiss();
-                AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(R.string.bar_clean);
+                CardDialog.Builder b = new CardDialog.Builder(a).setTitle(R.string.bar_clean);
                 if (found < 1 << 20) b.setMessage(R.string.clean_nothing).setNegativeButton(R.string.close, null);
                 else b.setMessage(a.getString(R.string.clean_about, Formatter.formatShortFileSize(a, found)))
                         .setPositiveButton(R.string.bar_clean, (d, w) -> clean(a, root)).setNegativeButton(R.string.cancel, null);
@@ -48,7 +48,7 @@ final class Cleanup {
     @SuppressWarnings("deprecation")
     private static void clean(MainActivity a, File root) {
         a.session.stop();
-        ProgressDialog wait = ProgressDialog.show(a, null, a.getString(R.string.clean_doing), true, false);
+        CardProgress wait = CardProgress.show(a, null, a.getString(R.string.clean_doing), true, false);
         new Thread(() -> {
             long freed = go(root, true);
             a.runOnUiThread(() -> {

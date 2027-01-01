@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -354,7 +354,7 @@ public final class AppsActivity extends Activity {
     }
 
     private void askToTurnOff() {
-        new AlertDialog.Builder(this).setMessage(R.string.apps_off)
+        new CardDialog.Builder(this).setMessage(R.string.apps_off)
                 .setPositiveButton(R.string.turn_off, (d, w) -> Session.get(this).stop())
                 .setNegativeButton(R.string.cancel, null).show();
     }

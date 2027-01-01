@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.AlarmManager;
-import android.app.AlertDialog;
+
 import android.app.PendingIntent;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -175,7 +175,7 @@ final class SessionSleep {
             prefs.edit().putInt(DELAY, SECONDS[delay.getSelectedItemPosition()]).apply();
             visibilityChanged();
         };
-        new AlertDialog.Builder(a).setTitle(R.string.sleep_title)
+        new CardDialog.Builder(a).setTitle(R.string.sleep_title)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (d, w) -> apply.run())
                 .setNegativeButton(android.R.string.cancel, null)

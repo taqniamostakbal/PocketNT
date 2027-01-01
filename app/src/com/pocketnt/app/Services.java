@@ -1,8 +1,14 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 /**
  * What Windows does beside running programs, by what it is good for. Each choice stands for the services of Windows it
@@ -54,15 +60,64 @@ final class Services {
         return s.toString();
     }
 
+    private static final String[] GLYPHS = {"\u2B07", "\u25A6", "\u2726", "\u2764", "\u2318", "\u26A0", "\u2316", "\u2733"};
+
     static void show(MainActivity a) {
-        CharSequence[] names = new CharSequence[ALL.length];
         boolean[] now = new boolean[ALL.length], before = new boolean[ALL.length];
+        for (int i = 0; i < ALL.length; i++) now[i] = before[i] = on(a, ALL[i]);
+        LinearLayout rows = new LinearLayout(a);
+        rows.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < ALL.length; i++) {
-            names[i] = MainActivity.twoLines(a.getString(ALL[i].name), a.getString(ALL[i].about));
-            now[i] = before[i] = on(a, ALL[i]);
+            final int at = i;
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(Ui.dp(a, Ui.CARD_PAD), Ui.dp(a, Ui.HALF), Ui.dp(a, Ui.CARD_PAD), Ui.dp(a, Ui.HALF));
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[] {0xF21C2D4A, 0xF20D1B30});
+            bg.setCornerRadius(Ui.dp(a, Ui.RADIUS));
+            bg.setStroke(Ui.dp(a, 1), Ui.accentFor(i));
+            row.setBackground(Ui.ripple(bg));
+            row.setElevation(Ui.dp(a, Ui.SHADOW));
+            TextView icon = Ui.text(a, 16, 0xFFFFFFFF, true);
+            icon.setText(GLYPHS[i % GLYPHS.length]);
+            icon.setGravity(Gravity.CENTER);
+            GradientDrawable tile = new GradientDrawable();
+            tile.setColor(Ui.accentFor(i));
+            tile.setCornerRadius(Ui.dp(a, Ui.RADIUS));
+            icon.setBackground(tile);
+            row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40)));
+            LinearLayout words = new LinearLayout(a);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.setPadding(Ui.dp(a, Ui.GAP), 0, Ui.dp(a, Ui.GAP), 0);
+            TextView name = Ui.text(a, 14, Ui.INK, true);
+            name.setText(ALL[i].name);
+            words.addView(name);
+            TextView about = Ui.text(a, 11, Ui.FAINT, false);
+            about.setText(ALL[i].about);
+            words.addView(about);
+            row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView toggle = Ui.text(a, 13, 0xFFFFFFFF, true);
+            toggle.setGravity(Gravity.CENTER);
+            Runnable paint = () -> {
+                toggle.setText(now[at] ? "\u2713" : "\u2014");
+                GradientDrawable g = new GradientDrawable();
+                g.setColor(now[at] ? Ui.BLUE : 0xFF2A3A4F);
+                g.setCornerRadius(Ui.dp(a, 999));
+                toggle.setBackground(g);
+            };
+            paint.run();
+            row.addView(toggle, new LinearLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 28)));
+            row.setOnClickListener(v -> { now[at] = !now[at]; paint.run(); Ui.press(row); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.bottomMargin = Ui.dp(a, Ui.HALF);
+            rows.addView(row, p);
         }
-        new AlertDialog.Builder(a).setTitle(R.string.bar_features)
-                .setMultiChoiceItems(names, now, (d, i, on) -> now[i] = on)
+        ScrollView scroll = new ScrollView(a);
+        scroll.addView(rows);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) (a.getResources().getDisplayMetrics().heightPixels * 0.55f)));
+        new CardDialog.Builder(a).setTitle(R.string.bar_features)
+                .setView(scroll)
                 .setNeutralButton(R.string.features_usual, (d, w) -> {
                     boolean[] usual = new boolean[ALL.length];
                     for (int i = 0; i < ALL.length; i++) usual[i] = ALL[i].on;
@@ -77,7 +132,7 @@ final class Services {
         SharedPreferences.Editor e = prefs(a).edit();
         for (int i = 0; i < ALL.length; i++) e.putBoolean("feature " + ALL[i].id, now[i]);
         e.apply();
-        new AlertDialog.Builder(a).setMessage(R.string.features_restart)
+        new CardDialog.Builder(a).setMessage(R.string.features_restart)
                 .setPositiveButton(R.string.drive_restart, (d, w) -> a.restart())
                 .setNegativeButton(R.string.later, null).show();
     }

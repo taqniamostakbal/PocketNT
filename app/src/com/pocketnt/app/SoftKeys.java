@@ -1,6 +1,6 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
+
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -296,7 +296,7 @@ final class SoftKeys extends FrameLayout {
         }
 
         @JavascriptInterface public void about() {
-            active(() -> new AlertDialog.Builder(host).setTitle(host.getString(R.string.soft_title) + " · Oh My Term")
+            active(() -> new CardDialog.Builder(host).setTitle(host.getString(R.string.soft_title) + " · Oh My Term")
                     .setMessage(host.getString(R.string.soft_credit) + "\n" + SOURCE + "\n\n"
                             + host.getString(R.string.soft_win))
                     .setPositiveButton("Oh My Term", (d, w) -> Help.open(host, SOURCE))

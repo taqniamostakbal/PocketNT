@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -20,7 +20,7 @@ final class About {
     }
 
     static void show(Activity a) {
-        AlertDialog.Builder b = new AlertDialog.Builder(a);
+        CardDialog.Builder b = new CardDialog.Builder(a);
         CharSequence[] names = {a.getString(R.string.about_updates), a.getString(R.string.about_site), a.getString(R.string.about_source),
                 a.getString(R.string.about_license)};
         b.setCustomTitle(head(a, b)).setItems(names, (d, i) -> {
@@ -29,7 +29,7 @@ final class About {
         }).setNegativeButton(R.string.close, null).show();
     }
 
-    private static LinearLayout head(Activity a, AlertDialog.Builder b) {
+    private static LinearLayout head(Activity a, CardDialog.Builder b) {
         float dp = a.getResources().getDisplayMetrics().density;
         ImageView icon = new ImageView(b.getContext());
         icon.setImageDrawable(a.getApplicationInfo().loadIcon(a.getPackageManager()));

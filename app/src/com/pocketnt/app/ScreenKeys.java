@@ -1,6 +1,6 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
@@ -179,7 +179,7 @@ final class ScreenKeys {
         picked[0] = virtualPadOn;
         for (int i = 0; i < CODES.size(); i++) items[i + 1] = NAMES.get(i);
         for (Key k : keys) picked[CODES.indexOf(k.vk) + 1] = true;
-        AlertDialog.Builder d = new AlertDialog.Builder(ctx).setTitle(R.string.screen_keys)
+        CardDialog.Builder d = new CardDialog.Builder(ctx).setTitle(R.string.screen_keys)
                 .setMultiChoiceItems(items, picked, (dlg, which, checked) -> picked[which] = checked)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.screen_keys_place, (dlg, which) -> {

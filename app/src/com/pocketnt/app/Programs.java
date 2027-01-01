@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
-import android.app.ProgressDialog;
+
+
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
@@ -92,7 +92,7 @@ final class Programs {
         List<Program> of = new ArrayList<>();  // null for a heading
         list(R.string.programs_basics, BASICS, rows, of);
         list(R.string.programs_everyday, EVERYDAY, rows, of);
-        new AlertDialog.Builder(a).setTitle(R.string.bar_programs).setAdapter(new Rows(a, rows, of), (d, i) -> ask(of.get(i), null))
+        new CardDialog.Builder(a).setTitle(R.string.bar_programs).setAdapter(new Rows(a, rows, of), (d, i) -> ask(of.get(i), null))
                 .setNegativeButton(R.string.close, null).show();
     }
 
@@ -152,7 +152,7 @@ final class Programs {
 
     private void ask(Program p, Runnable then) {
         String from = Newest.host(p.id, p.address);
-        new AlertDialog.Builder(a).setTitle(p.name).setMessage(a.getString(R.string.program_about, from, p.mb, p.needs))
+        new CardDialog.Builder(a).setTitle(p.name).setMessage(a.getString(R.string.program_about, from, p.mb, p.needs))
                 .setPositiveButton(has(p) ? R.string.program_again : R.string.program_get, (d, w) -> get(p, then))
                 .setNegativeButton(R.string.cancel, null).show();
     }
@@ -163,14 +163,14 @@ final class Programs {
             fail(p, a.getString(R.string.program_space, p.needs + p.mb));
             return;
         }
-        ProgressDialog shown = new ProgressDialog(a);
+        CardProgress shown = new CardProgress(a);
         shown.setTitle(p.name);
         shown.setMessage(a.getString(R.string.program_loading));
-        shown.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        shown.setProgressStyle(CardProgress.STYLE_HORIZONTAL);
         shown.setMax(p.mb);
         shown.setProgressNumberFormat("%1d / %2d MB");
         shown.setCancelable(false);
-        shown.setButton(AlertDialog.BUTTON_NEGATIVE, a.getString(R.string.cancel), (d, w) -> cancelled = true);
+        shown.setButton(CardDialog.BUTTON_NEGATIVE, a.getString(R.string.cancel), (d, w) -> cancelled = true);
         shown.show();
         cancelled = false;
         Flow flow = new Flow();
@@ -206,7 +206,7 @@ final class Programs {
                 shown.dismiss();
                 if (cancelled) return;
                 if (why != null) {
-                    new AlertDialog.Builder(a).setTitle(a.getString(R.string.program_failed, p.name)).setMessage(why)
+                    new CardDialog.Builder(a).setTitle(a.getString(R.string.program_failed, p.name)).setMessage(why)
                             .setPositiveButton(R.string.net_retry, (d, w) -> get(p, then))
                             .setNegativeButton(R.string.close, null).show();
                     return;
@@ -221,7 +221,7 @@ final class Programs {
     }
 
     private void fail(Program p, String why) {
-        new AlertDialog.Builder(a).setTitle(a.getString(R.string.program_failed, p.name)).setMessage(why)
+        new CardDialog.Builder(a).setTitle(a.getString(R.string.program_failed, p.name)).setMessage(why)
                 .setPositiveButton(R.string.close, null).show();
     }
 }

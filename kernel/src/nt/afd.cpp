@@ -647,6 +647,41 @@ NTSTATUS receive(const Io& io, Receive rx, bool may_wait) {
     return s;
 }
 
+
+// Per-program firewall (Arabic fork, beyond 0.6.2): POCKETNT_NET=off blocks every program;
+// POCKETNT_NET_BLOCK=name.exe,other.exe blocks only those. Loopback always works.
+bool net_blocked() {
+    if (const char* net = std::getenv("POCKETNT_NET"); net && std::strcmp(net, "off") == 0) return true;
+    const char* list = std::getenv("POCKETNT_NET_BLOCK");
+    if (!list || g_config.image_name.empty()) return false;
+    std::string all = list;
+    for (char& c : all) if (c >= 'A' && c <= 'Z') c += 32;
+    size_t at = 0;
+    while (at <= all.size()) {
+        size_t e = all.find(',', at);
+        std::string one = all.substr(at, e == std::string::npos ? e : e - at);
+        while (!one.empty() && one.front() == ' ') one.erase(one.begin());
+        while (!one.empty() && one.back() == ' ') one.pop_back();
+        size_t slash = one.find_last_of("\\/");
+        if (slash != std::string::npos) one = one.substr(slash + 1);
+        if (!one.empty() && one == g_config.image_name) return true;
+        if (e == std::string::npos) break;
+        at = e + 1;
+    }
+    return false;
+}
+bool is_loopback(const sockaddr_storage& a) {
+    if (a.ss_family == AF_INET)
+        return (ntohl(reinterpret_cast<const sockaddr_in&>(a).sin_addr.s_addr) >> 24) == 127;
+    if (a.ss_family == AF_INET6) {
+        const auto& v6 = reinterpret_cast<const sockaddr_in6&>(a).sin6_addr;
+        if (IN6_IS_ADDR_LOOPBACK(&v6)) return true;
+        return IN6_IS_ADDR_V4MAPPED(&v6) && v6.s6_addr[12] == 127;
+    }
+    return false;
+}
+bool firewall_refuses(const sockaddr_storage& a) { return net_blocked() && !is_loopback(a); }
+
 NTSTATUS transmit(const Io& io, Buffers b, u32 flags, u64 to, bool may_wait) {
     auto r = io.make();
     Endpoint& ep0 = *r->ep;
@@ -655,6 +690,7 @@ NTSTATUS transmit(const Io& io, Buffers b, u32 flags, u64 to, bool may_wait) {
     sockaddr_storage a{};
     socklen_t len = 0;
     if (to && !address_in(to, a, len)) return 0xC0000207;
+    if (to && firewall_refuses(a)) { PN_INFO("[net] firewall refused send to %s", address_text(a).c_str()); return 0xC0000022; }
     to_name_server(a, ep0.type);
     r->events = POLLOUT;
     // A socket that does not wait takes what fits.
@@ -705,6 +741,7 @@ NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 addre
     sockaddr_storage a;
     socklen_t len;
     if (!address_in(address, a, len)) return 0xC0000207;
+    if (firewall_refuses(a)) { PN_INFO("[net] firewall refused connect to %s", address_text(a).c_str()); return 0xC0000022; }
     PN_INFO("[net] connect to %s", address_text(a).c_str());
     to_name_server(a, ep->type);
     auto r = io.make();
@@ -758,7 +795,9 @@ NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 addre
 
 int accept_one(Endpoint& ep, sockaddr_storage& from) {
     socklen_t len = sizeof from;
-    return ::accept4(ep.fd, reinterpret_cast<sockaddr*>(&from), &len, SOCK_CLOEXEC | SOCK_NONBLOCK);
+    int fd = ::accept4(ep.fd, reinterpret_cast<sockaddr*>(&from), &len, SOCK_CLOEXEC | SOCK_NONBLOCK);
+    if (fd >= 0 && firewall_refuses(from)) { ::close(fd); errno = EACCES; return -1; }
+    return fd;
 }
 
 void give_connection(File& f, int fd) {  // the socket that was opened for it becomes the connection
@@ -1176,6 +1215,10 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
                 IN6_IS_ADDR_V4MAPPED(&reinterpret_cast<sockaddr_in6&>(a).sin6_addr)) {
                 int off = 0;
                 setsockopt(ep->fd, IPPROTO_IPV6, IPV6_V6ONLY, &off, sizeof off);
+            }
+            if (net_blocked() && !is_loopback(a)) {
+                if (a.ss_family == AF_INET) reinterpret_cast<sockaddr_in&>(a).sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+                if (a.ss_family == AF_INET6) reinterpret_cast<sockaddr_in6&>(a).sin6_addr = in6addr_loopback;
             }
             if (::bind(ep->fd, reinterpret_cast<sockaddr*>(&a), len) != 0) {
                 PN_INFO("[net] bind to %s: %s", address_text(a).c_str(), strerror(errno));

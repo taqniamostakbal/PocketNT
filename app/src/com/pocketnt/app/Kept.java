@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -45,7 +45,7 @@ final class Kept {
         does.add(() -> open(a, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.getPackageName(), null))));
         names.add(a.getString(R.string.kept_more));
         does.add(() -> Help.open(a, MORE));
-        AlertDialog d = new AlertDialog.Builder(a).setTitle(R.string.kept_title)
+        CardDialog d = new CardDialog.Builder(a).setTitle(R.string.kept_title)
                 .setItems(names.toArray(new CharSequence[0]), null)
                 .setNegativeButton(R.string.close, null).show();
         // It stays while the user goes to the settings and back: there may be a second step.

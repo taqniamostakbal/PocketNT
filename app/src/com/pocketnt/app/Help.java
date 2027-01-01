@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
@@ -39,7 +39,7 @@ final class Help {
         does.add(() -> open(a, TELEGRAM));
         names.add(a.getString(R.string.about));
         does.add(() -> About.show(a));
-        new AlertDialog.Builder(a).setTitle(R.string.help)
+        new CardDialog.Builder(a).setTitle(R.string.help)
                 .setItems(names.toArray(new CharSequence[0]), (d, i) -> does.get(i).run())
                 .setNegativeButton(R.string.close, null).show();
     }

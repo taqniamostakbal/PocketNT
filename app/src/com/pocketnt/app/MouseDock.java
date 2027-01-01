@@ -62,6 +62,7 @@ final class MouseDock extends View {
         text.setTextAlign(Paint.Align.CENTER);
         text.setTextSize(13 * ctx.getResources().getDisplayMetrics().scaledDensity);
         setFocusable(false);
+        setElevation(Ui.dp(ctx, Ui.SHADOW));
         setFocusableInTouchMode(false);
         setContentDescription(ctx.getString(R.string.mouse_dock));
         prefs = ctx.getSharedPreferences("app", Context.MODE_PRIVATE);
@@ -74,7 +75,7 @@ final class MouseDock extends View {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        setMeasuredDimension(resolveSize(Math.round(dp(folded ? 44 : 246)), widthSpec), resolveSize(Math.round(dp(folded ? 44 : 60)), heightSpec));
+        setMeasuredDimension(resolveSize(Math.round(dp(folded ? 44 : 232)), widthSpec), resolveSize(Math.round(dp(folded ? 44 : 56)), heightSpec));
     }
 
     /** Where the user has put it, also after the phone was turned. */
@@ -141,7 +142,7 @@ final class MouseDock extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         layout();
-        float round = dp(22);
+        float round = dp(Ui.RADIUS);
         fill.setColor(back);
         canvas.drawRoundRect(bg, round, round, fill);
         line.setColor(edge);
@@ -181,20 +182,39 @@ final class MouseDock extends View {
     }
 
     private void drawButton(Canvas canvas, RectF r, String label, boolean down) {
-        float round = dp(18);
-        fill.setColor(down ? 0x663B82F6 : key);
+        float round = dp(Ui.RADIUS);
+        fill.setColor(down ? 0xFF1677FF : key);
         canvas.drawRoundRect(r, round, round, fill);
-        line.setColor(down ? 0xAA60A5FA : edge);
+        line.setColor(down ? 0xFF60A5FA : edge);
         line.setStrokeWidth(dp(1));
         canvas.drawRoundRect(r, round, round, line);
-        text.setColor(ink);
+        // A real mouse icon: body, split buttons, wheel. The pressed half is filled.
+        float cx = r.centerX() - dp(16), cy = r.centerY(), w = dp(8), h = dp(12);
+        RectF body = new RectF(cx - w, cy - h, cx + w, cy + h);
+        fill.setColor(down ? 0xFFFFFFFF : 0xFF16263D);
+        canvas.drawRoundRect(body, w, w, fill);
+        canvas.save();
+        clip.reset();
+        clip.addRoundRect(body, w, w, Path.Direction.CW);
+        canvas.clipPath(clip);
+        fill.setColor(0xFF1677FF);
+        boolean leftSide = label.equals(leftLabel);
+        canvas.drawRect(leftSide ? body.left : cx, body.top, leftSide ? cx : body.right, cy - dp(2), fill);
+        canvas.restore();
+        line.setColor(down ? 0xFFFFFFFF : ink);
+        line.setStrokeWidth(dp(1.4f));
+        canvas.drawRoundRect(body, w, w, line);
+        canvas.drawLine(cx, body.top, cx, cy - dp(2), line);
+        fill.setColor(down ? 0xFF1677FF : ink);
+        canvas.drawRoundRect(cx - dp(1.5f), cy - dp(8), cx + dp(1.5f), cy - dp(3), dp(1.5f), dp(1.5f), fill);
+        text.setColor(down ? 0xFFFFFFFF : ink);
         Paint.FontMetrics fm = text.getFontMetrics();
-        canvas.drawText(label, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
+        canvas.drawText(label, r.centerX() + dp(12), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
     }
 
     /** The button for the phone's keyboard: a small one. */
     private void drawKeys(Canvas canvas) {
-        float round = dp(18), x = keysRect.centerX(), y = keysRect.centerY(), w = dp(10), h = dp(7);
+        float round = dp(Ui.RADIUS), x = keysRect.centerX(), y = keysRect.centerY(), w = dp(10), h = dp(7);
         fill.setColor(onKeys ? 0x663B82F6 : key);
         canvas.drawRoundRect(keysRect, round, round, fill);
         line.setColor(onKeys ? 0xAA60A5FA : edge);

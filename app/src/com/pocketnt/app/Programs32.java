@@ -1,6 +1,6 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -126,14 +126,14 @@ final class Programs32 {
     /** Asks, or says how far it is. */
     static void show(PanelActivity a) {
         if (working) {
-            new AlertDialog.Builder(a).setTitle(title(a.session.kernel)).setMessage(a.getString(R.string.add32_working, percent))
+            new CardDialog.Builder(a).setTitle(title(a.session.kernel)).setMessage(a.getString(R.string.add32_working, percent))
                     .setPositiveButton(R.string.next, null)
                     .setNegativeButton(R.string.add32_stop, (d, w) -> cancel()).show();
             return;
         }
         WindowsImage image = image(a);
         if (image == null) {
-            new AlertDialog.Builder(a).setTitle(title(a.session.kernel)).setMessage(R.string.add32_again).setPositiveButton(R.string.next, null).show();
+            new CardDialog.Builder(a).setTitle(title(a.session.kernel)).setMessage(R.string.add32_again).setPositiveButton(R.string.next, null).show();
             return;
         }
         Uri here = image.here(a);
@@ -141,7 +141,7 @@ final class Programs32 {
         String size = gb(net ? NET_SIZE : SIZE), text = here == null
                 ? a.getString(net ? R.string.add_net_download : R.string.add32_download, gb(net ? NET_DOWNLOAD : DOWNLOAD), size)
                 : a.getString(net ? R.string.add_net_here : R.string.add32_here, size);
-        new AlertDialog.Builder(a).setTitle(title(a.session.kernel)).setMessage(text)
+        new CardDialog.Builder(a).setTitle(title(a.session.kernel)).setMessage(text)
                 .setPositiveButton(R.string.add32_add, (d, w) -> begin(a, image, here))
                 .setNegativeButton(R.string.later, (d, w) -> d.cancel())
                 .setOnCancelListener(d -> prefs(a).edit().putBoolean(net ? "told of net" : "told of 32", true).apply()).show();

@@ -2,7 +2,7 @@ package com.pocketnt.app;
 
 import android.app.Activity;
 import android.app.ActivityManager;
-import android.app.AlertDialog;
+
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -77,7 +77,7 @@ final class Report {
         ScrollView s = new ScrollView(a);
         s.setBackgroundColor(a.getColor(R.color.back));
         s.addView(t);
-        new AlertDialog.Builder(a).setTitle(R.string.report_title).setView(s)
+        new CardDialog.Builder(a).setTitle(R.string.report_title).setView(s)
                 .setPositiveButton(R.string.report_github, (d, w) -> save(a, report, (file, name) -> {
                     a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("PocketNT", "```\n" + report + "\n```"));
                     title(a, file == null ? a.getString(R.string.report_copied) : a.getString(R.string.report_attach, FOLDER + "/" + name));
@@ -114,7 +114,7 @@ final class Report {
         all.addView(about);
         ScrollView s = new ScrollView(a);
         s.addView(all);
-        AlertDialog d = new AlertDialog.Builder(a).setTitle(R.string.report_what).setView(s)
+        CardDialog d = new CardDialog.Builder(a).setTitle(R.string.report_what).setView(s)
                 .setPositiveButton(R.string.report_open, (e, x) -> Help.browse(a, form(a, what.getText().toString().trim(), program.isChecked())))
                 .setNegativeButton(R.string.close, null).create();
         d.setCanceledOnTouchOutside(false);

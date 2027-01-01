@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -85,7 +85,7 @@ final class Updates {
                 return;
             }
             boolean on = on(a);
-            new AlertDialog.Builder(a).setTitle(latest == null ? R.string.update_unknown : R.string.update_none)
+            new CardDialog.Builder(a).setTitle(latest == null ? R.string.update_unknown : R.string.update_none)
                     .setMessage(a.getString(R.string.update_yours, version(a)) + "\n"
                             + a.getString(on ? R.string.update_is_on : R.string.update_is_off))
                     .setNeutralButton(on ? R.string.update_turn_off : R.string.update_turn_on, (d, w) -> turn(a, !on))
@@ -102,7 +102,7 @@ final class Updates {
         SpannableStringBuilder text = new SpannableStringBuilder(a.getString(R.string.update_about, version(a)));
         if (Session.get(a).running()) text.append(' ').append(a.getString(R.string.update_save));
         text.append("\n\n").append(news != null ? news : a.getString(R.string.update_no_news));
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(a.getString(R.string.update_title, latest)).setMessage(text)
+        CardDialog.Builder b = new CardDialog.Builder(a).setTitle(a.getString(R.string.update_title, latest)).setMessage(text)
                 .setPositiveButton(R.string.update_now, (d, w) -> get(a, latest))
                 .setNegativeButton(R.string.later, null);
         if (byItself) b.setNeutralButton(R.string.update_skip, (d, w) -> prefs(a).edit().putString("skipped update", latest).apply());

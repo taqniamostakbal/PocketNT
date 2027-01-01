@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.ActivityManager;
-import android.app.AlertDialog;
+
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -32,7 +32,7 @@ public final class ProgramActivity extends PanelActivity {
     private long hwnd;
     private Link view;
     private View waiting;
-    private AlertDialog late;  // no window yet
+    private CardDialog late;  // no window yet
     private boolean free;  // the window goes on without this activity
 
     /** Shows a window that is there, or goes to where it is shown. */
@@ -95,7 +95,7 @@ public final class ProgramActivity extends PanelActivity {
         if (hwnd != 0 || isFinishing() || isDestroyed() || !session.running()) return;
         String name = getIntent().getStringExtra(NAME), program = getIntent().getStringExtra(PROGRAM);
         if (name == null) name = program.substring(program.lastIndexOf('\\') + 1);
-        late = new AlertDialog.Builder(this).setMessage(getString(R.string.no_window_yet, name)).setCancelable(false)
+        late = new CardDialog.Builder(this).setMessage(getString(R.string.no_window_yet, name)).setCancelable(false)
                 .setPositiveButton(R.string.slow_wait, (d, w) -> main.postDelayed(noWindow, 20000))
                 .setNegativeButton(R.string.bar_desktop, (d, w) -> toDesktop()).show();
     }

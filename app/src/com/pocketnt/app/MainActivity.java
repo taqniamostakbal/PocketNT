@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.Manifest;
-import android.app.AlertDialog;
+
 import android.app.UiModeManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -138,7 +138,7 @@ public final class MainActivity extends PanelActivity {
                 return;
             }
             prefs.edit().putString("told of gpu", told).apply();
-            new AlertDialog.Builder(this).setTitle(R.string.gpu_title).setMessage(R.string.gpu_about)
+            new CardDialog.Builder(this).setTitle(R.string.gpu_title).setMessage(R.string.gpu_about)
                     .setPositiveButton(R.string.next, null)
                     .setNeutralButton(R.string.help_report, (d, w) -> Report.show(this)).show();
         }, 2000);
@@ -153,11 +153,11 @@ public final class MainActivity extends PanelActivity {
             main.postDelayed(tooLong, PATIENCE);
             return;
         }
-        AlertDialog d = new AlertDialog.Builder(this).setTitle(R.string.slow_title).setMessage(R.string.slow_about)
+        CardDialog d = new CardDialog.Builder(this).setTitle(R.string.slow_title).setMessage(R.string.slow_about)
                 .setCancelable(false)
                 .setPositiveButton(R.string.slow_wait, (x, w) -> main.postDelayed(tooLong, PATIENCE))
                 .setNeutralButton(R.string.help_report, null).show();
-        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> Report.show(this));
+        d.getButton(CardDialog.BUTTON_NEUTRAL).setOnClickListener(v -> Report.show(this));
     }
 
     private static final int PATIENCE = 60000;
@@ -170,7 +170,7 @@ public final class MainActivity extends PanelActivity {
         if (!askedForStorage) return;
         askedForStorage = false;
         if (Older.mayUseFiles(this) && panel != null && session.running() && !session.kernel.hasDriveD())
-            new AlertDialog.Builder(this).setMessage(R.string.drive_about)
+            new CardDialog.Builder(this).setMessage(R.string.drive_about)
                     .setPositiveButton(R.string.drive_restart, (d, w) -> restart())
                     .setNegativeButton(R.string.later, null).show();
     }
@@ -266,6 +266,8 @@ public final class MainActivity extends PanelActivity {
 
     @Override
     protected void fillBar() {
+        barTile(R.string.download_open_store, R.drawable.ic_menu_programs, 0xFF1677FF,
+                () -> startActivity(new android.content.Intent(this, StoreActivity.class)));
         barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));
         barTile(R.string.bar_keyboard, R.drawable.ic_menu_keyboard, 0xFF0067C0, () -> panel.toggleKeyboard());
         barTile(R.string.bar_mouse, R.drawable.ic_menu_mouse, 0xFF7A4FD0, this::toggleMouseMode);
@@ -635,7 +637,7 @@ public final class MainActivity extends PanelActivity {
             return;
         }
         // Another app can send a program here without the user's doing.
-        new AlertDialog.Builder(this).setTitle(getString(R.string.open_title, name))
+        new CardDialog.Builder(this).setTitle(getString(R.string.open_title, name))
                 .setMessage(R.string.open_about)
                 .setPositiveButton(R.string.open_button, (d, w) -> bring(files, true)).setNegativeButton(R.string.cancel, null).show();
     }
@@ -709,7 +711,7 @@ public final class MainActivity extends PanelActivity {
                             getString(ready ? R.string.usb_connected : R.string.usb_no_disc, bridge.label()),
                             Toast.LENGTH_LONG).show();
                     if (panel == null || !session.running() || isFinishing()) return;
-                    new AlertDialog.Builder(this).setTitle(R.string.bar_usb_optical).setMessage(R.string.usb_again)
+                    new CardDialog.Builder(this).setTitle(R.string.bar_usb_optical).setMessage(R.string.usb_again)
                             .setPositiveButton(R.string.drive_restart, (d, w) -> {
                                 session.stop();
                                 launch(null);
@@ -725,7 +727,7 @@ public final class MainActivity extends PanelActivity {
     private boolean askedForStorage;
 
     private void askForStorage() {
-        new AlertDialog.Builder(this).setTitle(R.string.bar_storage)
+        new CardDialog.Builder(this).setTitle(R.string.bar_storage)
                 .setMessage(R.string.storage_about)
                 .setPositiveButton(R.string.storage_allow, (d, w) -> {
                     askedForStorage = true;
@@ -803,6 +805,15 @@ public final class MainActivity extends PanelActivity {
         panel.post(this::onSize);
     }
 
+    private void styleRadio(RadioButton b) {
+        b.setTextColor(Ui.INK);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setTypeface(getResources().getFont(R.font.cairo));
+        b.setMinHeight(dp(Ui.BTN_H));
+        b.setPadding(dp(Ui.CARD_PAD), 0, dp(Ui.CARD_PAD), 0);
+        b.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
+    }
+
     private void showDisplaySettings() {
         // A sensor turn while the dialog is open must not overwrite the other orientation.
         String profile = displayProfile();
@@ -812,22 +823,32 @@ public final class MainActivity extends PanelActivity {
         final int autoDpi = autoDpi();
         final int autoPct = Math.round(autoDpi * 100f / 96f);
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        CardDialog.Builder builder = new CardDialog.Builder(this);
         Context dlgCtx = builder.getContext();
 
         ScrollView scroll = new ScrollView(dlgCtx);
         LinearLayout root = new LinearLayout(dlgCtx);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        root.setPadding(pad, dp(12), pad, dp(8));
+        root.setPadding(0, 0, 0, 0);  // the card already carries the one page margin
         scroll.addView(root);
 
         TextView valueLabel = new TextView(dlgCtx);
         valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        valueLabel.setTextColor(Ui.INK);
+        valueLabel.setTypeface(getResources().getFont(R.font.cairo), android.graphics.Typeface.BOLD);
+        valueLabel.setPadding(dp(Ui.CARD_PAD), dp(Ui.CARD_PAD), dp(Ui.CARD_PAD), dp(Ui.CARD_PAD));
+        GradientDrawable valueBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xF21C2D4A, 0xF20D1B30});
+        valueBg.setCornerRadius(dp(Ui.RADIUS));
+        valueBg.setStroke(dp(1), Ui.BLUE);
+        valueLabel.setBackground(valueBg);
+        valueLabel.setElevation(dp(Ui.SHADOW));
         root.addView(valueLabel);
 
         SeekBar slider = new SeekBar(dlgCtx);
         slider.setMax((MAX_SCALE_PERCENT - MIN_SCALE_PERCENT) / SCALE_STEP);
+        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
+        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = dp(8);
@@ -880,16 +901,19 @@ public final class MainActivity extends PanelActivity {
             for (TextView chip : chips) {
                 boolean active = ((Integer) chip.getTag()) == pct;
                 GradientDrawable bg = new GradientDrawable();
-                bg.setCornerRadius(dp(8));
-                bg.setColor(active ? 0xFF1A73E8 : 0x26808080);
+                bg.setCornerRadius(dp(999));
+                bg.setColor(active ? Ui.BLUE : 0xFF16263D);
+                bg.setStroke(dp(1), active ? Ui.BLUE : 0xFF2A4A73);
                 chip.setBackground(bg);
-                chip.setTextColor(active ? Color.WHITE : defaultChipColor);
+                chip.setTextColor(Color.WHITE);
+                chip.setElevation(dp(Ui.SHADOW));
             }
             if (refreshResRef[0] != null) refreshResRef[0].run();
         };
 
         for (TextView chip : chips) {
             chip.setOnClickListener(v -> {
+                Ui.press(chip);
                 chosen[0] = (Integer) v.getTag();
                 refresh.run();
             });
@@ -920,6 +944,7 @@ public final class MainActivity extends PanelActivity {
             RadioButton b = new RadioButton(dlgCtx);
             b.setId(i + 1);
             b.setText(wayNames[i]);
+            styleRadio(b);
             ways.addView(b);
         }
         ways.check(lies() + 1);
@@ -931,6 +956,7 @@ public final class MainActivity extends PanelActivity {
             RadioButton b = new RadioButton(dlgCtx);
             b.setId(i + 1);
             b.setText(i == 0 ? getString(R.string.shape_screen) : SHAPES[i][0] + ":" + SHAPES[i][1]);
+            styleRadio(b);
             shapes.addView(b);
         }
         shapes.check(shape() + 1);
@@ -946,6 +972,7 @@ public final class MainActivity extends PanelActivity {
             RadioButton b = new RadioButton(dlgCtx);
             b.setId(i + 1);
             b.setText(modeNames[i]);
+            styleRadio(b);
             themes.addView(b);
             if (modes[i] == theme) themes.check(i + 1);
         }
@@ -1014,8 +1041,9 @@ public final class MainActivity extends PanelActivity {
             for (int i = 0; i < resPresets.length; i++) {
                 boolean active = resChosen[0] == resPresets[i];
                 GradientDrawable bg = new GradientDrawable();
-                bg.setCornerRadius(dp(8));
-                bg.setColor(active ? 0xFF1A73E8 : 0x26808080);
+                bg.setCornerRadius(dp(999));
+                bg.setColor(active ? Ui.BLUE : 0xFF16263D);
+                bg.setStroke(dp(1), active ? Ui.BLUE : 0xFF2A4A73);
                 resChips.get(i).setBackground(bg);
                 resChips.get(i).setTextColor(active ? Color.WHITE : defaultChipColor);
             }

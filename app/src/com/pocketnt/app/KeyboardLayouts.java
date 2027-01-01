@@ -1,6 +1,6 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.LocaleList;
@@ -88,7 +88,7 @@ final class KeyboardLayouts {
             names[i + 1] = LAYOUTS[i][1];
             checked[i + 1] = before.contains(LAYOUTS[i][0]);
         }
-        new AlertDialog.Builder(a).setTitle(R.string.keyboard_layouts)
+        new CardDialog.Builder(a).setTitle(R.string.keyboard_layouts)
                 .setMultiChoiceItems(names, checked, (d, i, on) -> checked[i] = on)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.features_keep, (d, w) -> {
@@ -98,7 +98,7 @@ final class KeyboardLayouts {
                     String value = String.join(",", selected);
                     if (value.equals(setting(a)) && checked[0] == switchWithCtrlShift(a)) return;
                     prefs(a).edit().putString(PREF, value).putBoolean(CTRL_SHIFT, checked[0]).apply();
-                    new AlertDialog.Builder(a).setMessage(R.string.keyboard_layouts_restart)
+                    new CardDialog.Builder(a).setMessage(R.string.keyboard_layouts_restart)
                             .setPositiveButton(R.string.drive_restart, (dialog, which) -> a.restart())
                             .setNegativeButton(R.string.later, null).show();
                 }).show();

@@ -286,6 +286,9 @@ final class Kernel {
             }
         }
         pb.environment().put("POCKETNT_SERVICES", Services.setting(ctx));
+        if (ctx.getSharedPreferences("app", 0).getBoolean("net_off", false)) pb.environment().put("POCKETNT_NET", "off");
+        String netBlock = ctx.getSharedPreferences("app", 0).getString("net_block", "");
+        if (netBlock != null && !netBlock.isEmpty()) pb.environment().put("POCKETNT_NET_BLOCK", netBlock);
         pb.environment().put("POCKETNT_KEYBOARD_EXTRA", KeyboardLayouts.setting(ctx));
         pb.environment().put("POCKETNT_CTRL_SHIFT_LAYOUT", KeyboardLayouts.switchWithCtrlShift(ctx) ? "1" : "0");
         pb.environment().put("POCKETNT_LOGTIME", "1");

@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+
 import android.app.Presentation;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -226,7 +226,7 @@ final class ExternalOutput {
             Point sz = displayRealSize(displays[i]);
             names[i] = displays[i].getName() + " (" + sz.x + " \u00D7 " + sz.y + ")";
         }
-        new AlertDialog.Builder(activity)
+        new CardDialog.Builder(activity)
                 .setTitle(R.string.external_pick)
                 .setItems(names, (d, which) -> project(displays[which]))
                 .setNegativeButton(R.string.cancel, null)
@@ -525,7 +525,7 @@ final class ExternalOutput {
                 Older.wholeScreen(w);
                 if (Build.VERSION.SDK_INT >= 37) {
                     WindowManager.LayoutParams at = w.getAttributes();
-                    at.setKeyboardCaptureEnabled(true);
+                    try { at.getClass().getMethod("setKeyboardCaptureEnabled", boolean.class).invoke(at, true); } catch (Exception ignored) { }  // API 37, by reflection so older SDKs build it
                     w.setAttributes(at);
                 }
             }

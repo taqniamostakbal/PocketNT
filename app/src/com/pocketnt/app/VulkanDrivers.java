@@ -1,7 +1,7 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
-import android.app.ProgressDialog;
+
+
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -274,7 +274,7 @@ final class VulkanDrivers {
             for (int i = 0; i < radios.size(); i++) radios.get(i).setChecked(radioIds.get(i).equals(selected[0]));
         };
 
-        AlertDialog[] holder = new AlertDialog[1];
+        CardDialog[] holder = new CardDialog[1];
 
         // Row builder for system driver and each imported package.
         java.util.function.BiConsumer<String, Entry> addRow = (id, entry) -> {
@@ -341,7 +341,7 @@ final class VulkanDrivers {
                     if (holder[0] != null) holder[0].dismiss();
                     String nextSel = entry.id.equals(selected[0]) ? SYSTEM_ID : selected[0];
                     if (wasActive) {
-                        new AlertDialog.Builder(a)
+                        new CardDialog.Builder(a)
                                 .setMessage(R.string.driver_restart_message)
                                 .setPositiveButton(R.string.drive_restart, (d2, w2) -> a.restart())
                                 .setNegativeButton(R.string.later, (d2, w2) -> show(a, nextSel))
@@ -367,7 +367,7 @@ final class VulkanDrivers {
         ScrollView scroll = new ScrollView(a);
         scroll.addView(listBox);
 
-        AlertDialog dialog = new AlertDialog.Builder(a)
+        CardDialog dialog = new CardDialog.Builder(a)
                 .setTitle(R.string.bar_driver)
                 .setView(scroll)
                 .setNeutralButton(R.string.driver_import, (d1, w1) -> pick(a))
@@ -393,7 +393,7 @@ final class VulkanDrivers {
     }
 
     private static void confirmRemove(MainActivity a, Entry entry, Runnable onRemoved) {
-        new AlertDialog.Builder(a)
+        new CardDialog.Builder(a)
                 .setTitle(R.string.driver_remove)
                 .setMessage(a.getString(R.string.driver_remove_confirm, entry.name))
                 .setPositiveButton(R.string.driver_remove, (d, w) -> {
@@ -419,7 +419,7 @@ final class VulkanDrivers {
 
     @SuppressWarnings("deprecation")  // matches Cleanup.java progress dialog style
     static void picked(MainActivity a, Uri uri) {
-        ProgressDialog wait = ProgressDialog.show(a, null, a.getString(R.string.driver_importing), true, false);
+        CardProgress wait = CardProgress.show(a, null, a.getString(R.string.driver_importing), true, false);
         new Thread(() -> {
             try {
                 Entry entry = importUri(a, uri);

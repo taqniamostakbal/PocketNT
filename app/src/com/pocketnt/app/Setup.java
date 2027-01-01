@@ -1,6 +1,6 @@
 package com.pocketnt.app;
 
-import android.app.AlertDialog;
+
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -186,7 +186,7 @@ final class Setup {
     private void chooseWindows() {
         String[] names = new String[WindowsImage.ALL.length];
         for (int i = 0; i < names.length; i++) names[i] = WindowsImage.ALL[i].name;
-        new AlertDialog.Builder(activity).setTitle(R.string.get_change)
+        new CardDialog.Builder(activity).setTitle(R.string.get_change)
                 .setSingleChoiceItems(names, Arrays.asList(WindowsImage.ALL).indexOf(image), (d, i) -> {
                     d.dismiss();
                     image = WindowsImage.ALL[i];
@@ -362,7 +362,7 @@ final class Setup {
             begin(null, true);
             return;
         }
-        new AlertDialog.Builder(activity).setTitle(string(R.string.metered_title))
+        new CardDialog.Builder(activity).setTitle(string(R.string.metered_title))
                 .setMessage(string(R.string.metered_about, gb(image.size - image.part(activity))))
                 .setPositiveButton(R.string.metered_button, (d, w) -> {
                     metered = true;
@@ -402,7 +402,7 @@ final class Setup {
             begin(file, false);
             return;
         }
-        new AlertDialog.Builder(activity).setTitle(string(R.string.other_file_title, is))
+        new CardDialog.Builder(activity).setTitle(string(R.string.other_file_title, is))
                 .setMessage(string(R.string.other_file_about, image, is))
                 .setPositiveButton(R.string.install, (d, w) -> {
                     image = is;
@@ -415,7 +415,7 @@ final class Setup {
             cancel();
             return;
         }
-        new AlertDialog.Builder(activity).setTitle(string(R.string.discard_title)).setMessage(string(R.string.discard_about))
+        new CardDialog.Builder(activity).setTitle(string(R.string.discard_title)).setMessage(string(R.string.discard_about))
                 .setPositiveButton(R.string.discard_button, (d, w) -> {
                     if (!downloading) return;  // complete by now
                     discard = true;
