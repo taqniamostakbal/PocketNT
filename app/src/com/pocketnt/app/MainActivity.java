@@ -53,6 +53,10 @@ public final class MainActivity extends PanelActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
 Ui.bars(this);
+        // Dynamic in portrait and landscape alike from this version on.
+        android.content.SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        if (!prefs.getBoolean("turns_both_ways", false))
+            prefs.edit().putBoolean("turns", true).putBoolean("turns_both_ways", true).apply();
         turn();
         boolean fresh = state == null && !session.running();
         session.attach(this);
@@ -473,7 +477,7 @@ Ui.bars(this);
 
     /** Whether the desktop turns with the phone. Otherwise it lies on its side, as wide as a PC's. */
     private boolean turns() {
-        return getSharedPreferences("app", MODE_PRIVATE).getBoolean("turns", false);
+        return getSharedPreferences("app", MODE_PRIVATE).getBoolean("turns", true);
     }
 
     private void turn() {

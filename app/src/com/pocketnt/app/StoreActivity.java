@@ -85,6 +85,8 @@ public final class StoreActivity extends Activity {
     private View downloadsAnchor, storeAnchor;
     private LinearLayout navView;
     private LinearLayout searchBox;
+    private final java.util.List<View> chipViews = new java.util.ArrayList<>();
+    private final java.util.List<String> chipCats = new java.util.ArrayList<>();
 
     @Override
     protected void onCreate(Bundle state) {
@@ -103,7 +105,8 @@ public final class StoreActivity extends Activity {
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(64), dp(6), dp(12), dp(6));  // left room for the side bubble, expanded or not
+        boolean narrow = getResources().getConfiguration().screenWidthDp < 600;
+        page.setPadding(dp(narrow ? 48 : 76), dp(6), dp(12), dp(6));  // left room for the side bubble, expanded or not
 
         // Top bar exactly as the reference: logo at the right in RTL, search with
         // Ctrl+K, then one dark pill holding home, downloads, store, start, settings.
@@ -120,10 +123,10 @@ public final class StoreActivity extends Activity {
         titles.addView(title);
         subtitle = text(9, FAINT, false);
         subtitle.setText(getString(R.string.download_center_subtitle));
-        subtitle.setSingleLine();
-        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        subtitle.setMaxLines(2);
+        if (narrow) subtitle.setVisibility(View.GONE);
         titles.addView(subtitle);
-        head.addView(titles, new LinearLayout.LayoutParams(dp(196), -2));
+        head.addView(titles, new LinearLayout.LayoutParams(dp(narrow ? 104 : 196), -2));
 
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -230,11 +233,16 @@ public final class StoreActivity extends Activity {
             @Override public void hide() { showKeyboard(false); }
         });
         keyboard.setVisibility(View.GONE);
-        whole.addView(keyboard, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        bubble = new KeyboardBubble(this, () -> showKeyboard(keyboard.getVisibility() != View.VISIBLE));
+        FrameLayout.LayoutParams keyboardAt = new FrameLayout.LayoutParams(dp(680), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        keyboardAt.setMargins(dp(6), dp(6), dp(6), dp(6));
+        whole.addView(keyboard, keyboardAt);
+        bubble = new KeyboardBubble(this,
+                () -> showKeyboard(keyboard.getVisibility() != View.VISIBLE),
+                () -> scrollToSection(downloadsAnchor, 1));
         bubble.setContentDescription(getString(R.string.store_keyboard));
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        bubbleAt.setMargins(0, dp(6), dp(6), dp(6));
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(
+                dp(KeyboardBubble.CLOSED_W), dp(KeyboardBubble.CLOSED_H), Gravity.LEFT | Gravity.TOP);
+        bubbleAt.setMargins(0, dp(120), dp(6), dp(6));
         whole.addView(bubble, bubbleAt);
         whole.setOnApplyWindowInsetsListener((v, in) -> {
             Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -259,6 +267,11 @@ public final class StoreActivity extends Activity {
                 main.postDelayed(this, 700);
             }
         }, 700);
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        recreate();  // dynamic layout: rebuild for the new width, search and category are saved
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -339,26 +352,27 @@ public final class StoreActivity extends Activity {
         row.addView(bar);
         TextView t = text(15, INK, true);
         t.setText(titleText);
-        t.setSingleLine();
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setMaxLines(2);
         t.setPadding(dp(6), 0, dp(6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView all = text(11, FAINT, false);
         all.setText(getString(R.string.store_all) + "  \u2039");
         all.setSingleLine();
         all.setPadding(dp(6), dp(4), dp(6), dp(4));
-        all.setOnClickListener(v -> { category = ""; search.setText(""); limit = 60; recreate(); });
+        all.setOnClickListener(v -> { category = ""; search.setText(""); limit = 60; restyleChips(); fill(); scrollToSection(storeAnchor, 2); });
         row.addView(all);
         return row;
     }
 
     private View hero() {
+        boolean narrow = getResources().getConfiguration().screenWidthDp < 600;
         LinearLayout row = new LinearLayout(this);
+        row.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(4), 0, 0);
         // Blue hero banner, text at the right in RTL, artwork at the left.
         LinearLayout banner = new LinearLayout(this);
         banner.setGravity(Gravity.CENTER_VERTICAL);
-        banner.setPadding(dp(18), dp(12), dp(18), dp(12));
+        banner.setPadding(dp(narrow ? 12 : 18), dp(12), dp(narrow ? 12 : 18), dp(12));
         GradientDrawable bannerBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[] {0xFF2EA8FF, 0xFF1677FF, 0xFF0047FF});
         bannerBg.setCornerRadius(dp(18));
@@ -417,9 +431,11 @@ public final class StoreActivity extends Activity {
             tile.animate().alpha(1f).translationY(0f).setStartDelay(160 + i * 110).setDuration(420)
                     .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
         }
-        banner.addView(art, new LinearLayout.LayoutParams(dp(150), dp(118)));
-        LinearLayout.LayoutParams bannerP = new LinearLayout.LayoutParams(0, -2, 1);
-        bannerP.setMarginEnd(dp(10));
+        banner.addView(art, new LinearLayout.LayoutParams(dp(narrow ? 104 : 150), dp(narrow ? 96 : 118)));
+        LinearLayout.LayoutParams bannerP = narrow
+                ? new LinearLayout.LayoutParams(-1, -2)
+                : new LinearLayout.LayoutParams(0, -2, 1);
+        if (narrow) bannerP.bottomMargin = dp(8); else bannerP.setMarginEnd(dp(10));
         row.addView(banner, bannerP);
         // Stats card at the left, real numbers only.
         LinearLayout stats = new LinearLayout(this);
@@ -447,7 +463,7 @@ public final class StoreActivity extends Activity {
         free.setText(Language.latin(freeGb + " GB"));
         free.setPadding(0, dp(2), 0, 0);
         stats.addView(free);
-        row.addView(stats, new LinearLayout.LayoutParams(dp(148), -1));
+        row.addView(stats, narrow ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(dp(148), -1));
         return row;
     }
 
@@ -481,7 +497,7 @@ public final class StoreActivity extends Activity {
             tile.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
             TextView label = text(9, INK, false);
             label.setText(name);
-            label.setSingleLine();
+            label.setMaxLines(2);
             label.setGravity(Gravity.CENTER);
             label.setPadding(0, dp(5), 0, 0);
             tile.addView(label);
@@ -494,6 +510,23 @@ public final class StoreActivity extends Activity {
         scroll.addView(row);
         wrap.addView(scroll);
         return wrap;
+    }
+
+    private void restyleChips() {
+        for (int i = 0; i < chipViews.size(); i++) {
+            boolean on = chipCats.get(i).equals(category);
+            LinearLayout t = (LinearLayout) chipViews.get(i);
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(on ? VIOLET : 0xFF172334);
+            g.setCornerRadius(dp(20));
+            g.setStroke(dp(1), on ? VIOLET : 0xFF2A3A4F);
+            t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x441677FF), g, g));
+            if (t.getChildCount() > 0 && t.getChildAt(0) instanceof ImageView)
+                ((ImageView) t.getChildAt(0)).setImageTintList(
+                        ColorStateList.valueOf(on ? 0xFFFFFFFF : 0xFF5CC8FF));
+            if (t.getChildCount() > 1 && t.getChildAt(1) instanceof TextView)
+                ((TextView) t.getChildAt(1)).setTextColor(on ? 0xFFFFFFFF : INK);
+        }
     }
 
     private View chip(String cat) {
@@ -519,7 +552,12 @@ public final class StoreActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(36));
         p.setMarginEnd(dp(7));
         t.setLayoutParams(p);
-        t.setOnClickListener(v -> { category = cat; limit = 60; recreate(); });
+        chipViews.add(t); chipCats.add(cat);
+        t.setOnClickListener(v -> {
+            // One page: the category filters here, no separate screen opens.
+            category = cat; limit = 60; restyleChips(); fill();
+            scrollToSection(storeAnchor, 2);
+        });
         return t;
     }
 
@@ -557,22 +595,22 @@ public final class StoreActivity extends Activity {
             grid.addView(popular());
             grid.addView(sectionTitle(getString(R.string.store_featured)));
         }
-        int columns = getResources().getConfiguration().screenWidthDp >= 1000 ? 4
-                : getResources().getConfiguration().screenWidthDp >= 540 ? 3 : 2;
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int columns = widthDp >= 1000 ? 4 : widthDp >= 640 ? 3 : widthDp >= 460 ? 2 : 1;
         int count = Math.min(shown.size(), limit);
 
         for (int i = 0; i < count; i += columns) {
             LinearLayout row = new LinearLayout(this);
             for (int j = i; j < Math.min(count, i + columns); j++) {
                 View card = card(shown.get(j));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(196), 1);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);  // row height follows the tallest card, nothing clipped
                 p.setMargins(dp(5), dp(5), dp(5), dp(5));
                 row.addView(card, p);
                 if (j < 12) Ui.enter(card, j);
             }
             for (int j = Math.min(count, i + columns); j < i + columns; j++)
                 row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-            grid.addView(row);
+            grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
         if (shown.size() > count) {
             Button more = new Button(this);
@@ -584,9 +622,9 @@ public final class StoreActivity extends Activity {
                     new int[] {VIOLET, 0xFF0047FF});
             pill.setCornerRadius(dp(22));
             more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
-            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(280), dp(42));
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(42));
+            mp.setMargins(dp(5), dp(10), dp(5), dp(14));
             mp.gravity = Gravity.CENTER_HORIZONTAL;
-            mp.topMargin = dp(10); mp.bottomMargin = dp(14);
             more.setLayoutParams(mp);
             more.setOnClickListener(v -> { limit += 60; fill(); });
             grid.addView(more);
@@ -608,15 +646,15 @@ public final class StoreActivity extends Activity {
     public void onBackPressed() {
         if (keyboard != null && keyboard.getVisibility() == View.VISIBLE) { showKeyboard(false); return; }
         if (search != null && search.getText().length() > 0) { search.setText(""); return; }
-        if (!category.isEmpty()) { category = ""; limit = 60; recreate(); return; }
+        if (!category.isEmpty()) { category = ""; limit = 60; restyleChips(); fill(); return; }
         finish();  // back to the desktop or Start, never out of the app by surprise
     }
 
     private View card(Programs.Program p) {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.setPadding(dp(12), dp(10), dp(12), dp(10));
-        v.setBackground(glass(18));
+        v.setPadding(dp(10), dp(9), dp(10), dp(9));
+        v.setBackground(Ui.futureCard(this, 16, Ui.accentFor(p.id.hashCode())));
         v.setElevation(dp(4));
 
         LinearLayout top = new LinearLayout(this);
@@ -640,20 +678,19 @@ public final class StoreActivity extends Activity {
         badgeBg.setStroke(dp(1), 0xFF2A3A4F);
         badge.setBackground(badgeBg);
         badge.setElevation(dp(3));
-        top.addView(badge, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        top.addView(badge, new LinearLayout.LayoutParams(dp(40), dp(40)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(dp(10), 0, dp(6), 0);
         TextView name = text(13, INK, true);
         name.setText(p.name);
         name.setMaxLines(2);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setAutoSizeTextTypeUniformWithConfiguration(11, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         name.setLineSpacing(0, 1.05f);
         names.addView(name);
         TextView what = text(11, FAINT, false);
         what.setText(getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? p.whatAr : p.what);
-        what.setSingleLine();
-        what.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        what.setMaxLines(2);
         names.addView(what);
         TextView meta = text(10, 0xFF1677FF, true);
         meta.setSingleLine();
@@ -665,8 +702,7 @@ public final class StoreActivity extends Activity {
         TextView official = text(9, FAINT, false);
         official.setText(Language.latin(p.host()));
         official.setPadding(0, dp(6), 0, 0);
-        official.setSingleLine();
-        official.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        official.setMaxLines(2);
         v.addView(official);
 
         v.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
@@ -682,8 +718,7 @@ public final class StoreActivity extends Activity {
 
         TextView state = text(11, FAINT, false);
         state.setPadding(0, dp(5), 0, 0);
-        state.setSingleLine();
-        state.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        state.setMaxLines(2);
         state.setVisibility(View.GONE);
         v.addView(state, new LinearLayout.LayoutParams(-1, -2));
         status.put(p.id, state);
@@ -699,7 +734,7 @@ public final class StoreActivity extends Activity {
                 new int[] {VIOLET, 0xFF0047FF});
         pill.setCornerRadius(dp(24));
         action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, pill));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(40));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(38));
         ap.topMargin = dp(8);
         v.addView(action, ap);
         actions.put(p.id, action);
@@ -811,11 +846,7 @@ public final class StoreActivity extends Activity {
     }
 
     private GradientDrawable glass(int corner) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xF2172334, 0xF2131F30, 0xF2141A20});
-        g.setCornerRadius(dp(corner));
-        g.setStroke(dp(1), 0xFF2A3A4F);
-        return g;
+        return Ui.futureCard(this, Math.min(corner, 18), 0xFF2A6FBF);
     }
 
     private TextView text(int sp, int color, boolean bold) {

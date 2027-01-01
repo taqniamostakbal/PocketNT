@@ -92,6 +92,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     @Override
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        resizeBarShell();  // portrait and landscape alike, the menu always fits
         if (!theme(c).equals(theme)) {
             theme = theme(c);
             session.setTheme(theme);
@@ -420,6 +421,22 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     // ---- The panel ----
 
+    /** Menu size follows the current screen in both orientations. */
+    private void resizeBarShell() {
+        if (barShell == null) return;
+        int screenH = getResources().getDisplayMetrics().heightPixels;
+        int menuH = Math.max(dp(240), Math.min(Math.round(screenH * 0.86f), dp(540)));
+        int menuW = Math.min(dp(238), getResources().getDisplayMetrics().widthPixels - dp(24));
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) barShell.getLayoutParams();
+        if (lp == null) return;
+        lp.width = menuW;
+        lp.height = menuH;
+        lp.gravity = Gravity.LEFT | Gravity.CENTER_VERTICAL;
+        lp.leftMargin = dp(10);
+        barShell.setLayoutParams(lp);
+        if (barScroll != null) barScroll.post(this::updateBarScroll);
+    }
+
     protected void showPanel() {
         captureKeys();
         FrameLayout frame = new FrameLayout(this);
@@ -455,7 +472,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         barScroll.setFillViewport(true);
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
-        bar.setPadding(0, dp(2), 0, dp(16));
+        bar.setPadding(dp(2), dp(2), dp(12), dp(16));  // right room keeps cards clear of the scroll thumb
         bar.setVisibility(View.GONE);
         barScroll.addView(bar, new FrameLayout.LayoutParams(-1, -2));
         scrollHost.addView(barScroll, new FrameLayout.LayoutParams(-1, -1));
@@ -504,11 +521,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         chevAt.bottomMargin = dp(4);
         scrollHost.addView(barChevron, chevAt);
         barShell.addView(scrollHost, new LinearLayout.LayoutParams(-1, 0, 1));
-        int screenH = getResources().getDisplayMetrics().heightPixels;
-        int menuH = Math.max(dp(240), Math.min(Math.round(screenH * 0.86f), dp(540)));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(208), menuH, Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        lp.leftMargin = dp(26);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(238), dp(300), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        lp.leftMargin = dp(10);
         frame.addView(barShell, lp);
+        resizeBarShell();
         ScrollView all = barScroll;
         // The bar would cover a part of the desktop: a handle at the edge shows and hides it, by a tap or drawn out.
         handle = text("\u203A", 16, getColor(R.color.ink));
@@ -543,8 +559,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             showBar(false);
         });
 
-        keyboardBubble = new KeyboardBubble(this, this::togglePcKeyboard);
-        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(dp(22), dp(88), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        keyboardBubble = new KeyboardBubble(this, this::togglePcKeyboard, () -> showBar(true));
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(
+                dp(KeyboardBubble.CLOSED_W), dp(KeyboardBubble.CLOSED_H), Gravity.LEFT | Gravity.TOP);
+        bubbleAt.topMargin = dp(120);
         frame.addView(keyboardBubble, bubbleAt);
         boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
         pcKeyboard = new PcKeyboard(this, panel, arabic);
@@ -600,7 +618,8 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     /** On the desktop the taskbar's button opens the bar, and the handle is there only while that cannot be reached. */
     void matchHandle() {
-        if (handle != null) handle.setVisibility(taskbarButton() > 0 ? View.GONE : View.VISIBLE);
+        // The side bubble is the one edge tab now; its menu button opens the bar.
+        if (handle != null) handle.setVisibility(View.GONE);
     }
 
     /** See Session.menuButton. */
@@ -621,11 +640,14 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             if (on) {
                 panel.hideKeyboard();
                 hidePcKeyboard();
-                keyboardBubble.animate().alpha(0f).translationX(-dp(36)).setDuration(180)
+                keyboardBubble.animate().cancel();
+                keyboardBubble.animate().alpha(0f).translationX(-dp(44)).setDuration(180)
                         .withEndAction(() -> keyboardBubble.setVisibility(View.GONE)).start();
-            } else {
+            } else if (keyboardBubble.getVisibility() != View.VISIBLE
+                    || keyboardBubble.getAlpha() < 1f || keyboardBubble.getTranslationX() != 0f) {
+                keyboardBubble.animate().cancel();
                 keyboardBubble.setVisibility(View.VISIBLE);
-                keyboardBubble.setAlpha(0f); keyboardBubble.setTranslationX(-dp(36));
+                keyboardBubble.setAlpha(0f); keyboardBubble.setTranslationX(-dp(44));
                 keyboardBubble.animate().alpha(1f).translationX(0f).setDuration(220)
                         .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
             }
@@ -912,8 +934,9 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     protected void barHeader() {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(4), dp(1), dp(1), dp(7));
+        head.setPadding(dp(4), dp(1), dp(4), dp(7));
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_launcher_foreground);
         head.addView(logo, new LinearLayout.LayoutParams(dp(30), dp(30)));
@@ -922,10 +945,12 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         TextView name = text("PocketNT", 15, 0xFF4DA3FF);
         name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
         TextView sub = text(getString(R.string.bar_subtitle), 10, 0xFF9DB4D0);
+        sub.setMaxLines(2);
+        sub.setAutoSizeTextTypeUniformWithConfiguration(8, 10, 1, TypedValue.COMPLEX_UNIT_SP);
         words.addView(name);
         words.addView(sub);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1);
-        wp.setMargins(dp(8), 0, dp(5), 0);
+        wp.setMarginStart(dp(8)); wp.setMarginEnd(dp(5));
         head.addView(words, wp);
         ImageView close = new ImageView(this);
         close.setImageResource(R.drawable.ic_menu_close);
@@ -947,7 +972,9 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         TextView t = text(getString(label), 10, 0xFF7E97B8);
         t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
         t.setLetterSpacing(0.08f);
-        t.setPadding(dp(6), dp(9), dp(6), dp(3));
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        t.setMaxLines(2);
+        t.setPadding(dp(8), dp(10), dp(8), dp(4));
         bar.addView(t, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -956,6 +983,8 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (row == null || !(row.getTag() instanceof TextView)) return;
         TextView pill = (TextView) row.getTag();
         pill.setText(on ? "\u2713" : "\u25cb");
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        pill.setIncludeFontPadding(false);
         pill.setTextColor(on ? 0xFFFFFFFF : 0xFF63799A);
         GradientDrawable g = new GradientDrawable();
         g.setColor(on ? 0xFF1677FF : 0xFF1D2C44);
@@ -964,36 +993,48 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         pill.setBackground(g);
     }
 
-    /** One menu card: icon chip, label, and a state pill the toggles light up. */
+    /** One small futuristic menu card: its own accent and icon at the start side,
+     *  the full label beside it with room to wrap, and the state mark in its own
+     *  fixed place at the end side so it can never cover the text. RTL mirrors
+     *  the whole row, so Arabic reads from the right like it should. */
     protected View barButton(int label, int icon, Runnable r) {
+        boolean rtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int accent = Ui.accentFor(icon);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(6), dp(4), dp(16), dp(4));
+        row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        row.setMinimumHeight(dp(46));
         row.setContentDescription(getString(label));
-        GradientDrawable card = new GradientDrawable();
-        card.setColor(0xFF17273C); card.setCornerRadius(dp(13));
-        card.setStroke(dp(1), 0xFF2A4468);
         row.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x441677FF), card, card));
+                android.content.res.ColorStateList.valueOf(0x441677FF),
+                Ui.futureCard(this, 15, accent), Ui.futureCard(this, 15, accent)));
         ImageView pic = new ImageView(this);
         pic.setImageResource(icon);
-        pic.setColorFilter(0xFF8FC2FF);
-        pic.setPadding(dp(6), dp(6), dp(6), dp(6));
-        GradientDrawable tile = new GradientDrawable();
-        tile.setColor(0xFF12325E); tile.setCornerRadius(dp(9));
+        pic.setColorFilter(0xFFFFFFFF);
+        pic.setPadding(dp(5), dp(5), dp(5), dp(5));
+        GradientDrawable tile = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {accent, 0xFF0A2A52});
+        tile.setCornerRadius(dp(10));
+        tile.setStroke(dp(1), accent);
         pic.setBackground(tile);
-        row.addView(pic, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        row.addView(pic, new LinearLayout.LayoutParams(dp(32), dp(32)));
         TextView t = text(getString(label), 12, 0xFFFFFFFF);
         t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        t.setSingleLine();
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setMaxLines(2);
+        t.setLineSpacing(0, 1.08f);
+        t.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, TypedValue.COMPLEX_UNIT_SP);
+        t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
-        tp.setMargins(dp(9), 0, dp(6), 0);
+        tp.setMarginStart(dp(9));
+        tp.setMarginEnd(dp(8));
         row.addView(t, tp);
-        TextView pill = text("\u203a", 14, 0xFF63799A);
+        TextView pill = text(rtl ? "\u2039" : "\u203a", 15, 0xFF9DB4D0);
         pill.setGravity(Gravity.CENTER);
-        row.addView(pill, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        pill.setIncludeFontPadding(false);
+        row.addView(pill, new LinearLayout.LayoutParams(dp(24), dp(24)));
         row.setTag(pill);
         row.setOnClickListener(v -> {
             Ui.press(row);
@@ -1001,8 +1042,8 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             r.run();
         });
         row.setFocusable(false);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(38));
-        bp.setMargins(0, dp(2), 0, dp(2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.setMargins(0, dp(3), 0, dp(3));
         bar.addView(row, bp);
         return row;
     }

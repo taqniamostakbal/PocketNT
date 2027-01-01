@@ -16,6 +16,15 @@ final class Ui {
     static GradientDrawable ground(){GradientDrawable g=new GradientDrawable();g.setColor(DEEP);return g;}
     static GradientDrawable glass(Context c,int r){GradientDrawable g=new GradientDrawable();g.setColor(CARD);g.setCornerRadius(dp(c,r));g.setStroke(dp(c,1),LINE);return g;}
     static GradientDrawable accent(Context c){GradientDrawable g=new GradientDrawable();g.setColor(VIOLET);g.setCornerRadius(dp(c,RADIUS_PILL));return g;}
+    /** Small futuristic card skin shared by every interface: deep glass gradient,
+     *  a thin light edge in the card accent, compact radius. Never classic flat. */
+    static GradientDrawable futureCard(Context c,int radius,int accent){
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xF21C2D4A,0xF20D1B30,0xF2081424});
+        g.setCornerRadius(dp(c,radius));g.setStroke(dp(c,1),accent);return g;}
+    private static final int[] ACCENTS={0xFF38BDF8,0xFF1677FF,0xFF818CF8,0xFF2DD4BF,
+        0xFFF59E0B,0xFFF472B6,0xFF34D399,0xFF60A5FA};
+    static int accentFor(int seed){return ACCENTS[Math.floorMod(seed,ACCENTS.length)];}
     static RippleDrawable ripple(GradientDrawable g){return new RippleDrawable(ColorStateList.valueOf(0x551677FF),g,g);}
     static TextView text(Context c,int sp,int color,boolean bold){TextView t=new TextView(c);t.setTypeface(c.getResources().getFont(R.font.cairo),bold?Typeface.BOLD:Typeface.NORMAL);t.setTextSize(sp);t.setTextColor(color);return t;}
     static void bars(android.app.Activity a){a.getWindow().setStatusBarColor(DEEP);a.getWindow().setNavigationBarColor(DEEP);Older.colourBars(a.getWindow(),true);}
@@ -50,12 +59,13 @@ final class Ui {
         String[][] items={{"⌂",a.getString(R.string.nav_home)},{"↓",a.getString(R.string.download_center)},
             {"▦",a.getString(R.string.download_open_store)},{"▤",a.getString(R.string.apps_title)},
             {"⚙",a.getString(R.string.nav_settings)}};
+        boolean compact=a.getResources().getConfiguration().screenWidthDp<620;
         for(int i=0;i<items.length;i++){
             boolean on=i==active;
-            TextView item=text(a,10,on?0xFFFFFFFF:INK,true);
-            item.setText(items[i][1]+"  "+items[i][0]);
+            TextView item=text(a,compact?11:10,on?0xFFFFFFFF:INK,true);
+            item.setText(compact&&!on?items[i][0]:items[i][1]+"  "+items[i][0]);
             item.setSingleLine();item.setGravity(android.view.Gravity.CENTER);
-            item.setPadding(dp(a,8),dp(a,7),dp(a,8),dp(a,7));
+            item.setPadding(dp(a,compact?7:8),dp(a,7),dp(a,compact?7:8),dp(a,7));
             item.setContentDescription(items[i][1]);
             GradientDrawable g=new GradientDrawable();g.setColor(on?VIOLET:0x00000000);g.setCornerRadius(dp(a,999));
             item.setBackground(new RippleDrawable(ColorStateList.valueOf(on?0x55000000:0x331677FF),g,g));

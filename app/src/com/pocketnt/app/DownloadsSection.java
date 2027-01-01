@@ -49,10 +49,12 @@ final class DownloadsSection {
     View build() {
         image = WindowsImage.of(host.getResources().getConfiguration().getLocales().get(0));
         int widthDp = host.getResources().getConfiguration().screenWidthDp;
-        // Exactly three whole cards across (page padding 64+12, two 8dp gaps):
-        // the third card is never cut at the edge, the rest scroll.
-        cardWidth = Math.max(150, (widthDp - 64 - 12 - 16) / 3);
-        artHeight = 76;
+        // Whole cards across in both orientations, never cut at the edge:
+        // three in landscape, two in portrait, the rest scroll.
+        boolean narrow = widthDp < 600;
+        int across = narrow ? 2 : 3;
+        cardWidth = Math.max(132, (widthDp - (narrow ? 48 : 76) - 12 - 8 * (across - 1)) / across);
+        artHeight = narrow ? 66 : 76;
         LinearLayout section = new LinearLayout(host);
         section.setOrientation(LinearLayout.VERTICAL);
         section.addView(filters());
@@ -77,7 +79,7 @@ final class DownloadsSection {
         scroll.post(() -> scroll.scrollTo(0, 0));
         section.addView(scroll);
         footCounts = text(10, FAINT, false);
-        footCounts.setSingleLine();
+        footCounts.setMaxLines(2);
         footCounts.setPadding(dp(4), dp(5), dp(4), dp(2));
         section.addView(footCounts);
         refreshCounts();
@@ -158,7 +160,7 @@ final class DownloadsSection {
 
 
 
-    private LinearLayout filters() {
+    private View filters() {
         LinearLayout outer = new LinearLayout(host);
         outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         outer.setGravity(Gravity.CENTER);
@@ -199,7 +201,13 @@ final class DownloadsSection {
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(34), dp(34));
         sp.setMarginStart(dp(8));
         outer.addView(search, sp);
-        return outer;
+        // Portrait is narrower than the pills: the row scrolls instead of clipping.
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(host);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        scroll.addView(outer);
+        scroll.post(() -> scroll.scrollTo(0, 0));
+        return scroll;
     }
 
     private Item baseCard(boolean active, String title, String meta) {
@@ -207,12 +215,9 @@ final class DownloadsSection {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        card.setPadding(dp(10), dp(8), dp(10), dp(8));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD);
-        bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(active ? 2 : 1), active ? LIME : LINE);
-        card.setBackground(bg);
+        card.setPadding(dp(9), dp(8), dp(9), dp(8));
+        card.setBackground(Ui.futureCard(host, 16,
+                active ? 0xFF38BDF8 : Ui.accentFor(title.hashCode())));
         card.setElevation(dp(6));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(cardWidth), -1);
         p.setMarginEnd(dp(8));
@@ -226,14 +231,13 @@ final class DownloadsSection {
         item.card.addView(art, new LinearLayout.LayoutParams(-1, dp(artHeight)));
         TextView name = text(12, INK, true);
         name.setText(title);
-        name.setSingleLine();
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setMaxLines(2);
+        name.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         name.setPadding(0, dp(3), 0, 0);
         item.card.addView(name);
         TextView sub = text(10, FAINT, false);
         sub.setText(meta);
-        sub.setSingleLine();
-        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sub.setMaxLines(2);
         item.card.addView(sub);
         item.bar = bar();
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(6));
@@ -243,8 +247,7 @@ final class DownloadsSection {
         amountsRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         amountsRow.setPadding(0, dp(3), 0, 0);
         item.amounts = text(9, FAINT, false);
-        item.amounts.setSingleLine();
-        item.amounts.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.amounts.setMaxLines(2);
         LinearLayout.LayoutParams amp = new LinearLayout.LayoutParams(0, -2, 1);
         amp.setMarginEnd(dp(5));
         amountsRow.addView(item.amounts, amp);
@@ -255,14 +258,12 @@ final class DownloadsSection {
         statusRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         statusRow.setPadding(0, dp(2), 0, 0);
         item.status = text(10, LIME, true);
-        item.status.setSingleLine();
-        item.status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.status.setMaxLines(2);
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(0, -2, 1);
         stp.setMarginEnd(dp(5));
         statusRow.addView(item.status, stp);
         item.eta = text(8, DIM, false);
-        item.eta.setSingleLine();
-        item.eta.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.eta.setMaxLines(2);
         statusRow.addView(item.eta);
         item.card.addView(statusRow);
         item.card.setOnClickListener(v -> { if (item.tap != null) item.tap.run(); });

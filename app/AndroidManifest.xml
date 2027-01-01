@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.pocketnt.app"
-    android:versionCode="62"
-    android:versionName="0.2.36">
+    android:versionCode="63"
+    android:versionName="0.2.37">
 
     <!-- It needs Android 10 (29); Older has what differs before 12. On older ones it can be installed to say so: OldAndroid. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
@@ -39,7 +39,7 @@
             android:enabled="@bool/fits"
             android:exported="true"
             android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullSensor"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|uiMode|smallestScreenSize|density|locale|layoutDirection"
             android:windowSoftInputMode="adjustResize|stateHidden">
@@ -85,7 +85,7 @@
             android:name=".AppsActivity"
             android:enabled="@bool/fits"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullSensor"
             android:icon="@drawable/ic_start"
             android:label="@string/apps_title"
             android:launchMode="singleTask"
@@ -97,7 +97,7 @@
         <activity
             android:name=".ProgramActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullSensor"
             android:documentLaunchMode="intoExisting"
             android:taskAffinity=""
             android:resizeableActivity="true"
@@ -133,7 +133,7 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullSensor"
             android:theme="@style/Apps"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
@@ -141,7 +141,7 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullSensor"
             android:theme="@style/Apps"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <receiver android:name=".ScheduleReceiver" android:exported="false" />

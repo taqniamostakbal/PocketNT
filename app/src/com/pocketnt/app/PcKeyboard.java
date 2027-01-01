@@ -19,6 +19,9 @@ final class PcKeyboard extends LinearLayout {
     private final java.util.Map<Integer, TextView> modifiers = new java.util.HashMap<>();
     Runnable onClose;
     private boolean collapsed;
+    private float scale;
+    private boolean moved;
+    private static final String SIZE_KEY = "pc_keyboard_scale";
 
     private static final class Key {
         final String en, ar;
@@ -37,12 +40,64 @@ final class PcKeyboard extends LinearLayout {
         super(ctx);
         this.panel = panel;
         this.arabic = arabic;
+        scale = KeyboardSize.load(ctx, SIZE_KEY);
         setOrientation(VERTICAL);
-        setPadding(Ui.dp(ctx, 6), Ui.dp(ctx, 6), Ui.dp(ctx, 6), Ui.dp(ctx, 6));
+        int pad = sdp(6);
+        setPadding(pad, pad, pad, pad);
         setBackground(Ui.glass(ctx, 18));
         setElevation(Ui.dp(ctx, 10));
         panel.onLatched(this::showLatched);
         build();
+    }
+
+    private int sdp(int v) { return Math.max(1, Math.round(Ui.dp(getContext(), v) * scale)); }
+    private float ssp(int v) { return Math.max(9f, Math.min(17f, v * scale)); }
+
+    private final KeyboardSize.Host sizeHost = new KeyboardSize.Host() {
+        @Override public float scale() { return scale; }
+        @Override public float maxScale() {
+            View parent = (View) getParent();
+            if (parent == null || parent.getHeight() <= 0) return KeyboardSize.MAX;
+            // Whole keyboard at scale 1 is about 322dp tall; never cover the screen.
+            return parent.getHeight() * 0.94f / Ui.dp(getContext(), 322);
+        }
+        @Override public void preview(float next) {
+            setPivotX(getWidth() / 2f);
+            setPivotY(getHeight());
+            float f = next / scale;
+            setScaleX(f);
+            setScaleY(f);
+        }
+        @Override public void commit(float next) {
+            float centerX = getX() + getWidth() / 2f;
+            float bottomY = getY() + getHeight();
+            scale = KeyboardSize.clamp(next, maxScale());
+            KeyboardSize.save(getContext(), SIZE_KEY, scale);
+            setScaleX(1f);
+            setScaleY(1f);
+            int pad = sdp(6);
+            setPadding(pad, pad, pad, pad);
+            build();
+            applyWidth();
+            if (moved) post(() -> {
+                View parent = (View) getParent();
+                if (parent == null) return;
+                setX(Math.max(0, Math.min(parent.getWidth() - getWidth(), centerX - getWidth() / 2f)));
+                setY(Math.max(0, Math.min(parent.getHeight() - getHeight(), bottomY - getHeight())));
+            });
+        }
+    };
+
+    /** Width follows the saved size, always inside the parent. */
+    void applyWidth() {
+        post(() -> {
+            View parent = (View) getParent();
+            if (parent == null || parent.getWidth() <= 0) return;
+            int full = parent.getWidth() - Ui.dp(getContext(), 12);
+            int desired = Math.min(full, Math.round(Math.min(Ui.dp(getContext(), 760), full) * scale));
+            android.view.ViewGroup.LayoutParams p = getLayoutParams();
+            if (p != null && p.width != desired) { p.width = desired; setLayoutParams(p); }
+        });
     }
 
     private void build() {
@@ -88,19 +143,8 @@ final class PcKeyboard extends LinearLayout {
         tools.addView(tool("End", () -> panel.press(0x23)));
         tools.addView(tool("Ins", () -> panel.press(0x2D)));
         addView(tools);
-        TextView grip = Ui.text(getContext(), 11, 0xFF1677FF, true);
-        grip.setText("↘ Resize"); grip.setGravity(Gravity.CENTER);
-        final float[] rd = new float[2];
-        grip.setOnTouchListener((v, e) -> {
-            View parent = (View) getParent(); if (parent == null) return true;
-            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { rd[0]=e.getRawX(); rd[1]=getWidth(); }
-            else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
-                int width = (int)Math.max(Ui.dp(getContext(), 420), Math.min(parent.getWidth()-getX(), rd[1]+e.getRawX()-rd[0]));
-                android.view.ViewGroup.LayoutParams p = getLayoutParams(); p.width = width; setLayoutParams(p);
-            }
-            return true;
-        });
-        addView(grip, new LinearLayout.LayoutParams(-1, Ui.dp(getContext(), 24)));
+        addView(KeyboardSize.gripRow(getContext(), sizeHost),
+                new LinearLayout.LayoutParams(-1, Ui.dp(getContext(), 36)));
         showLatched();
     }
 
@@ -108,28 +152,31 @@ final class PcKeyboard extends LinearLayout {
         LinearLayout head = new LinearLayout(getContext());
         head.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(Ui.dp(getContext(), 10), 0, Ui.dp(getContext(), 4), 0);
-        TextView title = Ui.text(getContext(), 12, 0xFFFFFFFF, true);
-        title.setText("PC Keyboard  ·  EN / عربي   ⠿");
+        head.setPadding(sdp(10), 0, sdp(4), 0);
+        TextView title = Ui.text(getContext(), Math.round(ssp(12)), 0xFFFFFFFF, true);
+        title.setText(getResources().getConfiguration().screenWidthDp < 600 ? "PC Keyboard  ⠿" : "PC Keyboard  ·  EN / عربي   ⠿");
+        title.setMaxLines(1);
+        title.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         title.setGravity(Gravity.CENTER_VERTICAL);
         android.graphics.drawable.GradientDrawable lime = new android.graphics.drawable.GradientDrawable();
         lime.setColor(0xFF1677FF); lime.setCornerRadius(Ui.dp(getContext(), 10));
         head.setBackground(lime);
-        head.addView(title, new LinearLayout.LayoutParams(0, Ui.dp(getContext(), 34), 1));
+        head.addView(title, new LinearLayout.LayoutParams(0, sdp(34), 1));
         TextView collapse = Ui.text(getContext(), 18, 0xFFFFFFFF, true);
         collapse.setText(collapsed ? "+" : "−"); collapse.setGravity(Gravity.CENTER);
         collapse.setOnClickListener(v -> { collapsed = !collapsed; build(); });
-        head.addView(collapse, new LinearLayout.LayoutParams(Ui.dp(getContext(), 42), Ui.dp(getContext(), 34)));
+        head.addView(collapse, new LinearLayout.LayoutParams(sdp(42), sdp(34)));
         TextView close = Ui.text(getContext(), 18, 0xFFFFFFFF, true);
         close.setText("×"); close.setGravity(Gravity.CENTER);
         close.setOnClickListener(v -> { if (onClose != null) onClose.run(); else hideAnimated(); });
-        head.addView(close, new LinearLayout.LayoutParams(Ui.dp(getContext(), 42), Ui.dp(getContext(), 34)));
+        head.addView(close, new LinearLayout.LayoutParams(sdp(42), sdp(34)));
         final float[] down = new float[4];
         title.setOnTouchListener((v, e) -> {
             View parent = (View) getParent();
             if (parent == null) return true;
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { down[0]=e.getRawX(); down[1]=e.getRawY(); down[2]=getX(); down[3]=getY(); }
             else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                moved = true;
                 setX(Math.max(0, Math.min(parent.getWidth()-getWidth(), down[2]+e.getRawX()-down[0])));
                 setY(Math.max(0, Math.min(parent.getHeight()-getHeight(), down[3]+e.getRawY()-down[1])));
             }
@@ -139,11 +186,13 @@ final class PcKeyboard extends LinearLayout {
     }
     private TextView keyView(Key key) {
         boolean limeKey = key.vk == 0x20 || key.vk == 0x0D;
-        TextView t = Ui.text(getContext(), limeKey ? 13 : 12, limeKey ? 0xFFFFFFFF : Ui.INK, true);
+        TextView t = Ui.text(getContext(), Math.round(ssp(limeKey ? 13 : 12)), limeKey ? 0xFFFFFFFF : Ui.INK, true);
         t.setText(arabic && !limeKey ? key.ar : key.en);
+        t.setMaxLines(1);
+        t.setAutoSizeTextTypeUniformWithConfiguration(7, Math.round(ssp(limeKey ? 13 : 12)), 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         t.setGravity(Gravity.CENTER);
         t.setBackground(Ui.ripple(limeKey ? limeBg() : keyBg(false)));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.dp(getContext(), 34), key.weight);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, sdp(getResources().getConfiguration().screenWidthDp < 600 ? 40 : 34), key.weight);
         p.setMargins(Ui.dp(getContext(), 2), Ui.dp(getContext(), 2), Ui.dp(getContext(), 2), Ui.dp(getContext(), 2));
         t.setLayoutParams(p);
         if (key.latch != 0) modifiers.put(key.latch, t);
@@ -181,11 +230,11 @@ final class PcKeyboard extends LinearLayout {
     }
 
     private TextView tool(String label, Runnable tap) {
-        TextView t = Ui.text(getContext(), 11, Ui.FAINT, true);
+        TextView t = Ui.text(getContext(), Math.round(ssp(11)), Ui.FAINT, true);
         t.setText(label);
         t.setGravity(Gravity.CENTER);
         t.setBackground(Ui.ripple(keyBg(true)));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.dp(getContext(), 26), 1f);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, sdp(26), 1f);
         p.setMargins(Ui.dp(getContext(), 1), Ui.dp(getContext(), 2), Ui.dp(getContext(), 1), Ui.dp(getContext(), 1));
         t.setLayoutParams(p);
         t.setOnClickListener(v -> tap.run());
@@ -208,7 +257,23 @@ final class PcKeyboard extends LinearLayout {
         }
     }
 
+    @Override protected void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        // Turning the phone with the keyboard open: refit width and position.
+        build();
+        applyWidth();
+        post(() -> {
+            View parent = (View) getParent();
+            if (parent == null) return;
+            setX(Math.max(0, Math.min(parent.getWidth() - getWidth(), getX())));
+            setY(Math.max(0, Math.min(parent.getHeight() - getHeight(), getY())));
+        });
+    }
+
     void showAnimated() {
+        setScaleX(1f);
+        setScaleY(1f);
+        applyWidth();
         setVisibility(View.VISIBLE);
         setTranslationY(Ui.dp(getContext(), 60));
         setAlpha(0f);

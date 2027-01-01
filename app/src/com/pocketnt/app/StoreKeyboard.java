@@ -36,13 +36,17 @@ final class StoreKeyboard extends LinearLayout {
 
     private final Listener listener;
     private boolean arabic;
+    private float scale;
+    private boolean moved;
+    private static final String SIZE_KEY = "store_keyboard_scale";
 
     StoreKeyboard(Context ctx, boolean arabic, Listener listener) {
         super(ctx);
         this.arabic = arabic;
         this.listener = listener;
+        scale = KeyboardSize.load(ctx, SIZE_KEY);
         setOrientation(VERTICAL);
-        setPadding(dp(8), dp(6), dp(8), dp(8));
+        setPadding(sdp(8), sdp(6), sdp(8), sdp(8));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[] {0xF20D1522, 0xF2131F30, 0xF21F1F1F});
         bg.setCornerRadii(new float[] {dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0});
@@ -52,10 +56,59 @@ final class StoreKeyboard extends LinearLayout {
         build();
     }
 
+    private int sdp(int v) { return Math.max(1, Math.round(dp(v) * scale)); }
+    private float ssp(int v) { return Math.max(9f, Math.min(19f, v * scale)); }
+
+    private final KeyboardSize.Host sizeHost = new KeyboardSize.Host() {
+        @Override public float scale() { return scale; }
+        @Override public float maxScale() {
+            View parent = (View) getParent();
+            if (parent == null || parent.getHeight() <= 0) return KeyboardSize.MAX;
+            // Whole keyboard at scale 1 is about 272dp tall with the grip row.
+            return parent.getHeight() * 0.94f / dp(272);
+        }
+        @Override public void preview(float next) {
+            setPivotX(getWidth() / 2f);
+            setPivotY(getHeight());
+            float f = next / scale;
+            setScaleX(f);
+            setScaleY(f);
+        }
+        @Override public void commit(float next) {
+            float centerX = getX() + getWidth() / 2f;
+            float bottomY = getY() + getHeight();
+            scale = KeyboardSize.clamp(next, maxScale());
+            KeyboardSize.save(getContext(), SIZE_KEY, scale);
+            setScaleX(1f);
+            setScaleY(1f);
+            setPadding(sdp(8), sdp(6), sdp(8), sdp(8));
+            build();
+            applyWidth();
+            if (moved) post(() -> {
+                View parent = (View) getParent();
+                if (parent == null) return;
+                setX(Math.max(0, Math.min(parent.getWidth() - getWidth(), centerX - getWidth() / 2f)));
+                setY(Math.max(0, Math.min(parent.getHeight() - getHeight(), bottomY - getHeight())));
+            });
+        }
+    };
+
+    /** Width follows the saved size, always inside the parent. */
+    void applyWidth() {
+        post(() -> {
+            View parent = (View) getParent();
+            if (parent == null || parent.getWidth() <= 0) return;
+            int full = parent.getWidth() - dp(12);
+            int desired = Math.min(full, Math.round(Math.min(dp(680), full) * scale));
+            android.view.ViewGroup.LayoutParams p = getLayoutParams();
+            if (p != null && p.width != desired) { p.width = desired; setLayoutParams(p); }
+        });
+    }
+
     private void build() {
         removeAllViews();
         TextView handle = new TextView(getContext());
-        handle.setText("⠿  PC Keyboard"); handle.setTextColor(0xFFFFFFFF); handle.setTextSize(12);
+        handle.setText("⠿  PC Keyboard"); handle.setTextColor(0xFFFFFFFF); handle.setTextSize(ssp(12));
         handle.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD); handle.setGravity(Gravity.CENTER);
         GradientDrawable lime = new GradientDrawable(); lime.setColor(0xFF1677FF); lime.setCornerRadius(dp(10)); handle.setBackground(lime);
         final float[] down = new float[4];
@@ -63,12 +116,13 @@ final class StoreKeyboard extends LinearLayout {
             View parent = (View) getParent(); if (parent == null) return true;
             if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { down[0]=e.getRawX(); down[1]=e.getRawY(); down[2]=getX(); down[3]=getY(); }
             else if (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE) {
+                moved = true;
                 setX(Math.max(0, Math.min(parent.getWidth()-getWidth(), down[2]+e.getRawX()-down[0])));
                 setY(Math.max(0, Math.min(parent.getHeight()-getHeight(), down[3]+e.getRawY()-down[1])));
             }
             return true;
         });
-        addView(handle, new LinearLayout.LayoutParams(-1, dp(30)));
+        addView(handle, new LinearLayout.LayoutParams(-1, sdp(30)));
         String[][] rows = arabic ? AR : EN;
         int r = 0;
         for (String[] row : rows) {
@@ -87,12 +141,14 @@ final class StoreKeyboard extends LinearLayout {
         bottom.addView(key(arabic ? "مسح" : "Clear", 1.2f, listener::clear));
         bottom.addView(key("✕", 1f, listener::hide));
         addView(bottom);
+        addView(KeyboardSize.gripRow(getContext(), sizeHost),
+                new LinearLayout.LayoutParams(-1, dp(36)));
     }
 
     private TextView key(String label, float weight, Runnable tap) {
         TextView t = new TextView(getContext());
         t.setText(label);
-        t.setTextSize(15);
+        t.setTextSize(ssp(15));
         t.setTextColor(0xFFFFFFFF);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
@@ -101,7 +157,7 @@ final class StoreKeyboard extends LinearLayout {
         g.setCornerRadius(dp(12));
         g.setStroke(dp(1), 0x662A3A4F);
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x441677FF), g, g));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(30), weight);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, sdp(getResources().getConfiguration().screenWidthDp < 600 ? 38 : 30), weight);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         t.setLayoutParams(p);
         pressable(t, tap, label.equals("⌫"));
@@ -111,7 +167,7 @@ final class StoreKeyboard extends LinearLayout {
     private TextView limeKey(String label, float weight, Runnable tap) {
         TextView t = new TextView(getContext());
         t.setText(label);
-        t.setTextSize(14);
+        t.setTextSize(ssp(14));
         t.setTextColor(0xFFFFFFFF);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(getResources().getFont(R.font.cairo), Typeface.BOLD);
@@ -120,7 +176,7 @@ final class StoreKeyboard extends LinearLayout {
         g.setCornerRadius(dp(12));
         g.setStroke(dp(1), 0xFF1677FF);
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), g, g));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(36), weight);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, sdp(getResources().getConfiguration().screenWidthDp < 600 ? 42 : 36), weight);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         t.setLayoutParams(p);
         pressable(t, tap, label.startsWith("Space"));
@@ -150,7 +206,23 @@ final class StoreKeyboard extends LinearLayout {
         });
     }
 
+    @Override protected void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        // Turning the phone with the keyboard open: refit width and position.
+        build();
+        applyWidth();
+        post(() -> {
+            View parent = (View) getParent();
+            if (parent == null) return;
+            setX(Math.max(0, Math.min(parent.getWidth() - getWidth(), getX())));
+            setY(Math.max(0, Math.min(parent.getHeight() - getHeight(), getY())));
+        });
+    }
+
     void showAnimated() {
+        setScaleX(1f);
+        setScaleY(1f);
+        applyWidth();
         setVisibility(View.VISIBLE);
         setTranslationY(dp(40));
         setAlpha(0f);
